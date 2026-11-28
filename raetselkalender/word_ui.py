@@ -76,6 +76,7 @@ class WordGamesUI:
     def edit_word_draft(self, *_):
         if self.updating or self.busy or self.showing_solution:
             return
+        self.clear_hint()
         self.activity_state["draft"] = self.word_variable.get()
         if self.activity_state["path"]:
             self.activity_state["path"] = []
@@ -88,6 +89,7 @@ class WordGamesUI:
         if self.busy or self.showing_solution or self.word_game_finished():
             return
         self.activity_state.update(draft="", path=[])
+        self.clear_hint()
         self.paint_activity()
         self.refresh_assist_review()
 

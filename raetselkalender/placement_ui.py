@@ -166,18 +166,58 @@ class PlacementUI:
 
     def placement_hint(self):
         view = self.puzzle.view
-        if view["mode"] == "schachaufstellung":
-            return ("Eine Null schließt alle Positionen aus, von denen aus eine Figur dieses Feld angreifen würde. "
-                    "Prüfe dann, welche übrigen Felder für Dame oder Turm infrage kommen.")
         placed = self.activity_state["placed"]
+        bad = next(((key, value) for key, value in placed.items() if self.puzzle.solution.get(key) != value), None)
+        if bad:
+            key, value = bad
+            cell = key if view["mode"] == "h2o" else value
+            self.mark_hint_target("placement-cell", cell)
+            return "Nimm zuerst die markierte Platzierung zurück. Sie lässt sich mit den übrigen Vorgaben nicht vervollständigen."
+        if view["mode"] == "schachaufstellung":
+            return self.chess_placement_hint()
         remaining = set(view["hydrogen"]) - {atom for pair in placed.values() for atom in pair}
         if not remaining:
             return "Alle H sind verbunden. Prüfe, ob sie jeweils genau einmal vorkommen."
         candidates = [triple for triple in water_options(view["size"], remaining)
                       if triple[0] not in view["hydrogen"] and str(triple[0]) not in placed]
         atom = min(remaining, key=lambda cell: (sum(cell in (a, b) for _, a, b in candidates), cell))
-        self.outline_assist(self.canvas.bbox(f"placement-cell:{atom}"), hint=True)
-        return "Prüfe beim markierten H, welches leere Nachbarfeld es zusammen mit einem zweiten freien H verbinden kann."
+        choices = [triple for triple in candidates if atom in triple[1:]]
+        self.mark_hint_target("placement-cell", atom)
+        if len(choices) == 1:
+            center, a, b = choices[0]
+            for cell in (center, b if a == atom else a):
+                self.mark_hint_target("placement-cell", cell)
+            return "Die markierten H lassen sich nur über das markierte freie Feld verbinden. Setze dort O."
+        return f"Für das markierte H bleiben {len(choices)} mögliche Verbindungen. Prüfe, welche davon dem zweiten H seine einzige Verbindung nimmt."
+
+    def chess_placement_hint(self):
+        from .placement_puzzles import chess_attacks
+
+        view = self.puzzle.view
+        placed = self.activity_state["placed"]
+        size, clues = view["size"], view["clues"]
+        attack = chess_attacks(size)
+        pending = {cell: count - sum(bool(attack[piece][where] & (1 << cell)) for piece, where in placed.items())
+                   for cell, count in clues.items()}
+        zeros = sum(1 << cell for cell, count in pending.items() if not count)
+        occupied = sum(1 << where for where in placed.values())
+        options = {}
+        for piece in PIECE_NAMES:
+            if piece in placed:
+                continue
+            options[piece] = [cell for cell in range(size*size)
+                              if cell not in clues and cell not in placed.values()
+                              and not attack[piece][cell] & (zeros | occupied)
+                              and not any(attack[other][where] & (1 << cell) for other, where in placed.items())]
+        if not options:
+            return "Alle fünf Figuren sind richtig platziert."
+        piece, choices = min(options.items(), key=lambda item: len(item[1]))
+        for cell in choices:
+            self.mark_hint_target("placement-cell", cell)
+        name = PIECE_NAMES[piece]
+        if len(choices) == 1:
+            return f"Für {name} bleibt genau das markierte Feld. Alle anderen Felder greifen eine Figur oder ein bereits erfülltes Zahlenfeld an, werden angegriffen oder sind belegt."
+        return f"Für {name} bleiben {len(choices)} markierte Felder. Vergleiche, welche noch offenen Zahlenfelder die Figur von dort aus erreicht."
 
     def paint_placement(self):
         view = self.puzzle.view

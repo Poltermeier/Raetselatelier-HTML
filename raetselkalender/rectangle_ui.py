@@ -21,7 +21,7 @@ class RectangleUI:
                 self.add_border(("h", r, c), left+c*step, top+r*step, left+(c+1)*step, top+r*step)
         for key, r, c, value in view["clues"]:
             self.canvas.create_text(left+(c+.5)*step, top+(r+.5)*step, text=str(value),
-                fill="#233a32", font=("Helvetica", 17, "bold"))
+                fill="#233a32", font=("Helvetica", 17, "bold"), tags=(f"rectangle-clue:{r},{c}",))
         self.canvas.bind("<Button-1>", self.click_rectangle_edge)
         self.canvas.bind("<B1-Motion>", self.drag_rectangle_edge)
         self.canvas.bind("<ButtonRelease-1>", self.finish_rectangle_drag)

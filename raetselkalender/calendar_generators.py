@@ -380,6 +380,7 @@ def windrose(seed, difficulty):
             break
     else:
         raise ValueError("Kein eindeutiges Windrosen-System mit neun Gleichungen gefunden")
+    constraint_equations = [equation.text(center) for equation in chosen]
     rng.shuffle(chosen)
     positions = {"Mitte": [270, 150]}
     label_positions = {}
@@ -392,7 +393,8 @@ def windrose(seed, difficulty):
         "mithilfe der neun Gleichungen. Jede Formel enthält die vorgegebene Mittelzahl. "
         "Der Doppelpunkt bedeutet Division ohne Rest.", model, solution, givens,
         dict(kind="diagram", positions=positions, links=[["Mitte", k] for k in keys[1:]],
-             equations=[equation.text(center) for equation in chosen], equation_columns=2,
+             equations=[equation.text(center) for equation in chosen],
+             constraint_equations=constraint_equations, equation_columns=2,
              width=560, height=330, labels=True, label_positions=label_positions,
              center_label=False), seed, difficulty)
 

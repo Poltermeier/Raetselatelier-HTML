@@ -98,7 +98,7 @@ def sorted_water(state,capacity):
 
 
 @lru_cache(maxsize=32)
-def water_search(initial,capacity):
+def water_search(initial,capacity,*,max_states=150000):
     """BFS modulo bottle permutations; keep labelled witnesses for replay."""
     def key(state):return tuple(sorted(state))
     first=key(initial);states={first:initial};parents={first:None};todo=deque([first])
@@ -120,7 +120,7 @@ def water_search(initial,capacity):
                 if following is None:continue
                 canonical=key(following)
                 if canonical in states:continue
-                if len(states)>=150000:raise SearchLimit('Water-Sort-BFS im Zustandslimit')
+                if len(states)>=max_states:raise SearchLimit('Water-Sort-BFS im Zustandslimit')
                 states[canonical]=following;parents[canonical]=(current,(a,b));todo.append(canonical)
     raise ValueError('Nicht lösbares Water Sort')
 

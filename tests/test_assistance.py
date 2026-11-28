@@ -1,7 +1,9 @@
 import unittest
+from types import SimpleNamespace
 
-from raetselkalender.assistance import jump_distances, model_hint, wrong_answers
-from raetselkalender.catalog import generate
+from raetselkalender.assistance import (MODEL_HINTS, SPECIAL_HINTS, assistance_available,
+                                      jump_distances, model_hint, sum_product_step, wrong_answers)
+from raetselkalender.catalog import CATALOG, generate
 
 
 class AssistanceTests(unittest.TestCase):
@@ -24,6 +26,48 @@ class AssistanceTests(unittest.TestCase):
         self.assertIn(key, puzzle.editable[1:])
         self.assertTrue(explanation)
         self.assertEqual(answers, snapshot)
+
+    def test_catalog_only_offers_contextual_assistance(self):
+        unaided = {"hearts", "kryptogramm", "schatzkisten-logik", "streichholzraetsel", "wortspur"}
+        self.assertEqual({entry.id for entry in CATALOG} - MODEL_HINTS - SPECIAL_HINTS.keys(), unaided)
+        for type_id, actions in {
+                "windrose": (True, True), "bild-nonogramm": (True, False),
+                "twiddle": (True, False), "spiegellabyrinth": (True, False),
+                "wortspur": (False, False), "symbol-duel": (False, False),
+                "vier-gewinnt": (False, False), "schach": (False, False),
+        }.items():
+            with self.subTest(type_id=type_id):
+                puzzle = SimpleNamespace(type_id=type_id, analysis={"logical_solvable": True, "unique": True})
+                self.assertEqual(assistance_available(puzzle), actions)
+        puzzle = SimpleNamespace(type_id="mini-sudoku", analysis={})
+        self.assertEqual(assistance_available(puzzle), (False, False))
+
+    def test_windrose_hint_names_the_equation_that_reduces_the_target(self):
+        for seed in (0, 8, 42, 77):
+            with self.subTest(seed=seed):
+                puzzle = generate("windrose", seed, "mittel")
+                key, text = model_hint(puzzle, {})
+                equation = text.split("„")[1].split("“")[0]
+                self.assertIn(equation, puzzle.view["equations"])
+                i = puzzle.view["constraint_equations"].index(equation) + 1
+                rule = puzzle.model.constraints[i]
+                used = set(puzzle.givens.values())
+                domains = {k: {puzzle.givens[k]} if k in puzzle.givens else puzzle.model.domains[k] - used
+                           for k in rule.keys}
+                before = domains[key].copy()
+                self.assertIn(key, domains)
+                rule.reduce(domains)
+                self.assertLess(domains[key], before)
+                self.assertIn(puzzle.solution[key], domains[key])
+                if seed == 8:
+                    self.assertIn("Beide Gleichungen erlauben nur", text)
+
+    def test_sum_product_works_before_a_row_or_column_is_complete(self):
+        puzzle = generate("summe-produkt", 42, "mittel")
+        key, text = sum_product_step(puzzle, {})
+        r, c = map(int, key.split(","))
+        self.assertIn(key, puzzle.editable)
+        self.assertIn(f"P ÷ {puzzle.givens[f'{1-r},{c}']}", text)
 
     def test_jump_distance_can_identify_a_legal_but_longer_route(self):
         puzzle = generate("jump-puzzle", 42, "mittel")
