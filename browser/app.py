@@ -199,6 +199,7 @@ class BrowserApp(gui.App):
 
     def load_puzzle(self, puzzle):
         super().load_puzzle(puzzle)
+        tk.send("chess-puzzle", self.canvas.id, puzzle.view["kind"] == "chess")
         tk.send("reveal", self.main.id)
 
     def open_settings(self):

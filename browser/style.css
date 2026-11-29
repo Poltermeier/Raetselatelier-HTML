@@ -71,6 +71,12 @@ input[type="text"] { background: var(--paper); border: 1px solid #aebdb2; border
 .tk-canvas { overflow: hidden; }
 .tk-role-board { overflow: auto; overflow-anchor: none; }
 .tk-canvas-surface, .tk-canvas-windows { position: absolute; inset: 0 auto auto 0; }
+.tk-role-board[data-chess-puzzle="true"] .tk-canvas-surface {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    touch-action: manipulation;
+    user-select: none;
+}
 .tk-canvas-windows { inset: 0; pointer-events: none; }
 .tk-canvas-windows > .tk-widget { position: absolute; pointer-events: auto; }
 /* Only the scroll region contributes to the board's scrollable extent. */

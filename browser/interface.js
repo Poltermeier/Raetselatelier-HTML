@@ -287,6 +287,7 @@ function setupCanvas(widget) {
     widget.windowIds = new Set();
     let touchStart = null;
     const scrollMode = () => element.dataset.scrollMode === "true";
+    const chessSurface = (event) => element.dataset.chessPuzzle === "true" && event.target === surface;
     const moved = (event) => Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y) > 8;
     const pointer = (sequence, event) => {
         if (scrollMode() || event.target.closest("[data-widget]") !== element) return;
@@ -301,9 +302,6 @@ function setupCanvas(widget) {
             return;
         }
         if (event.button === 0 && draggable) element.setPointerCapture(event.pointerId);
-        if (event.button === 2 && widget.bindings.has("<ButtonRelease-3>")) {
-            element.setPointerCapture(event.pointerId);
-        }
         if (event.button === 0) pointer("<Button-1>", event);
         if (event.button === 2) pointer("<Button-3>", event);
     });
@@ -313,23 +311,23 @@ function setupCanvas(widget) {
             if (!moved(event)) pointer("<Button-1>", event);
             touchStart = null;
         }
-        if (event.button === 2) pointer("<ButtonRelease-3>", event);
-        else if (event.button === 0) pointer("<ButtonRelease-1>", event);
+        if (event.button === 0) pointer("<ButtonRelease-1>", event);
     });
     element.addEventListener("pointercancel", (event) => {
         if (touchStart?.id === event.pointerId) touchStart = null;
-        pointer("<<CancelChessArrow>>", event);
         pointer("<ButtonRelease-1>", event);
     });
     element.addEventListener("pointermove", (event) => {
         if (touchStart?.id === event.pointerId && moved(event)) touchStart = null;
         if (event.buttons & 1) pointer("<B1-Motion>", event);
-        else if (event.buttons & 2 && widget.bindings.has("<B3-Motion>")) pointer("<B3-Motion>", event);
         else pointer("<Motion>", event);
     });
     element.addEventListener("pointerleave", (event) => pointer("<Leave>", event));
     element.addEventListener("contextmenu", (event) => {
-        if (widget.bindings.has("<Button-3>")) event.preventDefault();
+        if (widget.bindings.has("<Button-3>") || chessSurface(event)) event.preventDefault();
+    });
+    element.addEventListener("dragstart", (event) => {
+        if (chessSurface(event)) event.preventDefault();
     });
     element.addEventListener("scroll", () => {
         post({ kind: "event", id: widget.id, sequence: "<Scroll>", scroll: scrollPosition(widget) });
@@ -743,6 +741,7 @@ function applyOperations(operations) {
             if (!args[0] && widget.options.width) widget.element.style.width = length(widget.options.width);
             break;
         case "role": role(widget, args[0]); break;
+        case "chess-puzzle": widget.element.dataset.chessPuzzle = String(args[0]); break;
         case "label":
             widget.accessibleName = args[0];
             widget.input.setAttribute("aria-label", args[0]);
