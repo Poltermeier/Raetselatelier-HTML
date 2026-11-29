@@ -17,17 +17,18 @@ RULES = {
                  "Beide Seiten haben zehn Mauern und müssen immer einen Weg zum Ziel behalten. "
                  "Eine benachbarte Figur darf übersprungen werden. Versperrt eine Mauer den Sprung, "
                  "darfst du seitlich an der Figur vorbeiziehen."),
-    "amazons": ("Wähle eine eigene Amazone und ziehe sie wie eine Dame im Schach. Schieße anschließend "
+    "amazons": ("Auf dem 6 × 6 Brett hat jede Seite zwei Amazonen. Ziehe eine eigene Amazone wie eine Dame im Schach. Schieße anschließend "
                 "vom Zielfeld aus einen Pfeil entlang einer Damenlinie. Das getroffene Feld ist dauerhaft "
                 "gesperrt. Wer keinen vollständigen Zug mehr ausführen kann, verliert."),
-    "reversi": ("Setze einen Stein so, dass in mindestens einer geraden oder diagonalen Linie gegnerische "
-                "Steine zwischen deinem neuen Stein und einem eigenen Stein liegen. Diese Steine werden umgedreht. "
-                "Wer keinen Zug hat, passt. Am Ende gewinnt die Seite mit mehr Steinen."),
+    "reversi": ("Schwarz beginnt. Setze einen Stein auf ein freies Feld und schließe mindestens einen gegnerischen Stein "
+                "zwischen dem neuen und einem eigenen Stein ein. In allen waagerechten, senkrechten und diagonalen Linien "
+                "werden sämtliche eingeschlossenen Steine umgedreht. Wer keinen gültigen Zug hat, passt. "
+                "Sobald beide Seiten keinen Zug haben, gewinnt die Seite mit mehr Steinen. Bei Gleichstand endet die Partie remis."),
     "hex": ("Setze pro Zug einen Stein auf ein freies Sechseck. Verbinde mit einer durchgehenden Kette "
             "deiner Steine die blaue obere und untere Brettkante. Die Engine verbindet die roten Seitenkanten. "
             "Es gibt kein Remis."),
 }
-SIZES = {"quoridor": 9, "amazons": 10, "reversi": 8, "hex": 11}
+SIZES = {"quoridor": 9, "amazons": 6, "reversi": 8, "hex": 11}
 EMPTY, BLOCK = -1, 2
 ORTHOGONAL = ((-1, 0), (0, -1), (1, 0), (0, 1))
 EIGHT = tuple((r, c) for r in (-1, 0, 1) for c in (-1, 0, 1) if r or c)
@@ -216,7 +217,7 @@ class StrategyGame:
         if variant == "reversi":
             board[27], board[28], board[35], board[36] = 1, 0, 0, 1
         elif variant == "amazons":
-            for pos in (3, 6, 30, 39):
+            for pos in (1, n-2):
                 board[pos], board[n*n-1-pos] = 1, 0
         self.board = tuple(board)
 

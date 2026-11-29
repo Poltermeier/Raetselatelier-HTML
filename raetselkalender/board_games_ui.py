@@ -32,7 +32,7 @@ class BoardGamesUI:
                     label, lambda value=mode: self.set_game_wall(value), 86+144*i, 54, 132, height=34))
         elif self.game.variant == "amazons":
             self.game_cancel_button = self.activity_button("Auswahl zurück", self.clear_amazon_selection,
-                                                           405, 42, 130, height=32, style="TButton")
+                                                           337, 42, 130, height=32, style="TButton")
         self.canvas.configure(cursor="hand2")
         self.canvas.bind("<Button-1>", self.click_board_game)
         for key, dr, dc in (("<Up>",-1,0), ("<Down>",1,0), ("<Left>",0,-1), ("<Right>",0,1)):
@@ -60,7 +60,7 @@ class BoardGamesUI:
         row, col = divmod(index, self.game.size)
         if self.game.variant == "hex":
             return (36 + sqrt(3)*15*(col+row/2), 66+22.5*row)
-        step = (43 if self.game.variant in ("quoridor", "amazons") else 53)
+        step = {"quoridor":43, "amazons":60, "reversi":53}[self.game.variant]
         return 24+(col+.5)*step, TOP+(row+.5)*step
 
     def game_step(self):
@@ -189,8 +189,8 @@ class BoardGamesUI:
             tiles = board
             if variant == "reversi":
                 targets = {pos for pos, _ in reversi_moves(board,0)} if ready else set()
-                status = f"Steine · Du {board.count(0)} · Engine {board.count(1)}"
-                color = ("#1d3330", "#f3efdd")
+                status = f"Schwarz · Du {board.count(0)}        Weiß · Engine {board.count(1)}"
+                color = ("#1a2525", "#fff9dd")
             else:
                 status = "Du · Blau von oben nach unten   /   Engine · Rot von links nach rechts"
         c.create_text(24, 17, anchor="nw", text=status, fill=INK, width=410,
@@ -199,29 +199,44 @@ class BoardGamesUI:
         if variant == "hex":
             self.paint_hex_tiles(tiles, last)
         else:
+            if variant == "reversi":
+                edge = 24+size*step
+                bottom = TOP+size*step
+                c.create_rectangle(12,TOP-12,edge+13,bottom+16,fill="#152928",outline="#101a1a",width=2,tags=tag)
+                c.create_line(16,bottom+10,edge+8,bottom+10,edge+8,TOP-5,fill="#324344",width=4,tags=tag)
             for i in positions:
                 r, col = divmod(i, size)
                 x, y = self.game_position(i)
-                base = {"reversi":("#4e9677","#468e71"), "quoridor":("#e8dbc2","#ddd0b9"),
+                base = {"reversi":("#237b61","#237b61"), "quoridor":("#e8dbc2","#ddd0b9"),
                         "amazons":("#e5cba2","#b79472")}[variant][(r+col)%2]
                 half = step/2
-                border = BLUE if self.game_focus == i else "#eaba5f" if last == i else "#635f49"
+                border = "#81d8f5" if self.game_focus == i else "#eaba5f" if last == i else "#173b36" if variant=="reversi" else "#635f49"
                 c.create_rectangle(x-half,y-half,x+half,y+half,fill=base,outline=border,
                                    width=3 if self.game_focus == i or last == i else 1, tags=(*tag,f"strategy-cell:{i}"))
                 occupant = tiles[i]
                 if occupant in (0,1):
                     selected = i == self.game_selected and self.game_destination is None
+                    if variant == "reversi":
+                        c.create_oval(x-half+6,y-half+9,x+half-6,y+half-3,fill="#154c41",outline="",tags=tag)
                     c.create_oval(x-half+6,y-half+6,x+half-6,y+half-6,
                                   fill=color[occupant],outline="#ffe2a8" if selected else "#244b45",
                                   width=3 if selected else 2,tags=tag)
-                    if variant != "reversi":
+                    if variant == "reversi":
+                        c.create_oval(x-13,y-13,x+13,y+13,outline=("#647572","#d8d5be")[occupant],width=1.5,tags=tag)
+                    else:
                         mark = "♛" if variant == "amazons" else ("●","×")[occupant]
                         c.create_text(x,y,text=mark,fill="white",font=("Helvetica",17,"bold"),tags=tag)
                 elif occupant == BLOCK:
                     c.create_rectangle(x-10,y-10,x+10,y+10,fill="#7d453c",outline="#3e3024",tags=tag)
                     c.create_text(x,y,text="×",fill="#ffe2a8",font=("Helvetica",17,"bold"),tags=tag)
                 elif i in targets:
-                    c.create_oval(x-5,y-5,x+5,y+5,fill="#f1db7b",outline="#37634e",tags=tag)
+                    c.create_oval(x-5,y-5,x+5,y+5,fill="#aadbba" if variant=="reversi" else "#f1db7b",
+                                  outline="#173b36",tags=tag)
+            if variant == "reversi":
+                for r in (2, 6):
+                    for col in (2, 6):
+                        x,y = 24+col*step, TOP+r*step
+                        c.create_oval(x-3,y-3,x+3,y+3,fill="#173732",outline="",tags=tag)
             if variant == "quoridor":
                 c.create_line(24,TOP,24+step*size,TOP,fill=BLUE,width=4,tags=tag)
                 c.create_line(24,TOP+step*size,24+step*size,TOP+step*size,fill=RED,width=4,tags=tag)

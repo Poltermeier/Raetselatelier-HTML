@@ -1,5 +1,6 @@
 """Generators for the atelier's deduction, arithmetic and visual puzzles."""
 from collections import deque
+from fractions import Fraction
 from itertools import combinations, permutations, product
 from math import gcd
 from random import Random
@@ -64,15 +65,43 @@ def number_statement(seed, level):
 def missing_number(seed, level):
     rng = Random(seed)
     x, a, b = rng.randint(2, 21), rng.randint(2, 9), rng.randint(2, 9)
-    if level == "schwer" and rng.randrange(2):
-        text = f"□ × (□ + {a}) − {b} = {x*(x+a)-b}"
-        hint = f"Addiere zuerst {b} auf beiden Seiten. Suche dann zwei positive Faktoren mit Abstand {a}."
+    hard = level == "schwer"
+    form = rng.randrange(4 if hard else 2)
+    parts = None
+
+    def fraction(value):
+        return str(value.numerator) if value.denominator == 1 else (str(value.numerator), str(value.denominator))
+
+    if hard and form == 0:
+        c = rng.randint(2, 8)
+        parts = [(f"x + {a}", str(b)), " + ", (f"2x − {c}", str(b+1)), " = ",
+                 fraction(Fraction(x+a,b)+Fraction(2*x-c,b+1))]
+        hint = f"Multipliziere beide Seiten mit {b*(b+1)}. Fasse anschließend die Terme mit x zusammen."
+    elif hard and form == 1:
+        parts = [(f"x + {a}", f"x + {b+1}"), " = ", fraction(Fraction(x+a,x+b+1))]
+        if a == b+1:
+            a += 1
+            parts[0] = (f"x + {a}", f"x + {b+1}")
+            parts[-1] = fraction(Fraction(x+a,x+b+1))
+        hint = f"Multipliziere beide Seiten mit x + {b+1}. Dadurch verschwindet x aus dem Nenner."
+    elif hard and form == 2:
+        parts = [(f"x(x + {a})", str(b)), " − ", ("x", str(b+1)), " = ",
+                 fraction(Fraction(x*(x+a),b)-Fraction(x,b+1))]
+        hint = f"Beseitige die Nenner mit {b*(b+1)}. Suche anschließend die positive Lösung."
+    elif hard:
+        text = f"(x + {a})² − x² = {(x+a)**2-x*x}"
+        hint = f"Multipliziere die Klammer aus. Die beiden x²-Terme heben sich auf, und übrig bleibt 2 × {a} × x + {a*a}."
+    elif form == 1:
+        parts = [(f"x + {a}", str(b)), " + x = ", fraction(Fraction(x+a,b)+x)]
+        hint = f"Multipliziere beide Seiten mit {b} und sammle alle x-Terme auf einer Seite."
     else:
-        text = f"{a} × □ + {b} + □ = {a*x+b+x}"
-        hint = f"Fasse {a} × □ und □ zusammen. Beide Lücken stehen für dieselbe Zahl."
+        text = f"{a} × x + {b} + x = {a*x+b+x}"
+        hint = f"Fasse {a} × x und x zusammen. Beide x stehen für dieselbe Zahl."
+    if parts:
+        text = "".join(part if isinstance(part,str) else f"({part[0]}) ⁄ ({part[1]})" for part in parts)
     return numeric_task("fehlende-zahl", seed, level,
-                        "Trage dieselbe positive ganze Zahl in alle Lücken der Gleichung ein.",
-                        x, 1, 999, heading="Die Gleichung", prompt=text, hint=hint)
+                        "Finde die positive ganze Zahl x. Jedes x in der Gleichung steht für dieselbe Zahl.",
+                        x, 1, 999, heading="Die Gleichung", prompt=text, fraction_parts=parts, hint=hint)
 
 
 class DivisorPuzzle(Puzzle):
@@ -87,16 +116,20 @@ class DivisorPuzzle(Puzzle):
 
 def common_divisor(seed, level):
     rng = Random(seed)
-    factor = rng.choice((2, 3, 5, 7, 9, 11, 13) if level == "schwer" else (2, 3, 4, 5, 6, 7))
+    hard = level == "schwer"
+    factor = rng.choice((29, 37, 43, 59, 77, 91, 143, 221) if hard else (2, 3, 4, 5, 6, 7))
     while True:
-        values = rng.sample(range(8, 60) if level == "schwer" else range(2, 17), 6)
+        values = rng.sample(range(14_000, 70_000) if hard else range(2, 17), 6)
         if gcd(*values) == 1:
             break
     values = [v*factor for v in values]
+    display = [f"{v:,}".replace(",", "\u202f") for v in values]
+    hint = (f"Bestimme den ggT von {display[0]} und {display[1]} mit Division und Rest. Prüfe ihn anschließend mit den übrigen Zahlen."
+            if hard else f"Beginne mit den Teilern der kleinsten Zahl {min(values)} und prüfe sie an den übrigen Zahlen.")
     p = numeric_task("gemeinsamer-teiler", seed, level,
                      "Finde eine ganze Zahl größer als 1, durch die alle sechs Zahlen ohne Rest teilbar sind. Jeder gemeinsame Teiler größer als 1 ist gültig.",
-                     factor, 2, 999, heading="Die sechs Zahlen", prompt="   ·   ".join(map(str, values)),
-                     numbers=values, hint=f"Beginne mit den Teilern der kleinsten Zahl {min(values)} und prüfe sie an den übrigen Zahlen.")
+                     factor, 2, 999, heading="Die sechs Zahlen", prompt="   ·   ".join(display),
+                     numbers=values, number_labels=display, hint=hint)
     p.analysis["unique"] = sum(factor % d == 0 for d in range(2, factor+1)) == 1
     return DivisorPuzzle(**vars(p))
 
@@ -343,8 +376,6 @@ def machine_candidates(view, measurements):
 
 
 def balanced_rows(seed, level):
-    from fractions import Fraction
-
     def rank(matrix):
         rows = [list(map(Fraction,row)) for row in matrix]
         pivot = 0
@@ -365,7 +396,7 @@ def balanced_rows(seed, level):
     weights = rng.sample(range(2,maximum+1),n)
     equations = []
     coefficients = []
-    while len(equations)<n:
+    while len(coefficients)<n:
         row = [rng.randint(-2,2) for _ in weights]
         if not min(row)<0<max(row) or sum(k!=0 for k in row) < (3 if hard else 2):
             continue
@@ -373,36 +404,64 @@ def balanced_rows(seed, level):
             continue
         difference = sum(a*b for a,b in zip(row,weights))
         coefficients.append(row)
-        equations.append(dict(left=[max(a,0) for a in row], right=[max(-a,0) for a in row],
-                              grams_left=max(-difference,0), grams_right=max(difference,0)))
+        # The two strict comparisons bound an integer expression to one value.
+        # Independent coefficient rows make the complete system unique.
+        for offset, tilt in ((-1,1),(1,-1)):
+            threshold = difference+offset
+            equations.append(dict(left=[max(a,0) for a in row], right=[max(-a,0) for a in row],
+                                  grams_left=max(-threshold,0), grams_right=max(threshold,0), tilt=tilt))
+    if hard:
+        rng.shuffle(equations)
     symbols = BALANCE_SYMBOLS[:n]
     extra = " Du kannst eigene Kombinationen gegeneinander wiegen." if not hard else ""
     return task("balkenwaage",seed,level,
-                "Alle abgebildeten Waagen sind im Gleichgewicht. Bestimme das ganzzahlige Gewicht jedes Symbols in Gramm. "
+                "Die tiefer stehende Schale ist schwerer. Bestimme aus den Vergleichen das ganzzahlige Gewicht jedes Symbols in Gramm. "
                 f"Jedes Gewicht liegt zwischen 1 und {maximum} g." + extra,
                 solution=dict(zip(symbols,weights)),domains={key:set(range(1,maximum+1)) for key in symbols},
                 scales=equations, experiment=not hard, symbols=symbols,
-                hint="Schreibe für jede Waage die Gewichte der linken und rechten Schale als Gleichung auf. "
-                     "Suche ein Symbol, das du durch Addieren oder Subtrahieren zweier Gleichungen eliminieren kannst.")
+                hint="Suche zwei Waagen mit denselben Symbolen auf beiden Schalen, aber unterschiedlichen Referenzgewichten. "
+                     "Aus den beiden Neigungen erhältst du eine untere und eine obere Grenze.")
 
 
 def complete_pattern(seed, level):
     rng = Random(seed)
     hard = level == "schwer"
     size = rng.choice((3,4) if hard else (2,3))
-    a,b,d = (rng.randrange(size) for _ in range(3))
-    tiles = [( (a+c+r*hard)%size, (b+r+2*c*hard)%size, 1+(d+c+r)%size )
-             for r in range(size) for c in range(size)]
+    # Each lane has its own shape and color sequence. The third lane also
+    # changes position on hard boards, so it must be tracked across both axes.
+    lanes = 3 if hard else 2
+    shapes = [rng.sample(range(4),size) for _ in range(lanes)]
+    colors = [rng.sample(range(6),size) for _ in range(lanes)]
+    offsets = [rng.randrange(size) for _ in range(lanes)]
+    direction = rng.choice((-1,1))
+
+    def tile(row,col):
+        result = []
+        for lane in range(lanes):
+            shape = (offsets[lane]+col+(lane+1)*row) % size
+            color = (offsets[lane]+row+direction*lane*col) % size
+            slot = 0 if lane < 2 else (row+direction*col) % 4
+            result.append((shapes[lane][shape], colors[lane][color], slot))
+        return tuple(result)
+
+    tiles = [tile(r,c) for r in range(size) for c in range(size)]
     gap = rng.randrange(size*size)
     correct = tiles[gap]
-    all_tiles = [tile for tile in product(range(size),range(size),range(1,size+1)) if tile != correct]
-    rng.shuffle(all_tiles)
-    all_tiles.sort(key=lambda t:sum(u!=v for u,v in zip(t,correct)))
-    options = all_tiles[:5 if hard else 3]+[correct]
+    options = set()
+    while len(options) < (5 if hard else 3):
+        lane = rng.randrange(lanes)
+        shape,color,slot = correct[lane]
+        change = rng.randrange(3 if lane==2 else 2)
+        variant = (rng.choice([s for s in shapes[lane] if s!=shape]),color,slot) if change==0 else (
+                   (shape,rng.choice([c for c in colors[lane] if c!=color]),slot) if change==1 else
+                   (shape,color,(slot+rng.randrange(1,4))%4))
+        options.add(correct[:lane]+(variant,)+correct[lane+1:])
+    options = sorted(options)+[correct]
     rng.shuffle(options)
     tiles[gap] = None
     return task("mustervervollstaendigung",seed,level,
-                "Untersuche Form, Farbe und Punktzahl in den Zeilen und Spalten. Wähle unten das Teil für die Lücke.",
+                "Jedes Teil besteht aus mehreren Symbolen. Verfolge Form, Farbe und Position der Symbole "
+                "getrennt durch die Zeilen und Spalten. Wähle unten das Teil für die Lücke.",
                 solution={"Teil":options.index(correct)},domains={"Teil":set(range(len(options)))},
                 size=size, tiles=tiles, options=options, gap=gap)
 

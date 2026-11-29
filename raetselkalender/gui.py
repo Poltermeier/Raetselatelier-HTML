@@ -46,6 +46,18 @@ from .settings_ui import SettingsUI
 from .workshop_ui import WorkshopUI
 from .pipes import PIPE_SIZES
 
+
+def puzzle_sort_key(title):
+    return "".join(c for c in unicodedata.normalize("NFKD", title.casefold())
+                   if not unicodedata.combining(c))
+
+
+SEARCH_NAMES = {
+    "amazons": "Game of Amazonas Amazonenspiel", "reversi": "Othello",
+    "farbfolge": "Simon", "farbfolge-extrem": "Simon Extreme", "symbol-duel": "Dobble",
+    "zahlenaussage": "Zahlenaussagelogik", "gemeinsamer-teiler": "Gemeinsame Teiler ggT",
+}
+
 BG = "#f6f3eb"
 PAPER = "#fffef9"
 INK = "#233a32"
@@ -144,19 +156,28 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         sidebar.pack(side="left", fill="y", padx=(0, 18))
         sidebar.pack_propagate(False)
         ttk.Label(sidebar, text="DEIN NÄCHSTES RÄTSEL", font=("Helvetica", 10, "bold")).pack(anchor="w")
-        ordered_types = sorted((p for p in CATALOG if p.id != "hearts"),key=lambda p:"".join(c for c in unicodedata.normalize("NFKD",p.title.casefold()) if not unicodedata.combining(c)))
+        self.search_text = tk.StringVar()
+        ttk.Label(sidebar, text="Rätsel suchen").pack(anchor="w", pady=(7, 0))
+        self.search_entry = ttk.Entry(sidebar, textvariable=self.search_text, state="normal")
+        self.search_entry.pack(fill="x", pady=(4, 3))
+        self.search_feedback = ttk.Label(sidebar, text="", foreground=MUTED)
+        self.search_feedback.pack(anchor="w")
+        ordered_types = sorted((p for p in CATALOG if p.id != "hearts"),key=lambda p:puzzle_sort_key(p.title))
         self.labels = ["Zufälliger Rätseltyp"] + [p.title + (" · "+p.availability_label if not p.available else "") for p in ordered_types]
         self.type_ids = ["random"] + [p.id for p in ordered_types]
+        self.puzzle_options = dict(zip(self.type_ids[1:], self.labels[1:]))
         self.choice = ttk.Combobox(sidebar, values=self.labels, state="readonly", width=24)
         self.choice.current(self.type_ids.index("random" if type_id == "hearts" else type_id))
         self.choice.pack(fill="x", pady=(10, 14))
         self.choice.bind("<<ComboboxSelected>>", self.selection_changed)
         ttk.Label(sidebar, text="Längere Denkspiele").pack(anchor="w")
-        games = {None: "Spiel auswählen", "hearts": "Hearts", "schach": "Schach", **FOUR_TITLES,
+        games = {"hearts": "Hearts", "schach": "Schach", **FOUR_TITLES,
                  "symbol-duel": "Symbolduell", **SEQUENCE_TITLES, **MAZE_TITLES, **BOARD_GAME_TITLES}
+        self.long_options = dict(sorted(games.items(), key=lambda pair:puzzle_sort_key(pair[1])))
+        games = {None: "Spiel auswählen", **self.long_options}
         self.long_ids = tuple(games)
         self.long_choice = ttk.Combobox(sidebar, values=tuple(games.values()), state="readonly")
-        self.long_choice.current(1 if type_id == "hearts" else 0)
+        self.long_choice.current(self.long_ids.index("hearts") if type_id == "hearts" else 0)
         self.long_choice.pack(fill="x", pady=(5,12))
         self.long_choice.bind("<<ComboboxSelected>>", self.selection_changed)
         self.level_label = ttk.Label(sidebar, text="Schwierigkeitsgrad")
@@ -254,12 +275,44 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.progress = ttk.Progressbar(self.main, mode="indeterminate")
         self.progress.pack(fill="x", pady=(4, 0))
         self.setup_feedback()
+        self.search_text.trace_add("write", lambda *args:self.filter_puzzle_choices())
+        self.search_entry.bind("<Return>", lambda event:self.new_puzzle() or "break")
+        self.search_entry.bind("<Escape>", lambda event:self.search_text.set("") or "break")
         self.selection_changed()
         if type_id != "random" and BY_ID[type_id].available:
             root.after(100, self.new_puzzle)
 
     def selected_long_game(self):
         return self.long_ids[max(0, self.long_choice.current())]
+
+    def filter_puzzle_choices(self):
+        tokens = puzzle_sort_key(self.search_text.get()).split()
+        puzzle_id = self.type_ids[max(0, self.choice.current())]
+        game_id = self.selected_long_game()
+
+        def matches(type_id, title):
+            aliases = " ".join(alias for alias, item in BY_ID.items() if item.id == type_id)
+            haystack = puzzle_sort_key(f"{title} {type_id.replace('-', ' ')} {aliases} {SEARCH_NAMES.get(type_id, '')}")
+            return all(token in haystack for token in tokens)
+
+        puzzles = {key:title for key,title in self.puzzle_options.items() if matches(key,title)}
+        games = {key:title for key,title in self.long_options.items() if matches(key,title)}
+        self.type_ids = [None if tokens else "random", *puzzles]
+        self.long_ids = (None, *games)
+        self.choice.configure(values=("Rätsel auswählen" if tokens else "Zufälliger Rätseltyp", *puzzles.values()))
+        self.long_choice.configure(values=("Spiel auswählen", *games.values()))
+        self.choice.current(self.type_ids.index(puzzle_id) if puzzle_id in puzzles else 0)
+        self.long_choice.current(self.long_ids.index(game_id) if game_id in games else 0)
+        count = len(puzzles)+len(games)
+        self.search_feedback.configure(text=(f"{count} Treffer" if count else "Keine Treffer") if tokens else "")
+        if tokens and not (puzzle_id in puzzles or game_id in games) and count:
+            best = min((*puzzles.items(), *games.items()),
+                       key=lambda pair:(puzzle_sort_key(pair[1]) != " ".join(tokens), puzzle_sort_key(pair[1])))
+            if best[0] in puzzles:
+                self.choice.current(self.type_ids.index(best[0]))
+            else:
+                self.long_choice.current(self.long_ids.index(best[0]))
+        self.selection_changed()
 
     def chess_available(self):
         return BY_ID["schachraetsel"].available
@@ -303,10 +356,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.pipe_size_frame.pack(fill='x',pady=(0,12),before=self.seed_label)
             self.pipe_size_choice.configure(state='disabled' if self.busy else 'readonly')
         else:self.pipe_size_frame.pack_forget()
-        available = self.chess_available() if long_game == "schach" else item is None or item.available
+        chosen = long_game or self.type_ids[max(0, self.choice.current())]
+        available = (self.chess_available() if long_game == "schach" else
+                     chosen is not None and (item is None or item.available))
         self.new_button.configure(text="Partie starten" if long_game else "Neues Rätsel",
                                   state="normal" if available and not self.busy else "disabled")
-        if not available:
+        if not available and chosen is not None:
             self.note.configure(text=(item or BY_ID["schachraetsel"]).unavailable_reason)
             self.note.pack(anchor="w", pady=(0,8))
         else:
@@ -321,6 +376,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
     def random_puzzle(self):
         if self.busy:
             return
+        self.search_text.set("")
         self.choice.current(0)
         self.long_choice.current(0)
         self.seed.delete(0, "end")
@@ -340,6 +396,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.disabled_board_controls=[]
         self.choice.configure(state="disabled" if value else "readonly")
         self.long_choice.configure(state="disabled" if value else "readonly")
+        self.search_entry.configure(state="disabled" if value else "normal")
         self.refresh_difficulty_buttons()
         self.seed.configure(state="disabled" if value else "normal")
         self.random_button.configure(state="disabled" if value else "normal")
@@ -395,6 +452,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.start_board_game(long_game, seed)
             return
         type_id = long_game or self.type_ids[max(0, self.choice.current())]
+        if type_id is None:
+            return
         if type_id not in MAZE_TITLES and type_id != "random" and not BY_ID[type_id].available:
             return
         generator = generate_maze if type_id in MAZE_TITLES else generate
@@ -489,6 +548,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.canvas.unbind("<Button-1>")
         self.canvas.unbind("<Double-Button-1>")
         self.canvas.unbind("<Button-3>")
+        self.canvas.unbind("<B3-Motion>")
+        self.canvas.unbind("<ButtonRelease-3>")
+        self.canvas.unbind("<<CancelChessArrow>>")
         for key in ("r","R","m","M"):self.canvas.unbind(f"<KeyPress-{key}>")
         self.canvas.unbind("<B1-Motion>")
         self.canvas.unbind("<ButtonRelease-1>")

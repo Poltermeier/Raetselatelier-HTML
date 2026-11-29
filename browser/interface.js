@@ -301,6 +301,9 @@ function setupCanvas(widget) {
             return;
         }
         if (event.button === 0 && draggable) element.setPointerCapture(event.pointerId);
+        if (event.button === 2 && widget.bindings.has("<ButtonRelease-3>")) {
+            element.setPointerCapture(event.pointerId);
+        }
         if (event.button === 0) pointer("<Button-1>", event);
         if (event.button === 2) pointer("<Button-3>", event);
     });
@@ -310,15 +313,18 @@ function setupCanvas(widget) {
             if (!moved(event)) pointer("<Button-1>", event);
             touchStart = null;
         }
-        pointer("<ButtonRelease-1>", event);
+        if (event.button === 2) pointer("<ButtonRelease-3>", event);
+        else if (event.button === 0) pointer("<ButtonRelease-1>", event);
     });
     element.addEventListener("pointercancel", (event) => {
         if (touchStart?.id === event.pointerId) touchStart = null;
+        pointer("<<CancelChessArrow>>", event);
         pointer("<ButtonRelease-1>", event);
     });
     element.addEventListener("pointermove", (event) => {
         if (touchStart?.id === event.pointerId && moved(event)) touchStart = null;
         if (event.buttons & 1) pointer("<B1-Motion>", event);
+        else if (event.buttons & 2 && widget.bindings.has("<B3-Motion>")) pointer("<B3-Motion>", event);
         else pointer("<Motion>", event);
     });
     element.addEventListener("pointerleave", (event) => pointer("<Leave>", event));
@@ -400,6 +406,7 @@ function eventFor(widget, sequence, event, kind = "event") {
         payload.y = event.clientY - box.top - widget.element.clientTop;
         payload.x_root = event.clientX;
         payload.y_root = event.clientY;
+        payload.state = (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 4 : 0) | (event.altKey ? 8 : 0);
     }
     if (event instanceof KeyboardEvent) {
         payload.keysym = event.key;

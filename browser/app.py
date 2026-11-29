@@ -226,7 +226,7 @@ def start():
     }
     for widget, role in roles.items():
         tk.send("role", widget.id, role)
-    for widget, label in ((app.choice, "Rätseltyp"), (app.seed, "Seed (optional)"),
+    for widget, label in ((app.choice, "Rätseltyp"), (app.seed, "Seed (optional)"), (app.search_entry, "Rätsel suchen"),
                           (app.long_choice, "Längere Denkspiele"), (app.chess_elo_choice, "Stockfish-Elo"),
                           (app.chess_color_choice, "Deine Farbe"),
                           (app.popout_level_choice, "Vier gewinnt – Schwierigkeit"),

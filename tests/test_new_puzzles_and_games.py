@@ -30,10 +30,11 @@ class StrategyGameTests(unittest.TestCase):
 
     def test_amazon_arrow_may_land_on_old_position_and_blocks_future_movement(self):
         game = StrategyGame("amazons",42,"mittel")
-        self.assertFalse(game.play((93,83,95)))
-        self.assertTrue(game.play((93,83,93)))
-        self.assertEqual(game.board[83],0)
-        self.assertEqual(game.board[93],BLOCK)
+        self.assertEqual((game.size,game.board.count(0),game.board.count(1)),(6,2,2))
+        self.assertFalse(game.play((31,25,33)))
+        self.assertTrue(game.play((31,25,31)))
+        self.assertEqual(game.board[25],0)
+        self.assertEqual(game.board[31],BLOCK)
         self.assertEqual(game.turn,1)
 
     def test_reversi_gives_the_turn_back_if_the_opponent_must_pass(self):
@@ -57,6 +58,18 @@ class StrategyGameTests(unittest.TestCase):
         self.assertFalse(hex_won(board,1))
         board[4*n+4] = EMPTY
         self.assertFalse(hex_won(board,0))
+
+    def test_reversi_flips_all_eight_lines_on_the_same_turn(self):
+        game = StrategyGame("reversi",42,"mittel")
+        self.assertEqual(game.turn,0)
+        board = [EMPTY]*64
+        for dr,dc in product((-1,0,1),repeat=2):
+            if dr or dc:
+                board[(3+dr)*8+3+dc] = 1
+                board[(3+2*dr)*8+3+2*dc] = 0
+        game.board = tuple(board)
+        self.assertTrue(game.play(27))
+        self.assertEqual(game.board.count(1),0)
 
     def test_each_engine_returns_legal_moves_in_both_difficulties(self):
         for variant, level in product(TITLES,("mittel","schwer")):
@@ -95,14 +108,36 @@ class LogicLabTests(unittest.TestCase):
         for a,b,result in view["samples"]:
             self.assertEqual(func(a,b),result)
 
-    def test_balance_rows_are_exact_and_only_medium_allows_trials(self):
+    def test_balance_inequalities_have_one_solution_and_only_medium_allows_trials(self):
         for level in ("mittel","schwer"):
             puzzle = generate("balkenwaage",42,level)
-            weights = [puzzle.solution[k] for k in puzzle.view["symbols"]]
+            keys = puzzle.view["symbols"]
+            candidates = list(product(*(sorted(puzzle.model.domains[k]) for k in keys)))
             for row in puzzle.view["scales"]:
-                difference = sum((a-b)*w for a,b,w in zip(row["left"],row["right"],weights))
-                self.assertEqual(difference,row["grams_right"]-row["grams_left"])
+                coefficients = tuple(a-b for a,b in zip(row["left"],row["right"]))
+                threshold = row["grams_right"]-row["grams_left"]
+                candidates = [weights for weights in candidates
+                              if (sum(a*b for a,b in zip(coefficients,weights))-threshold)*row["tilt"]>0]
+            self.assertEqual(candidates,[tuple(puzzle.solution[k] for k in keys)])
             self.assertEqual(puzzle.view["experiment"],level=="mittel")
+
+    def test_hard_number_puzzles_use_larger_values_and_real_fractions(self):
+        for seed in range(12):
+            puzzle = generate("gemeinsamer-teiler",seed,"schwer")
+            self.assertGreater(min(puzzle.view["numbers"]),100_000)
+            self.assertEqual(puzzle.check(puzzle.solution)[0],"correct")
+        forms = [generate("fehlende-zahl",seed,"schwer") for seed in range(16)]
+        self.assertTrue(any(p.view["fraction_parts"] for p in forms))
+        self.assertTrue(any("x²" in p.view["prompt"] for p in forms))
+
+    def test_pattern_options_keep_all_layers_and_change_distinct_features(self):
+        for level,layers in (("mittel",2),("schwer",3)):
+            puzzle = generate("mustervervollstaendigung",42,level)
+            view = puzzle.view
+            answer = view["options"][puzzle.solution["Teil"]]
+            self.assertEqual(len(answer),layers)
+            self.assertEqual(len(view["options"]),len(set(view["options"])))
+            self.assertTrue(all(sum(a!=b for a,b in zip(option,answer))==1 for option in view["options"] if option!=answer))
 
     def test_cube_choices_include_one_rotation_and_reject_reflections(self):
         for seed in range(12):

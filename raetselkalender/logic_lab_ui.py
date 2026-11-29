@@ -97,10 +97,32 @@ class LogicLabUI:
         view = self.puzzle.view
         self.lab_card(18,132)
         self.lab_text(30,33,view["heading"],bold=True,color=BLUE)
-        self.lab_text(30,67,view["prompt"],width=380,size=15)
+        if view.get("fraction_parts"):
+            self.draw_lab_equation(view["fraction_parts"])
+        elif view.get("number_labels"):
+            for index, value in enumerate(view["number_labels"]):
+                row,col = divmod(index,3)
+                self.canvas.create_text(94+132*col,79+38*row,text=value,fill=INK,
+                                        font=("Helvetica",15,"bold"))
+        else:
+            self.lab_text(30,67,view["prompt"],width=380,size=15)
         self.lab_text(30,177,"Gesuchte Zahl",bold=True)
         self.lab_input(234,185,124,"Gesuchte Zahl",key="Zahl")
         self.lab_bottom = 230
+
+    def draw_lab_equation(self, parts):
+        widths = [len(part)*10+8 if isinstance(part,str) else 12+10*max(map(len,part)) for part in parts]
+        x = (self.lab_board_width-sum(widths))/2
+        font = ("Helvetica",16,"bold")
+        for part,width in zip(parts,widths):
+            center = x+width/2
+            if isinstance(part,str):
+                self.canvas.create_text(center,97,text=part,fill=INK,font=font)
+            else:
+                self.canvas.create_text(center,79,text=part[0],fill=INK,font=font)
+                self.canvas.create_line(x+4,97,x+width-4,97,width=1.8,fill=INK)
+                self.canvas.create_text(center,115,text=part[1],fill=INK,font=font)
+            x += width
 
     def render_lab_clues(self, y):
         clues = self.puzzle.view["clues"]
@@ -278,8 +300,9 @@ class LogicLabUI:
     def render_balance(self):
         view = self.puzzle.view
         for i, equation in enumerate(view["scales"]):
-            self.draw_scale(i, 15+i*93, equation["left"],equation["right"],equation["grams_left"],equation["grams_right"])
-        y = 25+len(view["scales"])*93
+            self.draw_scale(i, 15+i*103, equation["left"],equation["right"],equation["grams_left"],
+                            equation["grams_right"],tilt=equation["tilt"])
+        y = 25+len(view["scales"])*103
         self.lab_text(24,y,"Gewicht pro Symbol in g",bold=True,color=BLUE)
         for i, symbol in enumerate(view["symbols"]):
             x = 57+i*101
@@ -314,7 +337,7 @@ class LogicLabUI:
         span = 133 if experimental else 142
         shift = 9*tilt
         if not experimental:
-            self.lab_card(y,83)
+            self.lab_card(y,94)
             self.lab_text(26,y+10,str(index+1),bold=True,color=MUTED)
         else:
             center, span = 276, 112
@@ -351,9 +374,10 @@ class LogicLabUI:
             return
         weights = list(self.puzzle.solution.values())+[1]
         delta = sum(w*(l-r) for w,l,r in zip(weights,a,b))
-        self.draw_scale(0,self.lab_scale_y-6,a[:-1],b[:-1],a[-1],b[-1],experimental=True,tilt=(delta>0)-(delta<0))
+        self.draw_scale(0,self.lab_scale_y-6,(),(),0,0,experimental=True,tilt=(delta>0)-(delta<0))
         text = "Links schwerer" if delta>0 else "Rechts schwerer" if delta<0 else "Im Gleichgewicht"
         self.lab_text(137,self.lab_scale_y-19,text,size=11,bold=True,color=BLUE,tags=("lab-scale-test",))
+        self.status.configure(text=text,foreground=BLUE)
         self.clear_hint()
 
     def pattern_tile(self, x, y, tile, step, tags=()):
@@ -363,11 +387,17 @@ class LogicLabUI:
         if tile is None:
             self.lab_text(x+step/2-7,y+step/2-19,"?",size=21,bold=True,color=MUTED,tags=tags)
             return
-        a,b,count = tile
-        self.shape_symbol(a,x+step/2,y+step*.39,step*.22,COLORS[b],tags=tags)
-        for i in range(count):
-            cx,cy = x+step/2+(i-(count-1)/2)*10,y+step*.8
-            c.create_oval(cx-2.5,cy-2.5,cx+2.5,cy+2.5,fill=INK,outline="",tags=tags)
+        for lane,(shape,color,slot) in enumerate(tile):
+            if len(tile)==2:
+                cx,cy,radius = (.32,.5,.18) if lane==0 else (.72,.5,.15)
+            elif lane < 2:
+                cx,cy,radius = .29,(.28 if lane==0 else .74),.16
+            else:
+                r,col = divmod(slot,2)
+                cx,cy,radius = .64+.21*col,.36+.27*r,.088
+                c.create_rectangle(x+step*.52,y+step*.19,x+step*.96,y+step*.81,
+                                   fill="#f1efe6",outline=LINE,tags=tags)
+            self.shape_symbol(shape,x+step*cx,y+step*cy,step*radius,COLORS[color],tags=tags)
 
     def render_pattern(self):
         view = self.puzzle.view
@@ -382,7 +412,10 @@ class LogicLabUI:
             row,col = divmod(i,3)
             x,y1 = 29+col*140,y+37+row*102
             self.pattern_tile(x+26,y1,tile,59)
-            label = f"Teil {i+1}, {SHAPES[tile[0]]}, {tile[2]} Punkte"
+            names = ("blau","rot","grün","violett","orange","grau")
+            label = f"Teil {i+1}, " + ", ".join(f"{SHAPES[a]} {names[b]}" for a,b,_ in tile)
+            if len(tile)==3:
+                label += " im Positionsfeld " + ("oben links","oben rechts","unten links","unten rechts")[tile[2][2]]
             self.lab_option(f"Teil {i+1}","Teil",i,x+55,y1+78,width=105,label=label)
         self.lab_bottom = y+48+102*((len(view["options"])+2)//3)
 
@@ -563,17 +596,17 @@ class LogicLabUI:
             gap = v["gap"]
             self.mark_hint_target("lab-pattern",gap)
             row,col = divmod(gap,v["size"])
-            shape = "Vergleiche zuerst die Formen in der Spalte." if p.difficulty=="mittel" else "Vergleiche zuerst den Formwechsel in einer vollständigen Zeile."
+            shape = ("Verfolge zunächst die Form des linken Symbols in einer vollständigen Zeile." if p.difficulty=="mittel"
+                     else "Verfolge zuerst, wie das kleine Symbol im rechten Bereich seine Position von Feld zu Feld ändert.")
             return f"Die Lücke liegt in Zeile {row+1}, Spalte {col+1}. {shape} Übertrage die Regel auf die Lücke."
         if mode == "wuerfelnetz":
             return self.cube_hint()
         if mode == "balkenwaage":
-            for i,equation in enumerate(v["scales"]):
-                left,right = equation["left"],equation["right"]
-                for j, symbol in enumerate(v["symbols"]):
-                    for k, second in enumerate(v["scales"][:i]):
-                        if left[j]-right[j] == second["left"][j]-second["right"][j] != 0:
-                            return f"Vergleiche Waage {k+1} und {i+1}. Subtrahiere ihre Gleichungen, damit {symbol} herausfällt."
+            first = v["scales"][0]
+            second = next(i for i,row in enumerate(v["scales"],1)
+                          if row["left"]==first["left"] and row["right"]==first["right"] and row["tilt"]!=first["tilt"])
+            return (f"Vergleiche Waage 1 und {second}. Auf beiden liegen dieselben Symbole. "
+                    "Die unterschiedlichen Referenzgewichte grenzen den Gewichtsunterschied der Symbolgruppen auf eine ganze Zahl ein.")
         return v.get("hint")
 
     def deduction_lab_hint(self):
