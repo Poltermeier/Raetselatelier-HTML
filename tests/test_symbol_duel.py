@@ -74,7 +74,9 @@ class SymbolDuelTests(unittest.TestCase):
             self.assertFalse(game.choose(min(left - right)))
             self.assertEqual(game.open_indices, before)
             self.assertEqual(game.hits, hits)
+            self.assertEqual(game.penalty_seconds, (hits + 1) * 3)
             self.assertTrue(game.choose(min(left & right)))
+            self.assertEqual(game.penalty_seconds, (hits + 1) * 3)
             self.assertEqual(game.hits, hits + 1)
             if hits < 53:
                 removed_side = 1 if hits % 2 == 0 else 0
@@ -84,3 +86,5 @@ class SymbolDuelTests(unittest.TestCase):
                 self.assertEqual(game.open_indices, before)
         self.assertTrue(game.finished)
         self.assertFalse(game.choose(min(left & right)))
+        self.assertFalse(game.choose(min(left - right)))
+        self.assertEqual(game.penalty_seconds, 54 * 3)

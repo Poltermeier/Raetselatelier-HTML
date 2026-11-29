@@ -5,6 +5,7 @@ ORDER = 7
 SYMBOL_COUNT = ORDER**2 + ORDER + 1
 CARD_COUNT = 55
 SYMBOLS_PER_CARD = ORDER + 1
+SECONDS_PER_MISS = 3
 
 
 def deal_symbols(seed):
@@ -35,6 +36,11 @@ class SymbolDuel:
         self.deck = deal_symbols(seed)
         self.open_indices = (0, 1)
         self.hits = 0
+        self.misses = 0
+
+    @property
+    def penalty_seconds(self):
+        return self.misses * SECONDS_PER_MISS
 
     @property
     def open_cards(self):
@@ -46,8 +52,11 @@ class SymbolDuel:
         return self.hits == len(self.deck) - 1
 
     def choose(self, symbol):
+        if self.finished:
+            return False
         left, right = self.open_cards
-        if self.finished or symbol not in left or symbol not in right:
+        if symbol not in left or symbol not in right:
+            self.misses += 1
             return False
         self.hits += 1
         if not self.finished:

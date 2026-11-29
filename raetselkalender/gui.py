@@ -1228,6 +1228,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             messagebox.showerror("Speichern fehlgeschlagen", str(exc), parent=self.root)
 
     def close(self):
+        self.cancel_symbol_timer()
         self.cancel_chess_match_request()
         self.cancel_popout()
         self.cancel_board_game()

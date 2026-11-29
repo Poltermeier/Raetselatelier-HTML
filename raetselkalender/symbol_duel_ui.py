@@ -2,11 +2,12 @@
 from math import ceil, cos, floor, hypot, radians, sin, sqrt, tau
 from random import Random
 from secrets import randbits
+from time import monotonic
 from typing import NamedTuple
 
 from .puzzle import Puzzle
 from .solver import Model
-from .symbol_duel import SYMBOLS_PER_CARD, SymbolDuel
+from .symbol_duel import SECONDS_PER_MISS, SYMBOLS_PER_CARD, SymbolDuel
 from .symbol_icons import ICONS
 
 CARD_RADIUS = 172
@@ -20,13 +21,21 @@ SYMBOL_ANGLES = (-162, -108, -57, -24, 0, 39, 85, 143)
 MARGIN = 8
 GAP = 18
 HEADING_HEIGHT = 26
-SCORE_HEIGHT = 32
+SCORE_HEIGHT = 54
 CARD_DIAMETER = 2 * CARD_RADIUS
 INK = "#233a32"
 SURFACES = (
     ("#eaf4ef", "#9dbeb0", "#28634f"),
     ("#f1eff9", "#b9afd0", "#5b467f"),
 )
+MISS_FEEDBACK = f"Kein Treffer. +{SECONDS_PER_MISS} s"
+
+
+def format_symbol_time(seconds, *, tenths=False):
+    ticks = int(seconds * 10)
+    minutes, whole_seconds = divmod(ticks // 10, 60)
+    time = f"{minutes:02d}:{whole_seconds:02d}"
+    return f"{time},{ticks % 10}" if tenths else time
 
 
 class SymbolPlacement(NamedTuple):
@@ -165,7 +174,8 @@ class SymbolDuelUI:
     def start_symbol_duel(self, seed):
         rules = ("Auf den beiden offenen Karten kommt genau ein Symbol doppelt vor. "
                  "Tippe es auf einer der beiden Karten an. Bei jedem Treffer wechselt abwechselnd eine Karte. "
-                 "Finde auch das gemeinsame Symbol auf dem letzten Kartenpaar.")
+                 "Finde auch das gemeinsame Symbol auf dem letzten Kartenpaar. "
+                 f"Jeder falsche Klick zählt {SECONDS_PER_MISS} Strafsekunden zur Gesamtzeit.")
         if not self.symbol_faces_in_buttons:
             rules += (" Mit den Pfeiltasten wählst du auf dem Spielfeld ein Symbol aus. "
                       "Mit der Eingabetaste oder der Leertaste bestätigst du.")
@@ -194,12 +204,16 @@ class SymbolDuelUI:
                     )
                     self.symbol_buttons[side].append(button)
         self.symbol_count_text = self.canvas.create_text(0, 0, anchor="w", fill=INK, font=("Helvetica", 11, "bold"))
+        self.symbol_time_text = self.canvas.create_text(0, 0, anchor="w", fill=INK, font=("Helvetica", 11))
         self.symbol_feedback = ""
         if not self.symbol_faces_in_buttons:
             self.install_native_symbol_controls()
         self.layout_symbol_duel()
         for side in range(2):
             self.paint_symbol_card(side)
+        self.symbol_started_at = monotonic()
+        self.symbol_elapsed = None
+        self.tick_symbol_timer()
         self.update_symbol_status()
 
     def symbol_card_center(self, side):
@@ -227,6 +241,7 @@ class SymbolDuelUI:
         resize = self.symbol_wide is not None
         self.symbol_wide = wide
         self.canvas.coords(self.symbol_count_text, MARGIN + 1, 16)
+        self.canvas.coords(self.symbol_time_text, MARGIN + 1, 37)
         for side, (card, rim, heading) in enumerate(self.symbol_frames):
             x, y = self.symbol_card_center(side)
             for item, radius in ((card, CARD_RADIUS), (rim, INNER_RADIUS)):
@@ -288,11 +303,33 @@ class SymbolDuelUI:
         self.canvas.bind("<FocusOut>", lambda event: self.canvas.delete("symbol-focus"))
 
     def clear_symbol_controls(self):
+        self.cancel_symbol_timer()
         if hasattr(self, "original_symbol_takefocus"):
             for sequence in ("<KeyPress>", "<FocusIn>", "<FocusOut>"):
                 self.canvas.unbind(sequence)
             self.canvas.configure(takefocus=self.original_symbol_takefocus)
             del self.original_symbol_takefocus
+
+    def cancel_symbol_timer(self):
+        if getattr(self, "symbol_timer_job", None) is not None:
+            self.root.after_cancel(self.symbol_timer_job)
+            self.symbol_timer_job = None
+
+    def tick_symbol_timer(self):
+        self.symbol_timer_job = None
+        if self.symbol_duel.finished:
+            return
+        elapsed = monotonic() - self.symbol_started_at
+        self.paint_symbol_time(elapsed)
+        # Keep the display aligned with the next whole second after a delayed callback.
+        delay = max(1, ceil((floor(elapsed) + 1 - elapsed) * 1000))
+        self.symbol_timer_job = self.root.after(delay, self.tick_symbol_timer)
+
+    def paint_symbol_time(self, elapsed):
+        time = format_symbol_time(elapsed, tenths=self.symbol_duel.finished)
+        text = f"Spielzeit {time} · Strafzeit +{self.symbol_duel.penalty_seconds} s"
+        self.canvas.itemconfigure(self.symbol_time_text, text=text)
+        return text
 
     def paint_symbol_focus(self, event=None):
         self.canvas.delete("symbol-focus")
@@ -340,16 +377,27 @@ class SymbolDuelUI:
                 if game.open_indices[position] != before:
                     self.paint_symbol_card(position)
             if game.finished:
+                self.symbol_elapsed = monotonic() - self.symbol_started_at
+                self.cancel_symbol_timer()
                 for button in self.activity_controls:
                     button.configure(state="disabled")
+                self.canvas.yview_moveto(0)
         else:
-            self.symbol_feedback = "Kein Treffer."
+            self.symbol_feedback = MISS_FEEDBACK
         self.update_symbol_status()
 
     def update_symbol_status(self):
         game = self.symbol_duel
         score = f"{game.hits} von {len(game.deck) - 1} Treffern"
         message = f"{score} · {self.symbol_feedback}" if self.symbol_feedback else score
-        color = "#943b34" if self.symbol_feedback == "Kein Treffer." else INK
-        self.canvas.itemconfigure(self.symbol_count_text, text=message, fill=color)
+        color = "#943b34" if self.symbol_feedback == MISS_FEEDBACK else INK
+        if game.finished:
+            total = format_symbol_time(self.symbol_elapsed + game.penalty_seconds, tenths=True)
+            heading = f"Partie geschafft! · Gesamtzeit {total}"
+            details = self.paint_symbol_time(self.symbol_elapsed)
+            message = f"{heading} · {details}"
+        else:
+            heading = message
+            self.paint_symbol_time(monotonic() - self.symbol_started_at)
+        self.canvas.itemconfigure(self.symbol_count_text, text=heading, fill=color)
         self.status.configure(text=message, foreground=color)
