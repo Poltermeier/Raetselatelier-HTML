@@ -1,0 +1,627 @@
+"""Input boards for the logic lab's generated puzzles."""
+import tkinter as tk
+
+from .board_canvas import BoardCombobox, BoardEntry
+from .logic_lab import CUBE_SYMBOLS, FUNCTIONS, cross, fold_net, machine_candidates, negative
+from .solver import Contradiction
+
+INK, MUTED, ACCENT = "#233a32", "#617268", "#27644c"
+PAPER, LINE = "#fcfaf3", "#aabbac"
+BLUE, GOLD = "#265c86", "#b8782f"
+COLORS = ("#33789c", "#af524b", "#388163", "#7956a2", "#ad742d", "#486263")
+TIMELINE_TINTS = ("#dcecf4", "#f3e1da", "#dcece2", "#ede3f3", "#f4ead7")
+SHAPES = ("Kreis", "Dreieck", "Quadrat", "Raute")
+ROLE_TAGS = ("W", "L", "↔")
+
+
+class LogicLabUI:
+    def label_lab_control(self, widget, label):
+        pass
+
+    def render_logic_lab(self):
+        self.activity_controls = []
+        self.lab_inputs = []
+        self.lab_choices = []
+        self.lab_tests = []
+        self.lab_extra_vars = []
+        self.lab_board_width = 452
+        self.lab_bottom = 200
+        mode = self.puzzle.view["mode"]
+        if mode == "number":
+            self.render_lab_number()
+        elif mode == "einsteinraetsel":
+            self.render_einstein()
+        elif mode == "zeitliniendetektiv":
+            self.render_timeline()
+        elif mode == "luegnerdorf":
+            self.render_liar()
+        elif mode == "unbekannte-maschine":
+            self.render_machine()
+        elif mode == "balkenwaage":
+            self.render_balance()
+        elif mode == "mustervervollstaendigung":
+            self.render_pattern()
+        else:
+            self.render_cube_net()
+        self.lab_check = self.activity_button("Antwort prüfen", self.check_lab, 106, self.lab_bottom+25, 174)
+        self.canvas.configure(scrollregion=(0, 0, self.lab_board_width, self.lab_bottom+60))
+
+    def lab_text(self, x, y, text, *, size=12, bold=False, color=INK, width=0, tags=()):
+        return self.canvas.create_text(x,y,text=text,anchor="nw",font=("Helvetica",size,"bold" if bold else "normal"),
+                                       fill=color,width=width,tags=tags)
+
+    def lab_card(self, y, height, x=14, width=424, *, tags=()):
+        self.canvas.create_rectangle(x,y,x+width,y+height,fill=PAPER,outline=LINE,width=1.3,tags=tags)
+
+    def lab_variable(self, key):
+        if key not in self.vars:
+            var = self.vars[key] = tk.StringVar()
+            var.trace_add("write", lambda *args: self.on_change())
+        return self.vars[key]
+
+    def lab_input(self, x, y, width, label, *, value="", key=None):
+        var = self.lab_variable(key) if key else tk.StringVar(value=value)
+        control = BoardEntry(self.canvas, justify="center", textvariable=var, font=("Helvetica", 13),
+                             bg=PAPER,fg=INK,highlightbackground=LINE)
+        if not key:
+            self.extra_widgets.append(control)
+        self.canvas.create_window(x,y,window=control,width=width,height=36,
+                                  tags=(f"assist-field:{key}",) if key else ())
+        if key:
+            self.entries[key] = control
+            control.bind("<Return>", lambda event: self.check_lab() or "break")
+        else:
+            self.lab_extra_vars.append((var,value))
+        self.lab_inputs.append(control)
+        self.label_lab_control(control,label)
+        return var
+
+    def lab_dropdown(self, x, y, label, options, pick, *, width=120):
+        control = BoardCombobox(self.canvas, values=options, state="readonly")
+        self.extra_widgets.append(control)
+        self.canvas.create_window(x,y,window=control,width=width,height=33)
+        control.bind("<<ComboboxSelected>>", lambda event: pick(control.current()-1))
+        self.label_lab_control(control,label)
+        return control
+
+    def lab_option(self, text, key, value, x, y, *, width=106, label=None):
+        button = self.activity_button(text, lambda: self.select_lab_value(key,value),
+                                      x,y,width,height=33,style="TButton",
+                                      tags=(f"lab-option:{key}:{value}",))
+        if label:
+            self.label_lab_control(button,label)
+        self.lab_choices.append((button,key,value))
+        return button
+
+    def render_lab_number(self):
+        view = self.puzzle.view
+        self.lab_card(18,132)
+        self.lab_text(30,33,view["heading"],bold=True,color=BLUE)
+        self.lab_text(30,67,view["prompt"],width=380,size=15)
+        self.lab_text(30,177,"Gesuchte Zahl",bold=True)
+        self.lab_input(234,185,124,"Gesuchte Zahl",key="Zahl")
+        self.lab_bottom = 230
+
+    def render_lab_clues(self, y):
+        clues = self.puzzle.view["clues"]
+        end = y+41+53*len(clues)
+        self.lab_card(y,end-y)
+        self.lab_text(29,y+13,"Hinweise",bold=True,color=BLUE)
+        for i, clue in enumerate(clues,1):
+            self.lab_text(29,y+40+(i-1)*53,f"{i}.",color=ACCENT,bold=True)
+            self.lab_text(62,y+40+(i-1)*53,clue,width=356,tags=(f"lab-clue:{i-1}",))
+        # Keep the check button immediately below the editable board.
+        self.lab_scroll_end = end+16
+
+    def render_lab_clue_bar(self):
+        self.lab_clue_index = 0
+        self.lab_card(10,127)
+        self.lab_clue_header = self.lab_text(26,22,"",bold=True,color=BLUE)
+        self.lab_clue_text = self.lab_text(26,48,"",width=392)
+        self.lab_previous = self.activity_button("‹",lambda:self.navigate_lab_clue(self.lab_clue_index-1),
+                                                343,112,42,height=32,style="TButton")
+        self.lab_next = self.activity_button("›",lambda:self.navigate_lab_clue(self.lab_clue_index+1),
+                                            398,112,42,height=32,style="TButton")
+        self.label_lab_control(self.lab_previous,"Voriger Hinweis")
+        self.label_lab_control(self.lab_next,"Nächster Hinweis")
+        self.navigate_lab_clue(0)
+
+    def navigate_lab_clue(self, index):
+        clues = self.puzzle.view["clues"]
+        self.lab_clue_index = max(0,min(len(clues)-1,index))
+        self.canvas.itemconfigure(self.lab_clue_header,text=f"Hinweis {self.lab_clue_index+1} von {len(clues)}")
+        self.canvas.itemconfigure(self.lab_clue_text,text=clues[self.lab_clue_index])
+        self.lab_previous.configure(state="normal" if self.lab_clue_index else "disabled")
+        self.lab_next.configure(state="normal" if self.lab_clue_index+1 < len(clues) else "disabled")
+
+    def render_einstein(self):
+        view = self.puzzle.view
+        self.lab_einstein = {}
+        self.render_lab_clue_bar()
+        y = 152
+        for group, keys in view["groups"].items():
+            self.lab_text(22,y,group,bold=True,color=BLUE)
+            y += 36
+            for i, _ in enumerate(view["columns"]):
+                self.lab_text(156+31*i,y-17,str(i+1),size=9,color=MUTED)
+            for key in keys:
+                self.lab_variable(key)
+                self.lab_text(22,y+8,key,width=124)
+                dots = []
+                for i, _ in enumerate(view["columns"]):
+                    x = 162+31*i
+                    dots.append(self.canvas.create_oval(x-8,y+7,x+8,y+23,fill=PAPER,outline=LINE,tags=(f"lab-row:{key}",)))
+                control = self.lab_dropdown(377,y+15,key,("—", *view["columns"]),
+                                            lambda value,k=key:self.select_lab_value(k,value),width=113)
+                self.lab_einstein[key] = (control, dots)
+                y += 39
+            y += 11
+        self.lab_bottom = y
+        self.render_lab_clues(y+67)
+
+    def render_timeline(self):
+        view = self.puzzle.view
+        self.lab_board_width = 548 if len(view["times"]) == 5 else 472
+        self.lab_timeline = {}
+        self.render_lab_clue_bar()
+        width = (self.lab_board_width-97)//len(view["times"])
+        for slot, name in enumerate(view["times"]):
+            self.lab_text(92+slot*width,153,name,color=BLUE,bold=True)
+        for row, person in enumerate(view["people"]):
+            y = 183+row*60
+            for key in view["events"][person]:
+                if key not in self.puzzle.givens:
+                    self.lab_variable(key)
+            self.lab_text(15,y+12,person,bold=True)
+            for slot, _ in enumerate(view["times"]):
+                x = 78+slot*width
+                self.lab_card(y,44,x,width-5,tags=(f"lab-slot:{person}:{slot}",))
+                control = self.lab_dropdown(x+(width-5)/2,y+22,f"{person}, {view['times'][slot]}",
+                                            ("—", *view["places"]),
+                                            lambda value,p=person,j=slot:self.set_timeline_value(p,j,value),
+                                            width=width-8)
+                self.lab_timeline[person,slot] = control
+        self.lab_bottom = 193+len(view["people"])*60
+        self.render_lab_clues(self.lab_bottom+63)
+
+    def set_timeline_value(self, person, slot, selection):
+        if self.busy or self.updating or self.showing_solution:
+            return
+        keys = self.puzzle.view["events"][person]
+        key = keys[selection] if selection >= 0 else None
+        if key in self.puzzle.givens or any(self.puzzle.givens.get(k)==slot for k in keys):
+            self.paint_lab()
+            return
+        self.updating = True
+        for k in keys:
+            if k in self.vars and self.vars[k].get() == str(slot):
+                self.vars[k].set("")
+        if key:
+            self.vars[key].set(str(slot))
+        self.updating = False
+        self.on_change()
+
+    def render_liar(self):
+        self.lab_people_buttons = {}
+        view = self.puzzle.view
+        self.lab_person = view["people"][0]
+        for i, name in enumerate(view["people"]):
+            row, col = divmod(i,5)
+            if name not in self.puzzle.givens:
+                self.lab_variable(name)
+            self.lab_people_buttons[name] = self.activity_button(
+                name,lambda p=name:self.pick_villager(p),51+87*col,34+43*row,82,height=36,
+                tags=(f"lab-person:{name}",), style="TButton",
+            )
+        self.lab_card(244,205)
+        self.lab_person_title = self.lab_text(27,258,"",bold=True,color=BLUE,size=14)
+        self.lab_statements = [self.lab_text(27,296+31*i,"",width=396) for i in range(3)]
+        self.lab_role_buttons = [self.activity_button(role,lambda role=i:self.select_lab_value(self.lab_person,role),
+                                  84+i*142,426,133,height=34,style="TButton") for i,role in enumerate(view["roles"])]
+        self.lab_bottom = 456
+
+    def pick_villager(self, name):
+        self.lab_person = name
+        self.clear_hint()
+        self.paint_lab()
+
+    def render_machine(self):
+        view = self.puzzle.view
+        self.lab_variable("Regel")
+        self.lab_card(16,125)
+        self.lab_text(27,28,"Eingabe (A, B)   →   Maschine   →   Ausgabe",bold=True,color=BLUE)
+        for i,(a,b,result) in enumerate(view["samples"]):
+            self.lab_text(44,62+i*31,f"({a}, {b})",size=15)
+            self.lab_text(210,62+i*31,"→",size=15,color=MUTED)
+            self.lab_text(340,62+i*31,str(result),size=15,bold=True)
+        self.lab_text(27,167,"A",bold=True)
+        a = self.lab_input(79,177,64,"Eingabe A",value="1")
+        self.lab_text(127,167,"B",bold=True)
+        b = self.lab_input(179,177,64,"Eingabe B",value="2")
+        self.lab_test_button = self.activity_button("Testen",lambda:self.test_machine(a.get(),b.get()),293,177,124,height=36)
+        self.lab_test_result = self.lab_text(26,211,"Noch keine eigenen Tests",width=405,color=MUTED)
+        self.lab_text(26,292,"Welche Regel passt?",bold=True,color=BLUE)
+        for i, opt in enumerate(view["options"]):
+            self.lab_option(FUNCTIONS[opt][0],"Regel",i,116+212*(i%2),334+43*(i//2),width=194)
+        self.lab_bottom = 361+43*((len(view["options"])-1)//2)
+
+    def test_machine(self, a, b):
+        if self.busy or self.showing_solution:
+            return
+        try:
+            a,b = int(a),int(b)
+            if max(abs(a),abs(b)) > 99:
+                raise ValueError
+        except ValueError:
+            self.canvas.itemconfigure(self.lab_test_result,text="Gib zwei ganze Zahlen zwischen −99 und 99 ein.")
+            return
+        view = self.puzzle.view
+        rule = view["options"][self.puzzle.solution["Regel"]]
+        result = FUNCTIONS[rule][1](a,b)
+        self.lab_tests.append((a,b,result))
+        self.clear_hint()
+        self.paint_lab()
+
+    def shape_symbol(self, symbol, x, y, radius, ink, *, tags=()):
+        c = self.canvas
+        if symbol == 0:
+            c.create_oval(x-radius,y-radius,x+radius,y+radius,fill=ink,outline="",tags=tags)
+        else:
+            if symbol == 1:
+                points = (x,y-radius,x+radius,y+radius,x-radius,y+radius)
+            elif symbol == 2:
+                points = (x-radius,y-radius,x+radius,y-radius,x+radius,y+radius,x-radius,y+radius)
+            else:
+                points = (x,y-radius,x+radius,y,x,y+radius,x-radius,y)
+            c.create_polygon(*points,fill=ink,outline="",tags=tags)
+
+    def render_balance(self):
+        view = self.puzzle.view
+        for i, equation in enumerate(view["scales"]):
+            self.draw_scale(i, 15+i*93, equation["left"],equation["right"],equation["grams_left"],equation["grams_right"])
+        y = 25+len(view["scales"])*93
+        self.lab_text(24,y,"Gewicht pro Symbol in g",bold=True,color=BLUE)
+        for i, symbol in enumerate(view["symbols"]):
+            x = 57+i*101
+            self.shape_symbol(i,x,y+44,12,COLORS[i])
+            self.lab_input(x,y+83,75,f"Gewicht {symbol}",key=symbol)
+        y += 118
+        if view["experiment"]:
+            self.lab_card(y,205)
+            self.lab_text(27,y+10,"Eigene Wägung",bold=True,color=BLUE)
+            self.lab_text(27,y+55,"Links",bold=True)
+            self.lab_text(27,y+97,"Rechts",bold=True)
+            left,right = [],[]
+            for i,symbol in enumerate((*view["symbols"],"g")):
+                x = 122+i*80
+                if symbol == "g":
+                    self.lab_text(x-5,y+29,"g",bold=True)
+                else:
+                    self.shape_symbol(i,x,y+34,8,COLORS[i])
+                left.append(self.lab_input(x,y+66,51,f"Links {symbol}",value="0"))
+                right.append(self.lab_input(x,y+107,51,f"Rechts {symbol}",value="0"))
+            self.lab_scale_button = self.activity_button("Wiegen",lambda:self.test_balance(left,right),
+                                                         72,y+151,92,height=32)
+            self.lab_scale_y = y+144
+            self.lab_text(129,y+140,"Stückzahlen und Referenzgewichte",width=280,tags=("lab-scale-instructions",))
+            y += 214
+        self.lab_bottom = y
+
+    def draw_scale(self, index, y, left, right, grams_left, grams_right, *, experimental=False, tilt=0):
+        c = self.canvas
+        tag = ("lab-scale-test",) if experimental else ("lab-scale",)
+        center = 226
+        span = 133 if experimental else 142
+        shift = 9*tilt
+        if not experimental:
+            self.lab_card(y,83)
+            self.lab_text(26,y+10,str(index+1),bold=True,color=MUTED)
+        else:
+            center, span = 276, 112
+        c.create_polygon(center-13,y+65,center+13,y+65,center,y+35,fill="#8e7050",outline="",tags=tag)
+        c.create_line(center-span,y+35+shift,center+span,y+35-shift,fill="#59503e",width=3,tags=tag)
+        for sign, counts, grams in ((-1,left,grams_left),(1,right,grams_right)):
+            x, top = center+sign*span,y+35-sign*shift
+            c.create_line(x,top,x-41,top+14,fill="#90846b",tags=tag)
+            c.create_line(x,top,x+41,top+14,fill="#90846b",tags=tag)
+            c.create_line(x-43,top+15,x+43,top+15,fill="#75684d",width=3,tags=tag)
+            items = [(i,count) for i,count in enumerate(counts) if count]
+            if grams:
+                items.append((-1,grams))
+            for j,(symbol,count) in enumerate(items):
+                slot = x+(j-(len(items)-1)/2)*35
+                if symbol < 0:
+                    self.lab_text(slot-13,top-24,f"{count} g",size=9,bold=True,tags=tag)
+                else:
+                    self.shape_symbol(symbol,slot-4,top-10,8,COLORS[symbol],tags=tag)
+                    self.lab_text(slot+6,top-18,str(count),size=9,bold=True,tags=tag)
+
+    def test_balance(self,left,right):
+        if self.busy or self.showing_solution:
+            return
+        self.canvas.delete("lab-scale-test")
+        self.canvas.itemconfigure("lab-scale-instructions",state="hidden")
+        try:
+            a,b = [[int(v.get() or "0") for v in side] for side in (left,right)]
+            if any(not 0<=v<=5 for v in (*a[:-1],*b[:-1])) or any(not 0<=v<=99 for v in (a[-1],b[-1])):
+                raise ValueError
+        except ValueError:
+            self.lab_text(129,self.lab_scale_y,"Erlaubt sind 0–5 Stück je Symbol und 0–99 g.",width=279,
+                          color=GOLD,tags=("lab-scale-test",))
+            return
+        weights = list(self.puzzle.solution.values())+[1]
+        delta = sum(w*(l-r) for w,l,r in zip(weights,a,b))
+        self.draw_scale(0,self.lab_scale_y-6,a[:-1],b[:-1],a[-1],b[-1],experimental=True,tilt=(delta>0)-(delta<0))
+        text = "Links schwerer" if delta>0 else "Rechts schwerer" if delta<0 else "Im Gleichgewicht"
+        self.lab_text(137,self.lab_scale_y-19,text,size=11,bold=True,color=BLUE,tags=("lab-scale-test",))
+        self.clear_hint()
+
+    def pattern_tile(self, x, y, tile, step, tags=()):
+        c = self.canvas
+        c.create_rectangle(x,y,x+step,y+step,fill=PAPER if tile else "#edeadf",
+                           outline=LINE,width=1.3,tags=tags)
+        if tile is None:
+            self.lab_text(x+step/2-7,y+step/2-19,"?",size=21,bold=True,color=MUTED,tags=tags)
+            return
+        a,b,count = tile
+        self.shape_symbol(a,x+step/2,y+step*.39,step*.22,COLORS[b],tags=tags)
+        for i in range(count):
+            cx,cy = x+step/2+(i-(count-1)/2)*10,y+step*.8
+            c.create_oval(cx-2.5,cy-2.5,cx+2.5,cy+2.5,fill=INK,outline="",tags=tags)
+
+    def render_pattern(self):
+        view = self.puzzle.view
+        self.lab_variable("Teil")
+        step,size = 63,view["size"]
+        for i,tile in enumerate(view["tiles"]):
+            row,col = divmod(i,size)
+            self.pattern_tile(26+col*step,20+row*step,tile,step-3,tags=(f"lab-pattern:{i}",))
+        y = 35+size*step
+        self.lab_text(26,y,"Wähle das passende Teil",bold=True,color=BLUE)
+        for i,tile in enumerate(view["options"]):
+            row,col = divmod(i,3)
+            x,y1 = 29+col*140,y+37+row*102
+            self.pattern_tile(x+26,y1,tile,59)
+            label = f"Teil {i+1}, {SHAPES[tile[0]]}, {tile[2]} Punkte"
+            self.lab_option(f"Teil {i+1}","Teil",i,x+55,y1+78,width=105,label=label)
+        self.lab_bottom = y+48+102*((len(view["options"])+2)//3)
+
+    def draw_cube(self, x, y, triple):
+        c = self.canvas
+        top,left,right = triple
+        a,b,d,e,f,g,h = (x,y),(x+43,y+22),(x,y+44),(x-43,y+22),(x-43,y+65),(x,y+87),(x+43,y+65)
+        for mark,points,dx,dy in ((top,(a,b,d,e),0,20),(left,(e,d,g,f),-22,54),(right,(d,b,h,g),22,54)):
+            ink = COLORS[CUBE_SYMBOLS.index(mark)]
+            c.create_polygon(*(v for p in points for v in p),fill=ink,outline="#293932",width=1.3)
+            c.create_text(x+dx,y+dy,text=mark,fill="white",font=("Helvetica",15,"bold"))
+
+    def render_cube_net(self):
+        view = self.puzzle.view
+        self.lab_variable("Würfel")
+        for row,col,mark in view["net"]:
+            x,y = 27+col*40,18+row*40
+            self.canvas.create_rectangle(x,y,x+39,y+39,fill=COLORS[CUBE_SYMBOLS.index(mark)],outline="#312f2a")
+            self.canvas.create_text(x+19,y+20,text=mark,fill="white",font=("Helvetica",15,"bold"))
+        row = max(r for r,_,_ in view["net"])+1
+        y = 36+row*40
+        self.lab_text(26,y,"Wähle den gefalteten Würfel",bold=True,color=BLUE)
+        for i,triple in enumerate(view["options"]):
+            r,c = divmod(i,3)
+            x,y1 = 77+c*146,y+32+r*131
+            self.draw_cube(x,y1,triple)
+            self.lab_option(f"Würfel {i+1}","Würfel",i,x,y1+106,
+                            label=f"Würfel {i+1}. Oben {triple[0]}, links {triple[1]}, rechts {triple[2]}")
+        self.lab_bottom = y+35+131*((len(view["options"])+2)//3)
+
+    def lab_values(self):
+        values = {}
+        for key,var in self.vars.items():
+            text = var.get().strip()
+            if text:
+                try:
+                    values[key] = int(text)
+                except ValueError:
+                    values[key] = text
+        return values
+
+    def select_lab_value(self,key,value):
+        if not self.busy and not self.showing_solution and key in self.vars:
+            self.vars[key].set(str(value) if value >= 0 else "")
+
+    def paint_lab(self):
+        mode = self.puzzle.view["mode"]
+        v = self.puzzle.view
+        answers = self.puzzle.givens | self.lab_values()
+        state = "disabled" if self.showing_solution else "normal"
+        for control in self.lab_inputs:
+            control.configure(state=state)
+        for button,key,value in self.lab_choices:
+            button.configure(style="DifficultyOn.TButton" if answers.get(key)==value else "TButton",state=state)
+        self.lab_check.configure(state=state)
+        if mode == "einsteinraetsel":
+            for key,(control,dots) in self.lab_einstein.items():
+                value = answers.get(key,-1)
+                if control.current()!=value+1:
+                    control.current(value+1)
+                control.configure(state="disabled" if self.showing_solution else "readonly")
+                for i, item in enumerate(dots):
+                    self.canvas.itemconfigure(item,fill=ACCENT if value==i else PAPER)
+        elif mode == "zeitliniendetektiv":
+            for (person,slot), control in self.lab_timeline.items():
+                keys = v["events"][person]
+                value = next((i+1 for i,k in enumerate(keys) if answers.get(k)==slot),0)
+                if control.current()!=value:
+                    control.current(value)
+                fixed = any(self.puzzle.givens.get(k)==slot for k in keys)
+                control.configure(state="disabled" if fixed or self.showing_solution else "readonly")
+                self.canvas.itemconfigure(f"lab-slot:{person}:{slot}",fill=TIMELINE_TINTS[value-1] if value else PAPER,
+                                          outline=BLUE if fixed else LINE,width=2 if fixed else 1.3)
+        elif mode == "luegnerdorf":
+            name = self.lab_person
+            for person, button in self.lab_people_buttons.items():
+                value = answers.get(person)
+                text = person if value is None else f"{person} · {ROLE_TAGS[value]}"
+                button.configure(text=text,style="DifficultyOn.TButton" if person==name else "TButton")
+            suffix = " · vorgegebene Rolle" if name in self.puzzle.givens else ""
+            self.canvas.itemconfigure(self.lab_person_title,text=name+suffix)
+            for i,item in enumerate(self.lab_statements):
+                clues = v["statements"][name]
+                self.canvas.itemconfigure(item,text=f"{i+1}. {clues[i]}" if i<len(clues) else "")
+            for i, button in enumerate(self.lab_role_buttons):
+                button.configure(style="DifficultyOn.TButton" if answers.get(name)==i else "TButton",
+                                 state="disabled" if name in self.puzzle.givens else state)
+        elif mode == "unbekannte-maschine":
+            self.lab_test_button.configure(state=state)
+            text = "Noch keine eigenen Tests" if not self.lab_tests else (f"Eigene Tests · {len(self.lab_tests)}\n" +
+                   "    ·    ".join(f"({a}, {b}) → {r}" for a,b,r in self.lab_tests[-3:]))
+            self.canvas.itemconfigure(self.lab_test_result,text=text)
+        elif mode == "balkenwaage" and v["experiment"]:
+            self.lab_scale_button.configure(state=state)
+        if hasattr(self,"lab_scroll_end") and mode in ("einsteinraetsel","zeitliniendetektiv"):
+            self.canvas.configure(scrollregion=(0,0,self.lab_board_width,self.lab_scroll_end))
+
+    def on_lab_change(self):
+        self.hide_success(reset=True)
+        self.dismiss_error(reset=True)
+        self.paint_lab()
+        values = self.lab_values()
+        self.status.configure(text=f"{len(values)} von {len(self.vars)} Feldern ausgefüllt.",foreground=MUTED)
+
+    def check_lab(self):
+        if self.showing_solution or self.busy:
+            return
+        status, wrong = self.puzzle.check(self.lab_values())
+        if status == "correct":
+            view = self.puzzle.view
+            if view["mode"] == "unbekannte-maschine":
+                remaining = len(machine_candidates(view,self.lab_tests))
+                if remaining > 1:
+                    self.status.configure(text=f"Zu den Messwerten passen noch {remaining} Regeln. Teste weitere Eingaben.",
+                                          foreground=MUTED)
+                    return
+            self.show_success()
+        elif status == "incomplete":
+            self.status.configure(text="Fülle zuerst die offenen Felder aus.",foreground=MUTED)
+        else:
+            self.show_error_count(len(wrong) or 1)
+
+    def toggle_logic_lab_solution(self):
+        self.showing_solution = not self.showing_solution
+        self.updating = True
+        if self.showing_solution:
+            self.lab_saved = {key:var.get() for key,var in self.vars.items()}
+        for key,var in self.vars.items():
+            var.set(str(self.puzzle.solution[key]) if self.showing_solution else self.lab_saved[key])
+        self.updating = False
+        self.solution_button.configure(text="Zurück zu meinen Eingaben" if self.showing_solution else "Lösung ansehen")
+        self.reset_button.configure(state="disabled" if self.showing_solution else "normal")
+        if self.showing_solution:
+            self.paint_lab()
+            text = "Beispiel eines gemeinsamen Teilers." if not self.puzzle.analysis["unique"] else "Lösungsansicht"
+            self.status.configure(text=text,foreground=ACCENT)
+        else:
+            self.on_lab_change()
+
+    def reset_logic_lab_tools(self):
+        self.lab_tests.clear()
+        for var,value in self.lab_extra_vars:
+            var.set(value)
+        if self.puzzle.view["mode"] == "balkenwaage" and self.puzzle.view["experiment"]:
+            self.canvas.delete("lab-scale-test")
+            self.canvas.itemconfigure("lab-scale-instructions",state="normal")
+
+    def position_logic_lab(self,key,value=None,*,hint=True):
+        view = self.puzzle.view
+        mode = view["mode"]
+        if mode == "einsteinraetsel":
+            self.mark_hint_target("lab-row",key,hint=hint)
+        elif mode == "luegnerdorf":
+            self.mark_hint_target("lab-person",key,hint=hint)
+        elif mode == "zeitliniendetektiv":
+            person = key.split(" / ",1)[0]
+            if value is not None:
+                self.mark_hint_target("lab-slot",f"{person}:{value}",hint=hint)
+            else:
+                for slot in range(len(view["times"])):
+                    self.mark_hint_target("lab-slot",f"{person}:{slot}",hint=hint)
+        else:
+            self.outline_assist(self.canvas.bbox(f"assist-field:{key}"),hint=hint)
+
+    def logic_lab_hint(self):
+        p,v = self.puzzle,self.puzzle.view
+        mode = v["mode"]
+        if mode in ("einsteinraetsel","zeitliniendetektiv","luegnerdorf"):
+            return self.deduction_lab_hint()
+        if mode == "unbekannte-maschine":
+            candidates = machine_candidates(v,self.lab_tests)
+            if len(candidates)==1:
+                return "Vergleiche deine Messwerte mit allen vorgeschlagenen Regeln. Nur eine Regel liefert jedes Ergebnis."
+            a,b = max(((a,b) for a in range(5) for b in range(5)),
+                      key=lambda pair:len({FUNCTIONS[i][1](*pair) for i in candidates}))
+            return f"Teste A = {a} und B = {b}. Diese Eingabe liefert für die noch möglichen Regeln unterschiedliche Ergebnisse."
+        if mode == "mustervervollstaendigung":
+            gap = v["gap"]
+            self.mark_hint_target("lab-pattern",gap)
+            row,col = divmod(gap,v["size"])
+            shape = "Vergleiche zuerst die Formen in der Spalte." if p.difficulty=="mittel" else "Vergleiche zuerst den Formwechsel in einer vollständigen Zeile."
+            return f"Die Lücke liegt in Zeile {row+1}, Spalte {col+1}. {shape} Übertrage die Regel auf die Lücke."
+        if mode == "wuerfelnetz":
+            return self.cube_hint()
+        if mode == "balkenwaage":
+            for i,equation in enumerate(v["scales"]):
+                left,right = equation["left"],equation["right"]
+                for j, symbol in enumerate(v["symbols"]):
+                    for k, second in enumerate(v["scales"][:i]):
+                        if left[j]-right[j] == second["left"][j]-second["right"][j] != 0:
+                            return f"Vergleiche Waage {k+1} und {i+1}. Subtrahiere ihre Gleichungen, damit {symbol} herausfällt."
+        return v.get("hint")
+
+    def deduction_lab_hint(self):
+        p,v = self.puzzle,self.puzzle.view
+        known = p.givens|self.lab_values()
+        domains = {k:{known[k]} if k in known else d for k,d in p.model.domains.items()}
+        candidates = []
+        for i,rule in enumerate(p.model.constraints):
+            reduced = {key:domains[key].copy() for key in rule.keys}
+            try:
+                rule.reduce(reduced)
+            except Contradiction:
+                return "Die bisherigen Angaben widersprechen sich. Prüfe die markierten Zuordnungen."
+            for key, remaining in reduced.items():
+                if key not in known and remaining != domains[key]:
+                    candidates.append((len(remaining),-len(domains[key]-remaining),i,key,remaining))
+        if not candidates:
+            return "Alle Zuordnungen stimmen." if len(known)==len(domains) else None
+        _,_,i,key,remaining = min(candidates,key=lambda item:item[:4])
+        self.position_logic_lab(key)
+        if v["mode"]=="luegnerdorf":
+            choices = [v["roles"][n] for n in sorted(remaining)]
+            speaker = v["people"][i]
+            self.lab_person = speaker
+            self.paint_lab()
+            return f"Gehe die Aussagen von {speaker} der Reihe nach durch. Für {key} kommt infrage: " + ", ".join(choices) + "."
+        labels = v.get("columns",v.get("times"))
+        first = v["first_clue_rule"]
+        clue = v["clues"][i-first] if i>=first else "Jede Position wird innerhalb derselben Gruppe einmal vergeben."
+        if i>=first:
+            self.navigate_lab_clue(i-first)
+        return f"{clue} Für {key} bleibt: " + ", ".join(labels[n] for n in sorted(remaining)) + "."
+
+    def cube_hint(self):
+        v = self.puzzle.view
+        normals = fold_net({(r,c) for r,c,_ in v["net"]})
+        faces = {mark:normals[r,c] for r,c,mark in v["net"]}
+        selected = self.lab_values().get("Würfel")
+        indices = range(len(v["options"])) if selected is None else [selected]
+        for index in indices:
+            top,left,right = v["options"][index]
+            if cross(faces[left],faces[right]) == faces[top]:
+                if selected is not None:
+                    return "Deine Auswahl stimmt. Prüfe, wie die drei Flächen beim Falten an derselben Ecke zusammentreffen."
+                continue
+            self.mark_hint_target("lab-option",f"Würfel:{index}")
+            for a,b in ((top,left),(top,right),(left,right)):
+                if faces[a] == negative(faces[b]):
+                    return f"Prüfe Würfel {index+1}. Im Netz liegen {a} und {b} nach dem Falten gegenüber. Beide können an dieser Ecke nicht sichtbar sein."
+            return (f"Prüfe Würfel {index+1}. Halte beim Falten {top} nach oben und {left} nach links. "
+                    f"Verfolge, ob {right} dann wirklich rechts zu sehen ist.")

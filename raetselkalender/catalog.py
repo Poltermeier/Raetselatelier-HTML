@@ -36,6 +36,7 @@ from .friedman import friedman
 from .fillomino import fillomino
 from .placement_puzzles import chess_placement, harakiri, water
 from .picture_nonogram import PICTURE_TITLE, PICTURE_TYPE, picture_nonogram
+from .logic_lab import GENERATORS as LAB_GENERATORS, TITLES as LAB_TITLES
 
 
 def chess_puzzle(seed, difficulty):
@@ -77,6 +78,7 @@ class PuzzleType:
 
 
 CATALOG = [
+    *(PuzzleType(type_id, title, LAB_GENERATORS[type_id]) for type_id, title in LAB_TITLES.items()),
     PuzzleType("distance", "Distanz", distance),
     PuzzleType("fillomino", "Fillomino", fillomino),
     PuzzleType("h2o", "H₂O", water),

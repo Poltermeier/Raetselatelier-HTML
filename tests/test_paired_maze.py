@@ -53,6 +53,7 @@ class PairedMazeTests(unittest.TestCase):
                     maze = puzzle.view["maze"]
                     route = shortest_moves(maze)
                     self.assertEqual(len(route), puzzle.analysis["shortest_moves"])
+                    self.assertEqual(tuple(puzzle.solution.values()), route)
                     state = maze.start
                     for action in route:
                         self.assertIsNone(maze.result(state))

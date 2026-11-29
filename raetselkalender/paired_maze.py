@@ -220,7 +220,7 @@ def generate_maze(variant, seed, difficulty, *, form=RANDOM_FORM):
         low, high, extra = (28, 58, 6) if hard else (18, 31, 5)
         rules = ("Steuere beide Figuren gleichzeitig. Oben und unten gelten für beide gleich, links und rechts "
                  "sind im rechten Labyrinth vertauscht. Eine Mauer hält nur die betroffene Figur auf. "
-                 "Beide Figuren müssen am Ende desselben Zugs auf ihrem eigenen Ziel stehen.")
+                 "Beide Figuren müssen gleichzeitig im Ziel sein.")
     for attempt in range(1, 401):
         if attempt == 301:
             # A bounded retry on a known solvable seed keeps the menu playable for any input seed.
@@ -234,6 +234,6 @@ def generate_maze(variant, seed, difficulty, *, form=RANDOM_FORM):
         if route is None or not max(low, solo + extra) <= len(route) <= high:
             continue
         view = {"kind": "maze-game", "maze": maze, "form": form}
-        return Puzzle(variant, MAZE_TITLES[variant], rules, Model({}, []), {}, {}, view, seed, difficulty,
+        return Puzzle(variant, MAZE_TITLES[variant], rules, Model({}, []), dict(enumerate(route)), {}, view, seed, difficulty,
                       analysis={"shortest_moves": len(route), "generation_attempts": attempt})
     raise ValueError("Kein passendes Labyrinth gefunden. Bitte einen anderen Seed wählen.")

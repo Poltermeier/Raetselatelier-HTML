@@ -22,21 +22,31 @@ class PairedMazeUI:
         self.maze_wide = None
         self.maze_frames = []
         self.activity_controls = []
+        self.maze_replay_buttons = []
+        for text, target in (("Anfang", "start"), ("Zurück", -1), ("Weiter", 1), ("Ziel", "end")):
+            index = len(self.maze_replay_buttons)
+            button = self.activity_button(text, lambda step=target: self.navigate_maze_solution(step),
+                                          0, 0, 70, tags=("maze-replay", f"maze-replay:{index}"),
+                                          height=34, style="TButton")
+            self.maze_replay_buttons.append(button)
         self.maze_action_buttons = {}
         self.maze_caption = self.canvas.create_text(0, 14, fill=INK, font=("Helvetica", 11, "bold"))
+        self.maze_replay_action = self.canvas.create_text(0, 116, fill=INK, font=("Helvetica", 11),
+                                                           tags=("maze-replay",))
         directions = (UP, LEFT, DOWN, RIGHT)
         actions = directions + (WAIT,) if self.maze_game.variant == MINOTAUR else directions
         for action in actions:
             button = self.activity_button(
                 ACTION_TEXT[action], lambda a=action: self.move_maze(a), 0, 0, 110 if action == WAIT else 52,
-                tags=(f"maze-control:{action}",), height=34 if action == WAIT else 48,
+                tags=("maze-play", f"maze-control:{action}"), height=34 if action == WAIT else 48,
                 style="TButton" if action == WAIT else "MazeDirection.TButton",
             )
             self.maze_action_buttons[action] = button
         self.maze_undo_button = self.activity_button(
-            "Zug zurück", self.undo_maze, 0, 0, 110, tags=("maze-undo",), height=34, style="TButton")
+            "Zug zurück", self.undo_maze, 0, 0, 110, tags=("maze-play", "maze-undo"), height=34, style="TButton")
         self.maze_restart_button = self.activity_button(
-            "Neu starten", self.restart_maze, 0, 0, 110, tags=("maze-restart",), height=34, style="TButton")
+            "Neu starten", self.restart_maze, 0, 0, 110, tags=("maze-play", "maze-restart"), height=34, style="TButton")
+        self.canvas.itemconfigure("maze-replay", state="hidden")
         for widget in (self.canvas, *self.activity_controls):
             for key, action in KEYS.items():
                 widget.bind(key, lambda event, a=action: self.maze_key(a))
@@ -61,6 +71,7 @@ class PairedMazeUI:
         width = lane_width * len(boards) + gap if wide else lane_width
         center = width / 2
         self.canvas.coords(self.maze_caption, center, 14)
+        self.canvas.coords(self.maze_replay_action, center, 116)
         for action, (x, y) in ARROW_OFFSETS.items():
             self.canvas.coords(f"maze-control:{action}", center + x, y)
         pursuit = self.maze_game.variant == MINOTAUR
@@ -68,10 +79,14 @@ class PairedMazeUI:
             self.canvas.coords(f"maze-control:{WAIT}", center + 86, 37)
         self.canvas.coords("maze-undo", center + 86, 76 if pursuit else 53)
         self.canvas.coords("maze-restart", center + 86, 115 if pursuit else 102)
+        for index in range(4):
+            self.canvas.coords(f"maze-replay:{index}", center + (index - 1.5) * 76, 77)
         self.canvas.delete("maze-board")
         # The backing groups the four controls into a directional pad.
         self.canvas.create_rectangle(center - 156, 23, center + 16, 134,
-                                     fill="#e9efe7", outline="#b7c9bc", width=1, tags=("maze-board",))
+                                     fill="#e9efe7", outline="#b7c9bc", width=1,
+                                     state="hidden" if self.showing_solution else "normal",
+                                     tags=("maze-board", "maze-play"))
         self.maze_origins = []
         y = TOP
         for index, board in enumerate(boards):
@@ -127,17 +142,22 @@ class PairedMazeUI:
     def paint_maze_pieces(self):
         self.canvas.delete("maze-piece")
         pursuit = self.maze_game.variant == MINOTAUR
-        for index, position in enumerate(self.maze_state):
+        state = self.maze_replay_states[self.maze_replay_step] if self.showing_solution else self.maze_state
+        for index, position in enumerate(state):
             x, y = self.maze_cell_center(0 if pursuit else index, position)
             piece = ("hero" if index == 0 else "mino") if pursuit else "gem"
             draw_maze_token(self.canvas, x, y, piece, index)
 
     def maze_key(self, action):
-        self.move_maze(action)
+        if self.showing_solution:
+            if action in (LEFT, RIGHT):
+                self.navigate_maze_solution(-1 if action == LEFT else 1)
+        else:
+            self.move_maze(action)
         return "break"
 
     def move_maze(self, action):
-        if self.busy or self.maze_frames or self.maze_game.result(self.maze_state):
+        if self.busy or self.showing_solution or self.maze_frames or self.maze_game.result(self.maze_state):
             return
         frames = self.maze_game.trace(self.maze_state, action)
         if not frames:
@@ -167,13 +187,13 @@ class PairedMazeUI:
             self.maze_job = None
 
     def undo_maze(self):
-        if self.busy or self.maze_frames or len(self.maze_history) == 1:
+        if self.busy or self.showing_solution or self.maze_frames or len(self.maze_history) == 1:
             return
         self.maze_history.pop()
         self.restore_maze()
 
     def restart_maze(self):
-        if self.busy or self.maze_frames:
+        if self.busy or self.showing_solution or self.maze_frames:
             return
         self.maze_history = [self.maze_game.start]
         self.restore_maze()
@@ -196,6 +216,7 @@ class PairedMazeUI:
         status = f"{count} · {message}" if message else count
         self.canvas.itemconfigure(self.maze_caption, text=status, fill=color)
         self.status.configure(text=status, foreground=color)
+        self.solution_button.configure(state="disabled" if self.busy or self.maze_frames else "normal")
         for button in self.maze_action_buttons.values():
             button.configure(state="disabled" if result or self.busy else "normal")
         history = moves and not self.maze_frames and not self.busy
@@ -213,3 +234,40 @@ class PairedMazeUI:
         action = route[0]
         self.outline_assist(self.canvas.bbox(f"maze-control:{action}"), hint=True)
         return "Warte einen Zug." if action == WAIT else f"Ziehe nach {MOVE_NAMES[action].lower()}."
+
+    def toggle_maze_solution(self):
+        if self.busy or self.maze_frames:
+            return
+        self.showing_solution = not self.showing_solution
+        self.canvas.itemconfigure("maze-play", state="hidden" if self.showing_solution else "normal")
+        self.canvas.itemconfigure("maze-replay", state="normal" if self.showing_solution else "hidden")
+        self.solution_button.configure(text="Zurück zur Partie" if self.showing_solution else "Lösung anzeigen")
+        self.canvas.focus_set()
+        if self.showing_solution:
+            self.maze_replay_route = tuple(self.puzzle.solution.values())
+            self.maze_replay_states = [self.maze_game.start]
+            for action in self.maze_replay_route:
+                self.maze_replay_states.append(self.maze_game.trace(self.maze_replay_states[-1], action)[-1])
+            self.maze_replay_step = 0
+            self.navigate_maze_solution("start")
+        else:
+            self.paint_maze_pieces()
+            self.update_maze_status()
+
+    def navigate_maze_solution(self, target):
+        if self.busy or not self.showing_solution:
+            return
+        last = len(self.maze_replay_route)
+        index = 0 if target == "start" else last if target == "end" else self.maze_replay_step + target
+        self.maze_replay_step = step = min(last, max(0, index))
+        self.paint_maze_pieces()
+        if step == last:
+            action = "Ziel erreicht"
+        else:
+            move = self.maze_replay_route[step]
+            action = "Warten" if move == WAIT else f"Nächster Zug nach {MOVE_NAMES[move].lower()}"
+        self.canvas.itemconfigure(self.maze_caption, text=f"Lösung · {step} / {last}", fill=INK)
+        self.canvas.itemconfigure(self.maze_replay_action, text=action)
+        self.status.configure(text=f"Kürzester Weg · Schritt {step} von {last} · {action}", foreground=INK)
+        for index, button in enumerate(self.maze_replay_buttons):
+            button.configure(state="disabled" if (step == 0 if index < 2 else step == last) else "normal")

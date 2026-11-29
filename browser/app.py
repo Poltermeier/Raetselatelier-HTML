@@ -172,6 +172,9 @@ class BrowserApp(gui.App):
             if action != WAIT:
                 tk.send("maze-direction", button.id, action, len(self.maze_game.boards) == 2)
 
+    def label_lab_control(self, widget, label):
+        tk.send("label", widget.id, label)
+
     def fit_board(self):
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         if self.puzzle is None or self.fixed_board_scale is not None or min(width, height) < 100:
@@ -185,6 +188,9 @@ class BrowserApp(gui.App):
         if self.puzzle.view["kind"] == "picture-nonogram":
             # Keep the clues and cells readable. The taller board scrolls vertically.
             zoom = min(1.15, width_zoom)
+        elif self.puzzle.view["kind"] == "logic-lab":
+            # Long clue lists use scrolling without shrinking the assignment controls.
+            zoom = max(.7, min(1.15, width_zoom))
         else:
             zoom = max(.65, min(1.7, width_zoom, (height - 8) / max(1, y2 - y1)))
         if self.canvas.set_zoom(int(zoom * 100) / 100) and not self.is_click_board():

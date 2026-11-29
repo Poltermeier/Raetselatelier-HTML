@@ -1,0 +1,476 @@
+"""Generators for the atelier's deduction, arithmetic and visual puzzles."""
+from collections import deque
+from itertools import combinations, permutations, product
+from math import gcd
+from random import Random
+
+from .puzzle import LogicalProofMissing, Puzzle
+from .solver import AllDifferent, Model, Table, deduce
+
+TITLES = {
+    "einsteinraetsel": "Einsteinrätsel",
+    "unbekannte-maschine": "Die unbekannte Maschine",
+    "luegnerdorf": "Lügnerdorf",
+    "zeitliniendetektiv": "Zeitliniendetektiv",
+    "balkenwaage": "Die Balkenwaage",
+    "mustervervollstaendigung": "Mustervervollständigung",
+    "zahlenaussage": "Zahl gesucht",
+    "fehlende-zahl": "Fehlende Zahl",
+    "wuerfelnetz": "Würfelnetz",
+    "gemeinsamer-teiler": "Gemeinsamer Teiler",
+}
+ROLES = ("Wahrheitssager", "Lügner", "Wechsler")
+NAMES = ("Ada", "Amir", "Anouk", "Bela", "Clara", "Dario", "Elif", "Emil", "Fara", "Hanna",
+         "Idris", "Jan", "Juna", "Kian", "Lea", "Lino", "Mara", "Mika", "Nora", "Omar",
+         "Paul", "Romy", "Samir", "Tara", "Yann")
+BALANCE_SYMBOLS = ("Kreis", "Dreieck", "Quadrat", "Raute")
+CUBE_SYMBOLS = ("A", "B", "C", "D", "E", "F")
+
+
+def task(kind, seed, level, rules, *, solution, domains, unique=True, mode=None, givens=None, **view):
+    view = dict(view, kind="logic-lab", mode=mode or kind)
+    return Puzzle(kind, TITLES[kind], rules, Model(domains, []), solution, givens or {}, view,
+                  seed, level, analysis=dict(unique=unique, solution_verified=True))
+
+
+def numeric_task(kind, seed, level, rules, target, low, high, **view):
+    return task(kind, seed, level, rules, solution={"Zahl": target}, domains={"Zahl": set(range(low,high+1))},
+                mode="number", bounds=(low,high), **view)
+
+
+def number_statement(seed, level):
+    rng = Random(seed)
+    hard = level == "schwer"
+    x = rng.randint(3, 60 if hard else 38)
+    a, b = rng.randint(2, 8), rng.randint(2, 9)
+    if hard and rng.randrange(2):
+        c = rng.randint(1, 12)
+        output = (x+a)*b-c
+        text = (f"Erhöhe die gesuchte Zahl um {a}. Multipliziere das Ergebnis mit {b} "
+                f"und ziehe anschließend {c} ab. Dann erhältst du {output}.")
+        hint = f"Beginne beim Ergebnis {output} und mache zuerst das Abziehen von {c} rückgängig."
+    else:
+        q, remainder = divmod(x+a, b)
+        if not hard:
+            x = b*(q+1)-a
+            q, remainder = q+1, 0
+        text = (f"Addiere {a} zur gesuchten Zahl und teile das Ergebnis durch {b}. "
+                f"Du erhältst {q}" + (f" mit Rest {remainder}." if remainder else " ohne Rest."))
+        hint = f"Setze die Zahl vor der Division aus {q} × {b}" + (f" und dem Rest {remainder}" if remainder else "") + " zusammen."
+    return numeric_task("zahlenaussage", seed, level, "Finde die ganze Zahl, auf die die Aussage zutrifft.",
+                        x, 1, 999, heading="Die Aussage", prompt=text, hint=hint)
+
+
+def missing_number(seed, level):
+    rng = Random(seed)
+    x, a, b = rng.randint(2, 21), rng.randint(2, 9), rng.randint(2, 9)
+    if level == "schwer" and rng.randrange(2):
+        text = f"□ × (□ + {a}) − {b} = {x*(x+a)-b}"
+        hint = f"Addiere zuerst {b} auf beiden Seiten. Suche dann zwei positive Faktoren mit Abstand {a}."
+    else:
+        text = f"{a} × □ + {b} + □ = {a*x+b+x}"
+        hint = f"Fasse {a} × □ und □ zusammen. Beide Lücken stehen für dieselbe Zahl."
+    return numeric_task("fehlende-zahl", seed, level,
+                        "Trage dieselbe positive ganze Zahl in alle Lücken der Gleichung ein.",
+                        x, 1, 999, heading="Die Gleichung", prompt=text, hint=hint)
+
+
+class DivisorPuzzle(Puzzle):
+    def check(self, entries):
+        value = entries.get("Zahl")
+        if value is None:
+            return "incomplete", []
+        if type(value) is int and value > 1 and all(n % value == 0 for n in self.view["numbers"]):
+            return "correct", []
+        return "wrong", ["Zahl"]
+
+
+def common_divisor(seed, level):
+    rng = Random(seed)
+    factor = rng.choice((2, 3, 5, 7, 9, 11, 13) if level == "schwer" else (2, 3, 4, 5, 6, 7))
+    while True:
+        values = rng.sample(range(8, 60) if level == "schwer" else range(2, 17), 6)
+        if gcd(*values) == 1:
+            break
+    values = [v*factor for v in values]
+    p = numeric_task("gemeinsamer-teiler", seed, level,
+                     "Finde eine ganze Zahl größer als 1, durch die alle sechs Zahlen ohne Rest teilbar sind. Jeder gemeinsame Teiler größer als 1 ist gültig.",
+                     factor, 2, 999, heading="Die sechs Zahlen", prompt="   ·   ".join(map(str, values)),
+                     numbers=values, hint=f"Beginne mit den Teilern der kleinsten Zahl {min(values)} und prüfe sie an den übrigen Zahlen.")
+    p.analysis["unique"] = sum(factor % d == 0 for d in range(2, factor+1)) == 1
+    return DivisorPuzzle(**vars(p))
+
+
+def relation(keys, size, test):
+    return Table(tuple(keys), tuple(vals for vals in product(range(size), repeat=len(keys)) if test(*vals)))
+
+
+def certified_assignment(p, constraints, clues, rng, keep):
+    """Keep only a varied set of clues that still proves every value by propagation."""
+    p.model.constraints = list(constraints) + [rule for _, rule in clues]
+    if not deduce(p.model, p.givens, trace=False).solved:
+        raise LogicalProofMissing("Keine vollständig ableitbare Zuordnung.")
+    rng.shuffle(clues)
+    # Consider removing each clue once. Further removals cannot make an earlier
+    # indispensable clue removable, since the remaining constraints only weaken.
+    index = 0
+    while index < len(clues) and len(clues) > keep:
+        trial = clues[:index]+clues[index+1:]
+        p.model.constraints = list(constraints)+[rule for _, rule in trial]
+        if deduce(p.model, p.givens, trace=False).solved:
+            clues = trial
+        else:
+            index += 1
+    p.model.constraints = list(constraints)+[rule for _, rule in clues]
+    proof = deduce(p.model,p.givens)
+    if {key: next(iter(values)) for key,values in proof.domains.items()} != p.solution:
+        raise LogicalProofMissing("Die Zuordnung passt nicht zum Nachweis.")
+    p.logical_steps = proof.steps
+    p.analysis["logical_solvable"] = True
+    p.view["clues"] = [text for text, _ in clues]
+    p.view["first_clue_rule"] = len(constraints)
+    return p
+
+
+def deduction_rows(rng, groups, size):
+    solution = {}
+    fixed = []
+    for group in groups:
+        solution.update(zip(group,rng.sample(range(size),size)))
+        fixed.append(AllDifferent(tuple(group)))
+    return solution,fixed
+
+
+def einstein(seed, level):
+    rng = Random(seed)
+    hard = level == "schwer"
+    size = 5 if hard else 4
+    entries = {
+        "Personen": rng.sample(NAMES,size),
+        "Getränke": rng.sample(("Tee","Kakao","Saft","Kaffee","Wasser","Limo","Milch"),size),
+        "Haustiere": rng.sample(("Hund","Katze","Fisch","Hase","Papagei","Schildkröte","Hamster"),size),
+    }
+    if hard:
+        entries["Hobbys"] = rng.sample(("Lesen","Gärtnern","Tanzen","Malen","Wandern","Musik","Schwimmen"),size)
+    groups = list(entries.values())
+    solution, fixed = deduction_rows(rng,groups,size)
+    clues = [(f"„{key}“ gehört zu Haus {position+1}.",relation((key,), size, lambda a: a == position))
+             for key,position in solution.items()]
+    for left,right in combinations(groups,2):
+        for a,b in product(left,right):
+            x,y = solution[a],solution[b]
+            if x == y:
+                clues.append((f"„{a}“ und „{b}“ gehören zum selben Haus.", relation((a,b),size,lambda u,v:u==v)))
+            elif x+1 == y:
+                clues.append((f"„{a}“ gehört zum Haus direkt links neben „{b}“.",
+                              relation((a,b),size,lambda u,v:u+1==v)))
+            elif y+1 == x:
+                clues.append((f"„{a}“ und „{b}“ gehören zu benachbarten Häusern.",
+                              relation((a,b),size,lambda u,v:abs(u-v)==1)))
+            elif x < y and rng.random() < .45:
+                clues.append((f"„{a}“ gehört zu einem Haus links von „{b}“.",
+                              relation((a,b),size,lambda u,v:u<v)))
+    p = task("einsteinraetsel",seed,level,"Ordne alle Eigenschaften den Häusern von links nach rechts zu. "
+             "Jede Eigenschaft kommt einmal vor. Wähle in jeder Zeile das passende Haus.",
+             solution=solution,domains={key:set(range(size)) for key in solution}, groups=entries,
+             columns=[f"Haus {i+1}" for i in range(size)])
+    return certified_assignment(p,fixed,clues,rng,0)
+
+
+def timeline(seed, level):
+    rng = Random(seed)
+    size = 5 if level == "schwer" else 4
+    names = rng.sample(NAMES,size)
+    places = rng.sample(("Büro","Bahnhof","Café","Museum","Markt","Park","Kino"),size)
+    days = {name:[f"{name} / {place}" for place in places] for name in names}
+    clocks = [f"{8+j:02d}:00" for j in range(size)]
+    solution, fixed = deduction_rows(rng,list(days.values()),size)
+    clues = []
+    for name, keys in days.items():
+        order = sorted(keys,key=solution.get)
+        for key in keys:
+            slot = solution[key]
+            place = places[keys.index(key)]
+            text = f"Eine Zeugin sah {name} um {clocks[slot]} am Ort „{place}“."
+            clues.append((text,relation((key,),size,lambda t:t==slot)))
+        for a,b in zip(order,order[1:]):
+            text = (f"{name} traf eine Stunde nach „{places[keys.index(a)]}“ "
+                    f"am Ort „{places[keys.index(b)]}“ ein.")
+            clues.append((text,relation((a,b),size,lambda x,y:x+1==y)))
+        if size == 5:
+            a,b = rng.choice(list(combinations(order,2)))
+            clues.append((f"{name} war zuerst bei „{places[keys.index(a)]}“ und später bei „{places[keys.index(b)]}“.",
+                          relation((a,b),size,lambda x,y:x<y)))
+    for a,b in combinations(names,2):
+        for i, place in enumerate(places):
+            left,right = days[a][i],days[b][i]
+            if solution[left] == solution[right]:
+                clues.append((f"{a} und {b} trafen sich am Ort „{place}“.",
+                              relation((left,right),size,lambda x,y:x==y)))
+            if solution[left]+1 == solution[right]:
+                clues.append((f"{b} kam eine Stunde nach {a} am Ort „{place}“ an.",
+                              relation((left,right),size,lambda x,y:x+1==y)))
+    givens = {}
+    for name in rng.sample(names,2 if size == 4 else 1):
+        key = rng.choice(days[name])
+        givens[key] = solution[key]
+    p = task("zeitliniendetektiv",seed,level,
+             "Rekonstruiere die Tagesabläufe. Jede Person besucht jeden Ort genau einmal und ist zu jeder angegebenen Uhrzeit an genau einem Ort. "
+             "Wähle in der Zeitleiste den Ort für jede offene Uhrzeit.",
+             solution=solution, domains={key:set(range(size)) for key in solution}, givens=givens,
+             people=names, places=places, times=clocks, events=days)
+    return certified_assignment(p,fixed,clues,rng,0)
+
+
+def statement_value(statement, values):
+    operation, a, b = statement
+    if operation == "is":
+        return values[a] == b
+    if operation == "isnt":
+        return values[a] != b
+    if operation == "same":
+        return values[a] == values[b]
+    return values[a] != values[b]
+
+
+def statement_text(statement):
+    operation, a, b = statement
+    if operation in ("is","isnt"):
+        return f"{a} hat " + ("nicht " if operation=="isnt" else "") + f"die Rolle „{ROLES[b]}“."
+    return f"{a} und {b} haben " + ("denselben Typ." if operation=="same" else "verschiedene Typen.")
+
+
+def liar_rule(speaker, statements):
+    people = tuple(dict.fromkeys([speaker]+[p for op,a,b in statements for p in ((a,b) if op in ("same","different") else (a,))]))
+    rows = []
+    for sample in product(range(3),repeat=len(people)):
+        values = dict(zip(people,sample))
+        truth = tuple(statement_value(clue,values) for clue in statements)
+        if sample[0]==0 and all(truth) or sample[0]==1 and not any(truth) or (
+                sample[0]==2 and all(a!=b for a,b in zip(truth,truth[1:]))):
+            rows.append(sample)
+    return Table(people,tuple(rows))
+
+
+def liar_village(seed, level):
+    rng = Random(seed)
+    names = rng.sample(NAMES,len(NAMES))
+    hard = level == "schwer"
+    for _ in range(36):
+        roles = rng.sample([0]*9+[1]*8+[2]*8,len(names))
+        solution = dict(zip(names,roles))
+        statements, rules, anchors = {}, [], {}
+        # Several villagers comment on their own type, creating logical anchors
+        # without publishing their role. Other statements depend on neighbours.
+        self_clues = set(rng.sample(names, 6 if hard else 10))
+        for name in names:
+            peers = rng.sample([p for p in names if p!=name],3)
+            phase = rng.randrange(2)
+            role = solution[name]
+            number = 3 if hard else 2
+            ordered = []
+            for i in range(number):
+                truth = role==0 or role==2 and (i+phase)%2==0
+                a = name if (name in self_clues and i==0 or hard and i==2) else peers[i]
+                choices = [(op,a,j) for j in range(3) for op in ("is","isnt")]
+                if hard and i==1:
+                    choices.extend((op,a,b) for b in peers if a!=b for op in ("same","different"))
+                candidates = [item for item in choices if item not in ordered and statement_value(item,solution)==truth]
+                ordered.append(rng.choice(candidates))
+            statements[name] = [statement_text(item) for item in ordered]
+            rules.append(liar_rule(name,ordered))
+        model = Model({name:{0,1,2} for name in names},rules)
+        for _ in range(5 if hard else 7):
+            proof = deduce(model,anchors)
+            if proof.solved:
+                break
+            unresolved = [name for name in names if len(proof.domains[name])>1]
+            chosen = rng.choice(unresolved)
+            anchors[chosen] = solution[chosen]
+        proof = deduce(model,anchors)
+        if proof.solved:
+            p = task("luegnerdorf",seed,level,
+                     "Ordne den 25 Einwohnern ihre Rollen zu. Wahrheitssager sagen immer die Wahrheit, Lügner lügen immer. "
+                     "Wechsler wechseln bei den nummerierten Aussagen zwischen Wahrheit und Lüge und können mit beidem beginnen.",
+                     solution=solution, domains=model.domains, givens=anchors, people=names,
+                     statements=statements, roles=ROLES)
+            p.model.constraints = rules
+            p.logical_steps = proof.steps
+            p.analysis["logical_solvable"] = True
+            return p
+    raise LogicalProofMissing("Kein vollständig ableitbares Lügnerdorf.")
+
+
+FUNCTIONS = (
+    ("A + B", lambda a,b:a+b),
+    ("2 × A + B", lambda a,b:2*a+b),
+    ("A + 2 × B", lambda a,b:a+2*b),
+    ("A × B", lambda a,b:a*b),
+    ("A − B", lambda a,b:a-b),
+    ("B − A", lambda a,b:b-a),
+    ("A × (B + 1)", lambda a,b:a*(b+1)),
+    ("B × (A + 1)", lambda a,b:b*(a+1)),
+    ("A² + B", lambda a,b:a*a+b),
+    ("A + B²", lambda a,b:a+b*b),
+    ("(A + B) × 2", lambda a,b:(a+b)*2),
+    ("|A − B| + 1", lambda a,b:abs(a-b)+1),
+    ("3 × A − 2 × B", lambda a,b:3*a-2*b),
+)
+
+
+def machine(seed, level):
+    rng = Random(seed)
+    hard = level == "schwer"
+    options = rng.sample(range(len(FUNCTIONS) if hard else 8), 7 if hard else 5)
+    choice = rng.choice(options)
+    tests = rng.sample([(a,b) for a in range(1,5) for b in range(1,5)], 3)
+    # Pick displayed inputs that leave at least one competing rule when possible.
+    pool = tuple(dict.fromkeys(tests + [(1,1),(2,2),(0,0),(1,0),(0,1)]))
+    samples = max(combinations(pool,2),
+                  key=lambda pair: (sum(all(FUNCTIONS[i][1](*ab)==FUNCTIONS[choice][1](*ab) for ab in pair)
+                                        for i in options),
+                                    abs(FUNCTIONS[choice][1](*pair[0])-FUNCTIONS[choice][1](*pair[1]))))
+    return task("unbekannte-maschine",seed,level,
+                "Genau eine der vorgegebenen Rechenregeln steckt in der Maschine. Probiere eigene Eingaben für A und B "
+                "und identifiziere die Regel mit möglichst wenigen Tests. Die Messwerte müssen alle anderen Regeln ausschließen.",
+                solution={"Regel":options.index(choice)},domains={"Regel":set(range(len(options)))},
+                options=options, samples=[(a,b,FUNCTIONS[choice][1](a,b)) for a,b in samples])
+
+
+def machine_candidates(view, measurements):
+    samples = [*view["samples"], *measurements]
+    return [i for i in view["options"] if all(FUNCTIONS[i][1](a,b)==r for a,b,r in samples)]
+
+
+def balanced_rows(seed, level):
+    from fractions import Fraction
+
+    def rank(matrix):
+        rows = [list(map(Fraction,row)) for row in matrix]
+        pivot = 0
+        for col in range(n):
+            i = next((i for i in range(pivot,len(rows)) if rows[i][col]),None)
+            if i is None:
+                continue
+            rows[i],rows[pivot] = rows[pivot],rows[i]
+            for j in range(pivot+1,len(rows)):
+                scale = rows[j][col]/rows[pivot][col]
+                rows[j] = [a-scale*b for a,b in zip(rows[j],rows[pivot])]
+            pivot += 1
+        return pivot
+
+    rng = Random(seed)
+    hard = level == "schwer"
+    n, maximum = (4, 20) if hard else (3, 9)
+    weights = rng.sample(range(2,maximum+1),n)
+    equations = []
+    coefficients = []
+    while len(equations)<n:
+        row = [rng.randint(-2,2) for _ in weights]
+        if not min(row)<0<max(row) or sum(k!=0 for k in row) < (3 if hard else 2):
+            continue
+        if rank(coefficients+[row]) <= len(coefficients):
+            continue
+        difference = sum(a*b for a,b in zip(row,weights))
+        coefficients.append(row)
+        equations.append(dict(left=[max(a,0) for a in row], right=[max(-a,0) for a in row],
+                              grams_left=max(-difference,0), grams_right=max(difference,0)))
+    symbols = BALANCE_SYMBOLS[:n]
+    extra = " Du kannst eigene Kombinationen gegeneinander wiegen." if not hard else ""
+    return task("balkenwaage",seed,level,
+                "Alle abgebildeten Waagen sind im Gleichgewicht. Bestimme das ganzzahlige Gewicht jedes Symbols in Gramm. "
+                f"Jedes Gewicht liegt zwischen 1 und {maximum} g." + extra,
+                solution=dict(zip(symbols,weights)),domains={key:set(range(1,maximum+1)) for key in symbols},
+                scales=equations, experiment=not hard, symbols=symbols,
+                hint="Schreibe für jede Waage die Gewichte der linken und rechten Schale als Gleichung auf. "
+                     "Suche ein Symbol, das du durch Addieren oder Subtrahieren zweier Gleichungen eliminieren kannst.")
+
+
+def complete_pattern(seed, level):
+    rng = Random(seed)
+    hard = level == "schwer"
+    size = rng.choice((3,4) if hard else (2,3))
+    a,b,d = (rng.randrange(size) for _ in range(3))
+    tiles = [( (a+c+r*hard)%size, (b+r+2*c*hard)%size, 1+(d+c+r)%size )
+             for r in range(size) for c in range(size)]
+    gap = rng.randrange(size*size)
+    correct = tiles[gap]
+    all_tiles = [tile for tile in product(range(size),range(size),range(1,size+1)) if tile != correct]
+    rng.shuffle(all_tiles)
+    all_tiles.sort(key=lambda t:sum(u!=v for u,v in zip(t,correct)))
+    options = all_tiles[:5 if hard else 3]+[correct]
+    rng.shuffle(options)
+    tiles[gap] = None
+    return task("mustervervollstaendigung",seed,level,
+                "Untersuche Form, Farbe und Punktzahl in den Zeilen und Spalten. Wähle unten das Teil für die Lücke.",
+                solution={"Teil":options.index(correct)},domains={"Teil":set(range(len(options)))},
+                size=size, tiles=tiles, options=options, gap=gap)
+
+
+def negative(vector):
+    return tuple(-v for v in vector)
+
+
+def cross(a,b):
+    return a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]
+
+
+def fold_net(cells):
+    """Propagate orthogonal face frames; valid nets produce six distinct normals."""
+    origin = min(cells)
+    frames = {origin:((1,0,0),(0,-1,0),(0,0,1))}
+    pending = deque([origin])
+    while pending:
+        r,c = pending.popleft()
+        u,v,n = frames[r,c]
+        for pos, frame in (((r,c+1),(negative(n),v,u)), ((r,c-1),(n,v,negative(u))),
+                           ((r+1,c),(u,negative(n),v)), ((r-1,c),(u,n,negative(v)))):
+            if pos not in cells:
+                continue
+            if pos in frames:
+                if frames[pos]!=frame:
+                    return {}
+            else:
+                frames[pos] = frame
+                pending.append(pos)
+    normals = {pos:frame[2] for pos,frame in frames.items()}
+    return normals if len(set(normals.values()))==6 else {}
+
+
+def cube_net(seed, level):
+    rng = Random(seed)
+    for _ in range(300):
+        cells = {(0,0)}
+        while len(cells)<6:
+            y,x = rng.choice(sorted(cells))
+            dy,dx = rng.choice(((-1,0),(0,1),(1,0),(0,-1)))
+            cells.add((y+dy,x+dx))
+        y0,x0 = min(y for y,x in cells),min(x for y,x in cells)
+        cells = {(y-y0,x-x0) for y,x in cells}
+        normals = fold_net(cells)
+        if normals:
+            break
+    else:
+        raise LogicalProofMissing("Kein gültiges Würfelnetz gefunden.")
+    marks = dict(zip(sorted(cells),rng.sample(CUBE_SYMBOLS,6)))
+    normal = {marks[pos]:direction for pos,direction in normals.items()}
+    triples = list(permutations(CUBE_SYMBOLS,3))
+    valid = [triple for triple in triples if cross(normal[triple[1]],normal[triple[2]])==normal[triple[0]]]
+    correct = rng.choice(valid)
+    wrong = [triple for triple in triples if triple not in valid]
+    reflected = [(top,right,left) for top,left,right in valid]
+    sample = rng.sample(wrong if level=="mittel" else reflected,3 if level=="mittel" else 5)
+    options = [correct]+sample
+    rng.shuffle(options)
+    return task("wuerfelnetz",seed,level,"Falte das Netz gedanklich. Wähle den Würfel, dessen drei markierte "
+                "Flächen in derselben Anordnung an einer Ecke zusammentreffen. Der Würfel darf gedreht werden.",
+                solution={"Würfel":options.index(correct)},domains={"Würfel":set(range(len(options)))},
+                net=[(y,x,marks[y,x]) for y,x in sorted(cells)],options=options)
+
+
+GENERATORS = {
+    "einsteinraetsel":einstein, "unbekannte-maschine":machine, "luegnerdorf":liar_village,
+    "zeitliniendetektiv":timeline, "balkenwaage":balanced_rows, "mustervervollstaendigung":complete_pattern,
+    "zahlenaussage":number_statement, "fehlende-zahl":missing_number, "wuerfelnetz":cube_net,
+    "gemeinsamer-teiler":common_divisor,
+}

@@ -139,6 +139,9 @@ class AssistanceUI:
         if entry is not None and not hint:
             self.mark_assist_entry(key, entry)
             return
+        if kind == "logic-lab":
+            self.position_logic_lab(key, value, hint=hint)
+            return
         if kind == "routes":
             self.outline_assist(self.route_segments.get(key), hint=hint, line=True)
             return
@@ -222,7 +225,8 @@ class AssistanceUI:
         self.clear_hint()
         p = self.puzzle
         answers = self.assist_answers()
-        wrong = wrong_answers(p, answers) if p.analysis.get("unique") else {}
+        wrong = wrong_answers(p, answers) if p.analysis.get("unique") and (
+            p.view["kind"] != "logic-lab" or assistance_available(p)[1]) else {}
         if wrong:
             key = next(iter(wrong))
             if p.type_id == "kombinationsschloss":
