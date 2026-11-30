@@ -9,6 +9,7 @@ from js import atelierSound, atelierSave, atelierPreferences, atelierReducedMoti
 import tkinter as tk
 
 from raetselkalender import catalog, gui, settings_ui
+from raetselkalender.chess_annotations import ANNOTATED_CHESS_TYPES
 from raetselkalender.preferences import normalize_preferences
 from raetselkalender.paired_maze import MAZE_TITLES, MOVE_NAMES, WAIT, generate_maze
 from raetselkalender.sequence_ui import PADS
@@ -175,6 +176,9 @@ class BrowserApp(gui.App):
     def label_lab_control(self, widget, label):
         tk.send("label", widget.id, label)
 
+    def set_chess_control_pressed(self, button, pressed):
+        tk.send("pressed", button.id, pressed)
+
     def fit_board(self):
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         if self.puzzle is None or self.fixed_board_scale is not None or min(width, height) < 100:
@@ -199,7 +203,7 @@ class BrowserApp(gui.App):
 
     def load_puzzle(self, puzzle):
         super().load_puzzle(puzzle)
-        tk.send("chess-puzzle", self.canvas.id, puzzle.view["kind"] == "chess")
+        tk.send("chess-puzzle", self.canvas.id, puzzle.type_id in ANNOTATED_CHESS_TYPES)
         tk.send("reveal", self.main.id)
 
     def open_settings(self):

@@ -19,6 +19,7 @@ from .click_boards import ClickBoardUI
 from .history_ui import HistoryUI
 from .hearts import HEARTS_LEVELS
 from .chess_game_ui import ChessGameUI, CHESS_ELOS
+from .chess_annotations import ChessAnnotationsUI
 from .popout import LEVELS as POPOUT_LEVELS
 from .popout_ui import FOUR_TITLES, PopOutUI
 from .paired_maze import MAZE_FORMS, MAZE_TITLES, RANDOM_FORM, generate_maze
@@ -66,7 +67,7 @@ MUTED = "#63736a"
 LINE = "#d1d8cf"
 
 
-class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
+class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
     sudoku_diagonal_color = DIAGONAL_COLOR
 
     def __init__(self, root, type_id="random", seed=None, difficulty="schwer", *, board_scale=None, cat_size=6, pipe_size=5, settings_path=None):

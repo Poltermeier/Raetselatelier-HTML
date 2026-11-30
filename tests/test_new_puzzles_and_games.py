@@ -2,6 +2,7 @@ import unittest
 from itertools import product
 
 from raetselkalender.catalog import generate
+from raetselkalender.chess_annotations import chess_arrow_polygon
 from raetselkalender.einstein_grid import EinsteinRelations
 from raetselkalender.logic_lab import FUNCTIONS, GENERATORS, cross, fold_net
 from raetselkalender.solver import deduce
@@ -12,6 +13,23 @@ from raetselkalender.strategy_games import (
 
 
 class StrategyGameTests(unittest.TestCase):
+    def test_chess_annotation_has_one_broad_arrowhead_and_a_thick_shaft(self):
+        arrow = chess_arrow_polygon((10,70),(10,10),60)
+        points = list(zip(arrow[::2],arrow[1::2]))
+        self.assertEqual(points[3],(10,10))
+        shaft_width = abs(points[0][0]-points[-1][0])
+        head_width = abs(points[2][0]-points[4][0])
+        self.assertGreater(shaft_width,12)
+        self.assertGreater(head_width,shaft_width*2)
+
+    def test_knight_annotation_uses_a_right_angle_and_preserves_the_destination(self):
+        arrow = chess_arrow_polygon((0,0),(120,60),60)
+        points = list(zip(arrow[::2],arrow[1::2]))
+        self.assertEqual(len(points),9)
+        self.assertEqual(points[4],(120,60))
+        self.assertAlmostEqual(points[0][1],points[1][1])
+        self.assertAlmostEqual(points[1][0],points[2][0])
+
     def test_quoridor_blocks_crossing_overlapping_and_the_last_route(self):
         walls = frozenset({(0,7,4),(1,7,3)})
         state = QuoridorState((76,4),walls,(9,9))

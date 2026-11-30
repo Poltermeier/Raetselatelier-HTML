@@ -17,26 +17,41 @@ class StrategyUI:
     def render_jump(self):
         self.ensure_chess_images()
         self.jump_path=[self.puzzle.view['start']]
-        self.jump_geometry=28,68,82
-        self.canvas.configure(cursor='hand2',scrollregion=(0,0,466,506))
+        view = self.puzzle.view
+        chess_maze = view.get("mode") == "chess-maze"
+        self.jump_geometry = 28, 146 if chess_maze else 68, 82
+        if chess_maze:
+            self.activity_controls = []
+            self.setup_chess_annotations(28, 82, self.jump_center, resume="Weiter spielen")
+        region = (0, 0, 466, 146+view["size"]*82+28) if chess_maze else (0, 0, 466, 506)
+        self.canvas.configure(cursor='hand2',scrollregion=region)
         self.canvas.bind('<Button-1>',self.click_jump)
         self.paint_jump()
 
     def click_jump(self,event):
-        if self.busy or self.showing_solution:return
+        if self.busy:return
         left,top,step=self.jump_geometry;n=self.puzzle.view['size']
         r=int((self.canvas.canvasy(event.y)-top)//step);c=int((self.canvas.canvasx(event.x)-left)//step)
         target=r*n+c
-        v=self.puzzle.view
-        if 0<=r<n and 0<=c<n and target in self.puzzle.targets(self.jump_path[-1]):
+        if not (0 <= r < n and 0 <= c < n):
+            return
+        if self.puzzle.view.get("mode") == "chess-maze" and self.handle_chess_annotation(target,event.state):
+            return
+        if not self.showing_solution and target in self.puzzle.targets(self.jump_path[-1]):
             self.jump_path.append(target);self.on_change()
+
+    def jump_center(self, position):
+        left, top, step = self.jump_geometry
+        row, col = divmod(position, self.puzzle.view["size"])
+        return left+(col+.5)*step, top+(row+.5)*step
 
     def paint_jump(self):
         self.canvas.delete('jump-board')
         v=self.puzzle.view;n=v['size'];left,top,step=self.jump_geometry
         current=self.jump_path[-1]
         reachable=self.puzzle.targets(current) if not self.showing_solution else ()
-        self.canvas.create_text(left,24,text=f'Züge: {len(self.jump_path)-1}   ·   Benötigt: {v["par"]}',anchor='w',fill=INK,
+        count_y = top-23 if v.get('mode')=='chess-maze' else 24
+        self.canvas.create_text(left,count_y,text=f'Züge: {len(self.jump_path)-1}   ·   Benötigt: {v["par"]}',anchor='w',fill=INK,
             font=('Helvetica',14,'bold'),tags=('jump-board','jump-counter'))
         for position in range(n*n):
             r,c=divmod(position,n);x,y=left+c*step,top+r*step
@@ -73,6 +88,8 @@ class StrategyUI:
                 self.canvas.create_line(left+(c+.5)*step,top+(r+.5)*step,left+(cc+.5)*step,top+(rr+.5)*step,
                     fill='#77a99b',width=3,arrow='last',tags=('jump-board','jump-route'))
             self.canvas.tag_raise('jump-number')
+        if v.get('mode')=='chess-maze':
+            self.paint_chess_annotations()
 
     def on_jump_change(self):
         self.paint_jump()
@@ -92,21 +109,12 @@ class StrategyUI:
         self.chess_move=''
         self.chess_selected=None
         self.chess_promotion_menu=None
-        self.chess_geometry=48,72,58
+        self.chess_geometry=48,110,58
         self.chess_white_bottom=chess.Board(self.puzzle.view['fen']).turn==chess.WHITE
-        self.chess_annotations = {}
-        self.chess_tap_start = None
-        self.chess_arrow_mode = False
         self.activity_controls = []
-        self.chess_arrow_button = self.activity_button("Pfeile zeichnen", self.toggle_chess_arrow_mode,
-                                                        128,22,156,height=34,style="TButton")
-        self.chess_clear_button = self.activity_button("Markierungen löschen", self.clear_chess_annotations,
-                                                        300,22,170,height=34,style="TButton")
-        self.chess_arrow_prompt = self.canvas.create_text(48,55,anchor="w",fill=ACCENT,
-                                                           font=("Helvetica",11,"bold"),
-                                                           tags=("chess-arrow-prompt",))
+        self.setup_chess_annotations(48,58,self.chess_xy)
         self.ensure_chess_images()
-        self.canvas.configure(cursor='hand2',scrollregion=(0,0,560,660))
+        self.canvas.configure(cursor='hand2',scrollregion=(0,0,560,700))
         self.canvas.bind('<Button-1>',self.click_chess)
         self.paint_chess()
 
@@ -146,72 +154,12 @@ class StrategyUI:
         if self.busy:return
         square=self.chess_square_at(event)
         if square is None:return
-        if self.chess_arrow_mode:
-            if self.chess_tap_start is None:
-                self.chess_tap_start = square
-            else:
-                self.commit_chess_annotation(self.chess_tap_start, square, event.state)
-                self.chess_tap_start = None
-            self.paint_chess_annotations()
+        if self.handle_chess_annotation(square,event.state):
             return
-        self.clear_chess_annotations()
         if self.showing_solution or self.chess_move:return
         board=chess.Board(self.puzzle.view['fen'])
         if self.choose_chess_square(board, square, self.play_chess_move, event):
             self.paint_chess()
-
-    def toggle_chess_arrow_mode(self):
-        self.chess_arrow_mode = not self.chess_arrow_mode
-        self.chess_tap_start = None
-        self.chess_arrow_button.configure(text="Figuren ziehen" if self.chess_arrow_mode else "Pfeile zeichnen",
-                                         style="DifficultyOn.TButton" if self.chess_arrow_mode else "TButton")
-        self.paint_chess_annotations()
-
-    def clear_chess_annotations(self):
-        self.chess_annotations.clear()
-        self.chess_tap_start = None
-        self.paint_chess_annotations()
-
-    @staticmethod
-    def chess_annotation_color(start,end,state):
-        if state & 1:
-            return "#2c8b55"
-        if state & (8 | 0x20000):
-            return "#247db8"
-        return "#dc7431" if (start==end) == bool(state & 4) else "#c74848"
-
-    def commit_chess_annotation(self,start,end,state):
-        key = start,end
-        color = self.chess_annotation_color(start,end,state)
-        if self.chess_annotations.get(key)==color:
-            del self.chess_annotations[key]
-        else:
-            self.chess_annotations[key] = color
-
-    def paint_chess_annotations(self):
-        c = self.canvas
-        c.delete("chess-annotations")
-        step = self.chess_geometry[2]
-        for (start,end),color in self.chess_annotations.items():
-            x,y = self.chess_xy(start)
-            u,v = self.chess_xy(end)
-            if start==end:
-                r = step*.45
-                c.create_rectangle(x-r,y-r,x+r,y+r,outline=color,width=4,tags=("chess-annotations","chess-note-square"))
-            else:
-                dx,dy = abs(u-x), abs(v-y)
-                bend = ((u,y) if dx>dy else (x,v)) if sorted(round(d/step) for d in (dx,dy)) == [1,2] else ()
-                c.create_line(x,y,*bend,u,v,fill=color,width=7,capstyle="round",joinstyle="round",
-                              arrow="last",arrowshape=(16,20,9),tags=("chess-annotations","chess-note-arrow"))
-        if self.chess_tap_start is not None:
-            x,y = self.chess_xy(self.chess_tap_start)
-            r = step*.37
-            c.create_oval(x-r,y-r,x+r,y+r,outline="#dc7431",width=3,tags=("chess-annotations",))
-        prompt = ""
-        if self.chess_arrow_mode:
-            prompt = "Startfeld wählen." if self.chess_tap_start is None else "Zielfeld wählen."
-        c.itemconfigure(self.chess_arrow_prompt,text=prompt)
-        self.chess_clear_button.configure(state="normal" if self.chess_annotations or self.chess_tap_start is not None else "disabled")
 
     def choose_chess_square(self, board, square, play, event):
         import chess
@@ -239,7 +187,7 @@ class StrategyUI:
     def paint_chess(self):
         import chess
         self.canvas.delete('chess-board')
-        self.canvas.configure(scrollregion=(0,0,560,660))
+        self.canvas.configure(scrollregion=(0,0,560,700))
         board=chess.Board(self.puzzle.view['fen'])
         selected=self.chess_selected
         played=chess.Move.from_uci(self.chess_move) if self.chess_move else None
@@ -247,7 +195,6 @@ class StrategyUI:
         if played:
             san=board.san(played);board.push(played)
         self.draw_chess_position(board, selected, played)
-        self.paint_chess_annotations()
         left,top,step=self.chess_geometry
         side='Weiß' if chess.Board(self.puzzle.view['fen']).turn else 'Schwarz'
         text=f'{side} am Zug' if not played else f'Zug: {san}'
@@ -288,6 +235,7 @@ class StrategyUI:
             a, b = self.chess_xy(suggested.from_square), self.chess_xy(suggested.to_square)
             self.canvas.create_line(*a, *b, fill="#17669b", width=4, arrow="last",
                                     tags=("chess-board", "chess-suggested-arrow"))
+        self.paint_chess_annotations()
 
     def on_chess_change(self):
         import chess

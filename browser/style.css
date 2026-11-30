@@ -74,6 +74,7 @@ input[type="text"] { background: var(--paper); border: 1px solid #aebdb2; border
 .tk-role-board[data-chess-puzzle="true"] .tk-canvas-surface {
     -webkit-touch-callout: none;
     -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     user-select: none;
 }

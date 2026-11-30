@@ -523,7 +523,7 @@ function drawShape(context, kind, points, options) {
     const stroke = kind === "line" ? options.fill ?? "#000" : options.outline ?? (kind === "polygon" ? "" : "#000");
     if (fill) {
         context.fillStyle = fill;
-        if (options.stipple) context.globalAlpha = options.stipple === "gray25" ? .25 : .5;
+        if (options.stipple) context.globalAlpha = ({ gray25: .25, gray75: .75 })[options.stipple] ?? .5;
         context.fill();
         context.globalAlpha = 1;
     }
@@ -749,6 +749,7 @@ function applyOperations(operations) {
             break;
         case "role": role(widget, args[0]); break;
         case "chess-puzzle": widget.element.dataset.chessPuzzle = String(args[0]); break;
+        case "pressed": widget.input.setAttribute("aria-pressed", String(args[0])); break;
         case "label":
             widget.accessibleName = args[0];
             widget.input.setAttribute("aria-label", args[0]);

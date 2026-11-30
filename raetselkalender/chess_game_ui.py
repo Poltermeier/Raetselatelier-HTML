@@ -22,7 +22,8 @@ class ChessGameUI:
 
         view = self.puzzle.view
         self.chess_match = ChessGame(view["elo"], view["white"])
-        self.chess_geometry = 24, 24, 49
+        self.chess_geometry = 24, 110, 49
+        self.chess_match_bottom = 110+8*49
         self.chess_white_bottom = view["white"]
         self.chess_selected = None
         self.chess_review_index = None
@@ -30,15 +31,17 @@ class ChessGameUI:
         self.chess_match_error = ""
         self.ensure_chess_images()
         self.activity_controls = []
+        self.setup_chess_annotations(24,49,self.chess_xy)
+        controls_y = self.chess_match_bottom+45
         self.chess_match_buttons = {
-            "resign": self.match_button("resign", "Aufgeben", self.resign_chess_match, 83, 461, 119, style="TButton"),
-            "draw": self.match_button("draw", "Remis beanspruchen", self.claim_chess_match_draw, 250, 461, 188, style="TButton"),
-            "review": self.match_button("review", "Partie analysieren", self.start_chess_review, 111, 461, 174),
-            "retry": self.match_button("retry", "Erneut versuchen", self.request_current_chess, 232, 520, 174),
+            "resign": self.match_button("resign", "Aufgeben", self.resign_chess_match, 83, controls_y, 119, style="TButton"),
+            "draw": self.match_button("draw", "Remis beanspruchen", self.claim_chess_match_draw, 250, controls_y, 188, style="TButton"),
+            "review": self.match_button("review", "Partie analysieren", self.start_chess_review, 111, controls_y, 174),
+            "retry": self.match_button("retry", "Erneut versuchen", self.request_current_chess, 232, controls_y+59, 174),
         }
         for index, (text, action) in enumerate(MATCH_NAV):
             self.chess_match_buttons[action] = self.match_button(
-                action, text, lambda action=action: self.navigate_chess_review(action), 69+index*99, 461, 89, style="TButton")
+                action, text, lambda action=action: self.navigate_chess_review(action), 69+index*99, controls_y, 89, style="TButton")
         self.canvas.configure(cursor="hand2")
         self.canvas.bind("<Button-1>", self.click_chess_match)
         self.request_current_chess()
@@ -93,6 +96,7 @@ class ChessGameUI:
             if index is None:
                 if not self.chess_match.play(chess.Move.from_uci(result)):
                     raise ValueError("Ungültiger Engine-Zug")
+                self.clear_chess_annotations()
             else:
                 self.chess_reviews[index] = result
         except Exception:
@@ -101,10 +105,14 @@ class ChessGameUI:
 
     def click_chess_match(self, event):
         game = self.chess_match
-        if self.busy or game.result or game.board.turn != game.player:
+        if self.busy:
             return
         square = self.chess_square_at(event)
-        if square is not None and self.choose_chess_square(game.board, square, self.play_chess_match_move, event):
+        if square is None or self.handle_chess_annotation(square,event.state):
+            return
+        if game.result or game.board.turn != game.player:
+            return
+        if self.choose_chess_square(game.board, square, self.play_chess_match_move, event):
             self.paint_chess_match()
 
     def play_chess_match_move(self, uci):
@@ -113,6 +121,7 @@ class ChessGameUI:
         game = self.chess_match
         if not self.busy and game.board.turn == game.player and game.play(chess.Move.from_uci(uci)):
             self.chess_selected = None
+            self.clear_chess_annotations()
             self.request_current_chess()
 
     def confirm_chess_resignation(self, callback):
@@ -154,6 +163,7 @@ class ChessGameUI:
         last = len(self.chess_match.board.move_stack) - 1
         self.chess_review_index = {"first": 0, "previous": max(0, current-1),
                                    "next": min(last, current+1), "last": last}[action]
+        self.clear_chess_annotations()
         self.cancel_chess_match_request()
         self.request_current_chess()
 
@@ -188,10 +198,11 @@ class ChessGameUI:
                     text = f"{color_name(board.turn)} steht im Schach. " + text
                 if self.chess_match_error:
                     text = self.chess_match_error
-        self.canvas.create_text(23, 486, text=title, anchor="nw", fill=INK, width=392,
+        bottom = self.chess_match_bottom
+        self.canvas.create_text(23, bottom+70, text=title, anchor="nw", fill=INK, width=392,
                                 font=("Helvetica", 13, "bold"), tags=(group,))
         if text != title and not self.chess_match_error:
-            self.canvas.create_text(23, 518, text=text, anchor="nw", justify="left", fill=MUTED, width=392,
+            self.canvas.create_text(23, bottom+102, text=text, anchor="nw", justify="left", fill=MUTED, width=392,
                                     font=("Helvetica", 12), tags=(group, "chess-match-detail"))
         visible = set()
         if index is not None:
@@ -211,5 +222,5 @@ class ChessGameUI:
                 index > 0 if action in {"first", "previous"} else index < len(game.board.move_stack)-1))
             button.configure(state="normal" if enabled else "disabled")
         detail = self.canvas.bbox("chess-match-detail")
-        self.canvas.configure(scrollregion=(0, 0, 440, max(585, detail[3]+18 if detail else 0)))
+        self.canvas.configure(scrollregion=(0, 0, 440, max(bottom+169, detail[3]+18 if detail else 0)))
         self.status.configure(text=text, foreground=INK)

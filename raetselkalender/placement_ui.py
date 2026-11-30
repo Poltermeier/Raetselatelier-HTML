@@ -57,20 +57,26 @@ class PlacementUI:
                     self.canvas.create_line(x, y, x+step, y, fill=ACCENT, width=3, tags=("fillomino-border",))
 
     def render_placement(self):
-        self.placement_step = 60 if self.puzzle.view["size"] == 6 else 72
-        if self.puzzle.view["mode"] == "schachaufstellung":
+        size = self.puzzle.view["size"]
+        self.placement_step = 60 if size == 6 else 72
+        chess_placement = self.puzzle.view["mode"] == "schachaufstellung"
+        self.placement_top = 110 if chess_placement else MARGIN
+        if chess_placement:
             self.ensure_chess_images()
+            self.setup_chess_annotations(MARGIN,self.placement_step,self.placement_center,resume="Figuren setzen")
             self.placement_buttons = {}
             for x, piece in enumerate(("K", "D", "T", "L", "S")):
                 self.placement_buttons[piece] = self.activity_button(
                     f"{PIECE_SYMBOLS[piece]} {piece}", lambda p=piece: self.select_placement_piece(p),
-                    MARGIN+(x+.5)*72, 409, 66, height=43, style="TButton")
+                    MARGIN+(x+.5)*72, self.placement_top+size*self.placement_step+29, 66, height=43, style="TButton")
         self.canvas.bind("<Button-1>", self.click_placement)
         self.paint_activity()
 
     def select_placement_piece(self, piece):
         if self.busy or self.showing_solution:
             return
+        if self.chess_arrow_mode:
+            self.toggle_chess_arrow_mode()
         self.activity_selected = piece if self.activity_selected != piece else None
         self.paint_activity()
         self.refresh_assist_review()
@@ -80,18 +86,23 @@ class PlacementUI:
     def placement_center(self, cell):
         r, c = divmod(int(cell), self.puzzle.view["size"])
         step = self.placement_step
-        return MARGIN+(c+.5)*step, MARGIN+(r+.5)*step
+        return MARGIN+(c+.5)*step, self.placement_top+(r+.5)*step
 
     def click_placement(self, event):
-        if self.busy or self.showing_solution:
+        if self.busy:
             return
         x, y = self.canvas.canvasx(event.x), self.canvas.canvasy(event.y)
         step, size = self.placement_step, self.puzzle.view["size"]
-        r, c = int((y-MARGIN)//step), int((x-MARGIN)//step)
+        r, c = int((y-self.placement_top)//step), int((x-MARGIN)//step)
         if not (0 <= r < size and 0 <= c < size):
             return
         cell = r*size+c
-        if self.puzzle.view["mode"] == "h2o":
+        is_water = self.puzzle.view["mode"] == "h2o"
+        if not is_water and self.handle_chess_annotation(cell,event.state):
+            return
+        if self.showing_solution:
+            return
+        if is_water:
             self.click_water_atom(cell)
         else:
             self.click_placement_square(cell)
@@ -226,7 +237,7 @@ class PlacementUI:
         tag = ("activity-board",)
         for cell in range(size*size):
             r, c = divmod(cell, size)
-            x, y = MARGIN+c*step, MARGIN+r*step
+            x, y = MARGIN+c*step, self.placement_top+r*step
             base = "#f7fbf9" if is_water else "#dee7d6" if (r+c) % 2 == 0 else "#99b68e"
             self.canvas.create_rectangle(x, y, x+step, y+step, fill=base, outline="#98ae9d",
                                          tags=(*tag, f"placement-cell:{cell}"))
@@ -261,5 +272,6 @@ class PlacementUI:
             for piece, button in self.placement_buttons.items():
                 button.configure(state="disabled" if self.showing_solution or self.busy else "normal",
                                  style="Accent.TButton" if piece == self.activity_selected else "TButton")
-        height = 400 if is_water else 450
+            self.paint_chess_annotations()
+        height = 400 if is_water else self.placement_top+size*step+70
         self.canvas.configure(scrollregion=(0, 0, 400, height), cursor="hand2")
