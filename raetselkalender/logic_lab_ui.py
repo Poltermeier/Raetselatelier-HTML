@@ -2,6 +2,7 @@
 import tkinter as tk
 
 from .board_canvas import BoardCombobox, BoardEntry
+from .einstein_grid import EinsteinRelations
 from .logic_lab import CUBE_SYMBOLS, FUNCTIONS, cross, fold_net, machine_candidates, negative
 from .solver import Contradiction
 
@@ -158,28 +159,127 @@ class LogicLabUI:
 
     def render_einstein(self):
         view = self.puzzle.view
-        self.lab_einstein = {}
+        self.einstein_groups = (view["columns"], *view["groups"].values())
+        groups = self.einstein_groups
+        titles = ("Position", *view["groups"])
+        size = len(groups[0])
+        step, left, top = 30, 126, 288
+        block = size*step
+        side = (len(groups)-1)*block
+        self.lab_board_width = left+side+16
+        self.einstein_geometry = (left,top,step)
+        self.einstein_symbols = {}
+        self.einstein_display = {}
+        self.einstein_excluding = False
         self.render_lab_clue_bar()
-        y = 152
-        for group, keys in view["groups"].items():
-            self.lab_text(22,y,group,bold=True,color=BLUE)
-            y += 36
-            for i, _ in enumerate(view["columns"]):
-                self.lab_text(156+31*i,y-17,str(i+1),size=9,color=MUTED)
-            for key in keys:
-                self.lab_variable(key)
-                self.lab_text(22,y+8,key,width=124)
-                dots = []
-                for i, _ in enumerate(view["columns"]):
-                    x = 162+31*i
-                    dots.append(self.canvas.create_oval(x-8,y+7,x+8,y+23,fill=PAPER,outline=LINE,tags=(f"lab-row:{key}",)))
-                control = self.lab_dropdown(377,y+15,key,("—", *view["columns"]),
-                                            lambda value,k=key:self.select_lab_value(k,value),width=113)
-                self.lab_einstein[key] = (control, dots)
-                y += 39
-            y += 11
-        self.lab_bottom = y
-        self.render_lab_clues(y+67)
+        self.einstein_match_button = self.activity_button(
+            "✓ Zuordnen", lambda: self.set_einstein_tool(False), 80, 161, 130,
+            height=34, style="DifficultyOn.TButton")
+        self.einstein_exclude_button = self.activity_button(
+            "× Ausschließen", lambda: self.set_einstein_tool(True), 240, 161, 168,
+            height=34, style="TButton")
+        for column, entries in enumerate(groups[:-1]):
+            x = left+column*block
+            self.lab_card(top-102,102,x,block)
+            self.canvas.create_text(x+block/2,top-90,text=titles[column],
+                                    fill=BLUE,font=("Helvetica",11,"bold"))
+            for i, name in enumerate(entries):
+                xx = x+(i+.5)*step
+                self.canvas.create_line(xx-step/2,top-78,xx-step/2,top,fill=LINE)
+                self.canvas.create_text(xx,top-7,text=name,angle=90,anchor="w",
+                                        fill=INK,font=("Helvetica",10))
+        for row, entries in enumerate(reversed(groups[1:])):
+            y = top+row*block
+            row_group = len(groups)-1-row
+            self.canvas.create_rectangle(14,y,left,y+block,fill=PAPER,outline=LINE)
+            self.canvas.create_rectangle(14,y,39,y+block,fill="#e5eef3",outline=LINE)
+            self.canvas.create_text(27,y+block/2,text=titles[row_group],angle=90,
+                                    fill=BLUE,font=("Helvetica",10,"bold"))
+            for r, name in enumerate(entries):
+                yy = y+r*step
+                self.canvas.create_line(39,yy,left,yy,fill=LINE)
+                self.canvas.create_text(45,yy+step/2,text=name,anchor="w",fill=INK,font=("Helvetica",10))
+                for column, peers in enumerate(groups[:row_group]):
+                    for col, peer in enumerate(peers):
+                        x = left+column*block+col*step
+                        pair = (name,peer)
+                        self.lab_variable(pair)
+                        tags = ("einstein-cell",self.einstein_cell_tag(pair))
+                        if column==0:
+                            tags += (f"lab-row:{name}",)
+                        self.canvas.create_rectangle(x,yy,x+step,yy+step,
+                            fill=PAPER if (row+column)%2 else "#edf3ee",outline=LINE,tags=tags)
+                        self.einstein_symbols[pair] = self.canvas.create_text(
+                            x+step/2,yy+step/2,text="",font=("Helvetica",14,"bold"),
+                            tags=(f"einstein-mark:{name}:{peer}",))
+            for column in range(row_group):
+                x = left+column*block
+                self.canvas.create_rectangle(x,y,x+block,y+block,outline=ACCENT,width=1.6)
+        self.canvas.bind("<Button-1>", self.click_einstein)
+        self.canvas.configure(cursor="hand2")
+        self.lab_bottom = top+side+16
+        self.render_lab_clues(self.lab_bottom+65)
+
+    @staticmethod
+    def einstein_cell_tag(pair):
+        return f"einstein-cell:{pair[0]}:{pair[1]}"
+
+    def set_einstein_tool(self, excluding):
+        if not self.busy and not self.showing_solution:
+            self.einstein_excluding = excluding
+            self.paint_einstein()
+
+    def einstein_marks(self):
+        return {pair: var.get()=="1" for pair,var in self.vars.items() if var.get()}
+
+    def einstein_relations(self):
+        return EinsteinRelations(self.einstein_groups, self.einstein_marks())
+
+    def einstein_solution_positions(self):
+        return self.puzzle.solution | {house:i for i,house in enumerate(self.einstein_groups[0])}
+
+    def wrong_einstein_marks(self):
+        positions = self.einstein_solution_positions()
+        return [pair for pair,match in self.einstein_marks().items()
+                if match != (positions[pair[0]]==positions[pair[1]])]
+
+    def click_einstein(self, event):
+        if self.busy or self.showing_solution:
+            return
+        left,top,step = self.einstein_geometry
+        x,y = self.canvas.canvasx(event.x)-left, self.canvas.canvasy(event.y)-top
+        groups = self.einstein_groups
+        size = len(groups[0])
+        row, r = divmod(int(y//step),size)
+        column, c = divmod(int(x//step),size)
+        row_group = len(groups)-1-row
+        if not (0 < row_group < len(groups) and 0 <= column < row_group):
+            return
+        pair = (groups[row_group][r],groups[column][c])
+        var = self.vars[pair]
+        if var.get():
+            var.set("")
+        elif self.einstein_relations().match(*pair) is None:
+            var.set("0" if self.einstein_excluding else "1")
+        else:
+            self.status.configure(text="Dieses Feld ist durch vorhandene Markierungen festgelegt.",foreground=MUTED)
+        return "break"
+
+    def paint_einstein(self):
+        marks = self.einstein_marks()
+        relations = EinsteinRelations(self.einstein_groups,marks)
+        positions = self.einstein_solution_positions() if self.showing_solution else None
+        for pair, item in self.einstein_symbols.items():
+            match = (positions[pair[0]]==positions[pair[1]]) if positions is not None else relations.match(*pair)
+            symbol = "" if match is None else "✓" if match else "×"
+            color = ACCENT if match else "#4d6671" if pair in marks and not self.showing_solution else "#89958b"
+            display = symbol,color
+            if display!=self.einstein_display.get(pair):
+                self.canvas.itemconfigure(item,text=symbol,fill=color)
+                self.einstein_display[pair] = display
+        for button, excluding in ((self.einstein_match_button,False),(self.einstein_exclude_button,True)):
+            style = "DifficultyOn.TButton" if excluding==self.einstein_excluding else "TButton"
+            button.configure(state="disabled" if self.showing_solution else "normal",style=style)
 
     def render_timeline(self):
         view = self.puzzle.view
@@ -299,65 +399,88 @@ class LogicLabUI:
 
     def render_balance(self):
         view = self.puzzle.view
-        for i, equation in enumerate(view["scales"]):
-            self.draw_scale(i, 15+i*103, equation["left"],equation["right"],equation["grams_left"],
-                            equation["grams_right"],tilt=equation["tilt"])
-        y = 25+len(view["scales"])*103
-        self.lab_text(24,y,"Gewicht pro Symbol in g",bold=True,color=BLUE)
+        y = 14
+        for i, equation in enumerate(view["scales"],1):
+            self.draw_scale(f"Wägung {i}", y, equation["left"], equation["right"],
+                            equation["grams_left"], equation["grams_right"], tilt=equation["tilt"])
+            y += 160
+        self.lab_card(y,118)
+        self.lab_text(26,y+12,"Gewicht pro Symbol in g",bold=True,color=BLUE)
         for i, symbol in enumerate(view["symbols"]):
-            x = 57+i*101
-            self.shape_symbol(i,x,y+44,12,COLORS[i])
-            self.lab_input(x,y+83,75,f"Gewicht {symbol}",key=symbol)
-        y += 118
+            x = 71+i*102
+            self.shape_symbol(i,x,y+54,11,COLORS[i])
+            self.lab_input(x,y+89,72,f"Gewicht {symbol}",key=symbol)
+        y += 130
         if view["experiment"]:
-            self.lab_card(y,205)
-            self.lab_text(27,y+10,"Eigene Wägung",bold=True,color=BLUE)
-            self.lab_text(27,y+55,"Links",bold=True)
-            self.lab_text(27,y+97,"Rechts",bold=True)
+            self.lab_card(y,172)
+            self.lab_text(26,y+10,"Eigene Wägung",bold=True,color=BLUE)
+            self.lab_text(26,y+57,"Links",bold=True)
+            self.lab_text(26,y+98,"Rechts",bold=True)
             left,right = [],[]
             for i,symbol in enumerate((*view["symbols"],"g")):
-                x = 122+i*80
+                x = 113+i*86
                 if symbol == "g":
-                    self.lab_text(x-5,y+29,"g",bold=True)
+                    self.canvas.create_text(x,y+37,text="Gewicht (g)",fill=BLUE,font=("Helvetica",10,"bold"))
                 else:
-                    self.shape_symbol(i,x,y+34,8,COLORS[i])
-                left.append(self.lab_input(x,y+66,51,f"Links {symbol}",value="0"))
-                right.append(self.lab_input(x,y+107,51,f"Rechts {symbol}",value="0"))
+                    self.shape_symbol(i,x,y+36,8,COLORS[i])
+                left.append(self.lab_input(x,y+65,62,f"Links {symbol}",value="0"))
+                right.append(self.lab_input(x,y+106,62,f"Rechts {symbol}",value="0"))
             self.lab_scale_button = self.activity_button("Wiegen",lambda:self.test_balance(left,right),
-                                                         72,y+151,92,height=32)
-            self.lab_scale_y = y+144
-            self.lab_text(129,y+140,"Stückzahlen und Referenzgewichte",width=280,tags=("lab-scale-instructions",))
-            y += 214
+                                                         79,y+146,103,height=32)
+            self.lab_scale_y = y+184
+            self.lab_card(self.lab_scale_y,148)
+            self.lab_text(26,self.lab_scale_y+13,"Ergebnis",bold=True,color=BLUE)
+            self.lab_text(26,self.lab_scale_y+46,"Wähle die Gewichte für beide Schalen und klicke auf Wiegen.",
+                          width=376,color=MUTED,tags=("lab-scale-instructions",))
+            y = self.lab_scale_y+158
         self.lab_bottom = y
 
-    def draw_scale(self, index, y, left, right, grams_left, grams_right, *, experimental=False, tilt=0):
+    def draw_scale(self, title, y, left, right, grams_left, grams_right, *, tilt, experimental=False):
         c = self.canvas
-        tag = ("lab-scale-test",) if experimental else ("lab-scale",)
-        center = 226
-        span = 133 if experimental else 142
-        shift = 9*tilt
-        if not experimental:
-            self.lab_card(y,94)
-            self.lab_text(26,y+10,str(index+1),bold=True,color=MUTED)
-        else:
-            center, span = 276, 112
-        c.create_polygon(center-13,y+65,center+13,y+65,center,y+35,fill="#8e7050",outline="",tags=tag)
-        c.create_line(center-span,y+35+shift,center+span,y+35-shift,fill="#59503e",width=3,tags=tag)
-        for sign, counts, grams in ((-1,left,grams_left),(1,right,grams_right)):
-            x, top = center+sign*span,y+35-sign*shift
-            c.create_line(x,top,x-41,top+14,fill="#90846b",tags=tag)
-            c.create_line(x,top,x+41,top+14,fill="#90846b",tags=tag)
-            c.create_line(x-43,top+15,x+43,top+15,fill="#75684d",width=3,tags=tag)
-            items = [(i,count) for i,count in enumerate(counts) if count]
-            if grams:
-                items.append((-1,grams))
-            for j,(symbol,count) in enumerate(items):
-                slot = x+(j-(len(items)-1)/2)*35
-                if symbol < 0:
-                    self.lab_text(slot-13,top-24,f"{count} g",size=9,bold=True,tags=tag)
-                else:
-                    self.shape_symbol(symbol,slot-4,top-10,8,COLORS[symbol],tags=tag)
-                    self.lab_text(slot+6,top-18,str(count),size=9,bold=True,tags=tag)
+        tags = ("lab-scale-test",) if experimental else ("lab-scale",)
+        beam, pivot, span = y+53, 226, 110
+        offset = 11*tilt
+        self.lab_card(y,148,tags=tags)
+        self.lab_text(26,y+13,title,bold=True,color=BLUE,tags=tags)
+        result = "Links schwerer" if tilt>0 else "Rechts schwerer" if tilt<0 else "Im Gleichgewicht"
+        c.create_text(426,y+21,text=result,anchor="e",fill=ACCENT,font=("Helvetica",11,"bold"),tags=tags)
+        c.create_polygon(pivot,beam,pivot-17,y+126,pivot+17,y+126,
+                         fill="#637973",outline="",tags=tags)
+        c.create_line(pivot-28,y+127,pivot+28,y+127,fill="#45625a",width=4,capstyle="round",tags=tags)
+        c.create_line(pivot-span,beam+offset,pivot+span,beam-offset,
+                      fill="#344f48",width=5,capstyle="round",tags=tags)
+        c.create_oval(pivot-4,beam-4,pivot+4,beam+4,fill="#f3e8ce",outline="#344f48",tags=tags)
+        self.draw_scale_pan(pivot-span,beam+offset,left,grams_left,tilt>0,tags)
+        self.draw_scale_pan(pivot+span,beam-offset,right,grams_right,tilt<0,tags)
+        return result
+
+    def draw_scale_pan(self, x, suspension, counts, grams, heavy, tags):
+        c = self.canvas
+        tray = suspension+57
+        half = 82
+        c.create_line(x-half,suspension+7,x+half,suspension+7,fill="#91a59b",tags=tags)
+        for edge in (x-half,x+half):
+            c.create_line(edge,suspension+7,edge,tray,fill="#91a59b",width=1.6,tags=tags)
+        c.create_line(x,suspension,x,suspension+7,fill="#637973",width=2,tags=tags)
+        c.create_polygon(x-half,tray,x+half,tray,x+half-7,tray+10,x-half+7,tray+10,
+                         fill="#c9e0d2" if heavy else "#e3eae4",outline="#536f63",width=1.4,tags=tags)
+        pieces = [(i,count) for i,count in enumerate(counts) if count]
+        widths = [32 if count>1 else 23 for _, count in pieces]
+        gap = 5
+        span = sum(widths)+(50 if grams else 0)+max(0,len(widths)+bool(grams)-1)*gap
+        left = x-max(0,span)/2
+        for (symbol,count),width in zip(pieces,widths):
+            c.create_rectangle(left,tray-27,left+width,tray-1,fill="#fcfaf3",outline="#bbc8be",tags=tags)
+            self.shape_symbol(symbol,left+(10 if count>1 else width/2),tray-14,7,COLORS[symbol],tags=tags)
+            if count>1:
+                c.create_text(left+23,tray-14,text=f"×{count}",fill=INK,font=("Helvetica",8,"bold"),tags=tags)
+            left += width+gap
+        if grams:
+            c.create_rectangle(left+16,tray-32,left+34,tray-27,fill="#536b78",outline="",tags=tags)
+            c.create_polygon(left,tray-1,left+5,tray-27,left+45,tray-27,left+50,tray-1,
+                             fill="#536b78",outline="#405564",width=1.2,tags=(*tags,"scale-reference"))
+            c.create_text(left+25,tray-14,text=f"{grams} g",fill="white",font=("Helvetica",10,"bold"),
+                          tags=(*tags,"scale-reference-label"))
 
     def test_balance(self,left,right):
         if self.busy or self.showing_solution:
@@ -369,14 +492,12 @@ class LogicLabUI:
             if any(not 0<=v<=5 for v in (*a[:-1],*b[:-1])) or any(not 0<=v<=99 for v in (a[-1],b[-1])):
                 raise ValueError
         except ValueError:
-            self.lab_text(129,self.lab_scale_y,"Erlaubt sind 0–5 Stück je Symbol und 0–99 g.",width=279,
+            self.lab_text(26,self.lab_scale_y+46,"Erlaubt sind 0–5 Stück je Symbol und 0–99 g.",width=376,
                           color=GOLD,tags=("lab-scale-test",))
             return
-        weights = list(self.puzzle.solution.values())+[1]
+        weights = [self.puzzle.solution[k] for k in self.puzzle.view["symbols"]]+[1]
         delta = sum(w*(l-r) for w,l,r in zip(weights,a,b))
-        self.draw_scale(0,self.lab_scale_y-6,(),(),0,0,experimental=True,tilt=(delta>0)-(delta<0))
-        text = "Links schwerer" if delta>0 else "Rechts schwerer" if delta<0 else "Im Gleichgewicht"
-        self.lab_text(137,self.lab_scale_y-19,text,size=11,bold=True,color=BLUE,tags=("lab-scale-test",))
+        text = self.draw_scale("Ergebnis",self.lab_scale_y,(),(),0,0,experimental=True,tilt=(delta>0)-(delta<0))
         self.status.configure(text=text,foreground=BLUE)
         self.clear_hint()
 
@@ -447,6 +568,8 @@ class LogicLabUI:
         self.lab_bottom = y+35+131*((len(view["options"])+2)//3)
 
     def lab_values(self):
+        if self.puzzle.type_id == "einsteinraetsel":
+            return self.einstein_relations().house_assignments(self.einstein_groups[0])
         values = {}
         for key,var in self.vars.items():
             text = var.get().strip()
@@ -472,13 +595,7 @@ class LogicLabUI:
             button.configure(style="DifficultyOn.TButton" if answers.get(key)==value else "TButton",state=state)
         self.lab_check.configure(state=state)
         if mode == "einsteinraetsel":
-            for key,(control,dots) in self.lab_einstein.items():
-                value = answers.get(key,-1)
-                if control.current()!=value+1:
-                    control.current(value+1)
-                control.configure(state="disabled" if self.showing_solution else "readonly")
-                for i, item in enumerate(dots):
-                    self.canvas.itemconfigure(item,fill=ACCENT if value==i else PAPER)
+            self.paint_einstein()
         elif mode == "zeitliniendetektiv":
             for (person,slot), control in self.lab_timeline.items():
                 keys = v["events"][person]
@@ -518,11 +635,18 @@ class LogicLabUI:
         self.dismiss_error(reset=True)
         self.paint_lab()
         values = self.lab_values()
-        self.status.configure(text=f"{len(values)} von {len(self.vars)} Feldern ausgefüllt.",foreground=MUTED)
+        text = (f"{len(values)} von {len(self.puzzle.editable)} Eigenschaften einem Haus zugeordnet."
+                if self.puzzle.type_id == "einsteinraetsel" else f"{len(values)} von {len(self.vars)} Feldern ausgefüllt.")
+        self.status.configure(text=text,foreground=MUTED)
 
     def check_lab(self):
         if self.showing_solution or self.busy:
             return
+        if self.puzzle.type_id == "einsteinraetsel":
+            wrong_marks = self.wrong_einstein_marks()
+            if wrong_marks:
+                self.show_error_count(len(wrong_marks))
+                return
         status, wrong = self.puzzle.check(self.lab_values())
         if status == "correct":
             view = self.puzzle.view
@@ -541,10 +665,11 @@ class LogicLabUI:
     def toggle_logic_lab_solution(self):
         self.showing_solution = not self.showing_solution
         self.updating = True
-        if self.showing_solution:
-            self.lab_saved = {key:var.get() for key,var in self.vars.items()}
-        for key,var in self.vars.items():
-            var.set(str(self.puzzle.solution[key]) if self.showing_solution else self.lab_saved[key])
+        if self.puzzle.type_id != "einsteinraetsel":
+            if self.showing_solution:
+                self.lab_saved = {key:var.get() for key,var in self.vars.items()}
+            for key,var in self.vars.items():
+                var.set(str(self.puzzle.solution[key]) if self.showing_solution else self.lab_saved[key])
         self.updating = False
         self.solution_button.configure(text="Zurück zu meinen Eingaben" if self.showing_solution else "Lösung ansehen")
         self.reset_button.configure(state="disabled" if self.showing_solution else "normal")
@@ -567,7 +692,11 @@ class LogicLabUI:
         view = self.puzzle.view
         mode = view["mode"]
         if mode == "einsteinraetsel":
-            self.mark_hint_target("lab-row",key,hint=hint)
+            if value is None:
+                self.mark_hint_target("lab-row",key,hint=hint)
+            else:
+                pair = (key,self.einstein_groups[0][value])
+                self.outline_assist(self.canvas.bbox(self.einstein_cell_tag(pair)),hint=hint)
         elif mode == "luegnerdorf":
             self.mark_hint_target("lab-person",key,hint=hint)
         elif mode == "zeitliniendetektiv":
@@ -583,6 +712,11 @@ class LogicLabUI:
     def logic_lab_hint(self):
         p,v = self.puzzle,self.puzzle.view
         mode = v["mode"]
+        if mode == "einsteinraetsel":
+            wrong = self.wrong_einstein_marks()
+            if wrong:
+                self.outline_assist(self.canvas.bbox(self.einstein_cell_tag(wrong[0])),hint=True)
+                return "Prüfe die markierte Kombination. Sie widerspricht den Hinweisen."
         if mode in ("einsteinraetsel","zeitliniendetektiv","luegnerdorf"):
             return self.deduction_lab_hint()
         if mode == "unbekannte-maschine":

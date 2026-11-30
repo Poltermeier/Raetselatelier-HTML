@@ -98,6 +98,8 @@ class AssistanceUI:
     def assist_answers(self):
         p = self.puzzle
         kind, mode = p.view["kind"], p.view.get("mode")
+        if mode == "einsteinraetsel":
+            return {}  # The grid checks the player's pair marks directly.
         if kind == "activity":
             if mode not in MODEL_ACTIVITIES:
                 return {}
@@ -202,6 +204,11 @@ class AssistanceUI:
                     cell = key if mode == "h2o" else value
                     self.mark_hint_target("placement-cell", cell, hint=False)
                     count += 1
+        elif mode == "einsteinraetsel":
+            wrong_pairs = self.wrong_einstein_marks()
+            for pair in wrong_pairs:
+                self.outline_assist(self.canvas.bbox(self.einstein_cell_tag(pair)))
+            count = len(wrong_pairs)
         if count:
             text = ("1 Fehler gefunden." if count == 1 else f"{count} Fehler gefunden.") + extra
         else:

@@ -204,7 +204,8 @@ def einstein(seed, level):
                 clues.append((f"„{a}“ gehört zu einem Haus links von „{b}“.",
                               relation((a,b),size,lambda u,v:u<v)))
     p = task("einsteinraetsel",seed,level,"Ordne alle Eigenschaften den Häusern von links nach rechts zu. "
-             "Jede Eigenschaft kommt einmal vor. Wähle in jeder Zeile das passende Haus.",
+             "Setze ✓ für ein passendes Paar. Das Raster streicht unvereinbare Felder durch. "
+             "Mit × kannst du selbst eine Kombination ausschließen. Klicke eine eigene Markierung erneut an, um sie zu entfernen.",
              solution=solution,domains={key:set(range(size)) for key in solution}, groups=entries,
              columns=[f"Haus {i+1}" for i in range(size)])
     return certified_assignment(p,fixed,clues,rng,0)
@@ -415,7 +416,8 @@ def balanced_rows(seed, level):
     symbols = BALANCE_SYMBOLS[:n]
     extra = " Du kannst eigene Kombinationen gegeneinander wiegen." if not hard else ""
     return task("balkenwaage",seed,level,
-                "Die tiefer stehende Schale ist schwerer. Bestimme aus den Vergleichen das ganzzahlige Gewicht jedes Symbols in Gramm. "
+                "Die tiefer stehende Schale ist schwerer. Ein Stein mit einer g-Angabe ist ein zusätzliches, bekanntes Referenzgewicht. "
+                "Bestimme aus den Vergleichen das ganzzahlige Gewicht jedes Symbols in Gramm. "
                 f"Jedes Gewicht liegt zwischen 1 und {maximum} g." + extra,
                 solution=dict(zip(symbols,weights)),domains={key:set(range(1,maximum+1)) for key in symbols},
                 scales=equations, experiment=not hard, symbols=symbols,

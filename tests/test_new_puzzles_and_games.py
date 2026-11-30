@@ -2,6 +2,7 @@ import unittest
 from itertools import product
 
 from raetselkalender.catalog import generate
+from raetselkalender.einstein_grid import EinsteinRelations
 from raetselkalender.logic_lab import FUNCTIONS, GENERATORS, cross, fold_net
 from raetselkalender.solver import deduce
 from raetselkalender.strategy_games import (
@@ -80,6 +81,27 @@ class StrategyGameTests(unittest.TestCase):
 
 
 class LogicLabTests(unittest.TestCase):
+    def test_einstein_pair_excludes_the_rest_of_its_row_and_column(self):
+        groups = (("Haus 1","Haus 2"),("Ada","Ben"),("Saft","Tee"))
+        relations = EinsteinRelations(groups,{("Saft","Ada"):True})
+        self.assertIs(relations.match("Saft","Ada"),True)
+        self.assertIs(relations.match("Tee","Ada"),False)
+        self.assertIs(relations.match("Saft","Ben"),False)
+        self.assertIsNone(relations.match("Tee","Ben"))
+        self.assertIsNone(relations.match("Saft","Haus 1"))
+
+    def test_einstein_transfers_matches_and_exclusions_to_other_blocks(self):
+        groups = (("Haus 1","Haus 2"),("Ada","Ben"),("Saft","Tee"))
+        marks = {("Saft","Ada"):True,("Ada","Haus 2"):True,("Tee","Haus 2"):False}
+        relations = EinsteinRelations(groups,marks)
+        self.assertIs(relations.match("Saft","Haus 2"),True)
+        self.assertIs(relations.match("Tee","Haus 2"),False)
+        self.assertEqual(relations.house_assignments(groups[0]),{"Ada":1,"Saft":1})
+        del marks["Ada","Haus 2"]
+        edited = EinsteinRelations(groups,marks)
+        self.assertIsNone(edited.match("Saft","Haus 2"))
+        self.assertEqual(edited.house_assignments(groups[0]),{})
+
     def test_catalog_generates_and_accepts_solutions(self):
         for variant, level in product(GENERATORS,("mittel","schwer")):
             with self.subTest(variant=variant, level=level):

@@ -469,6 +469,12 @@ function textLines(context, text, width) {
 }
 
 function drawText(context, x, y, options) {
+    if (options.angle) {
+        context.save();
+        context.translate(x, y);
+        context.rotate(-options.angle * Math.PI / 180);
+        x = y = 0;
+    }
     const font = fontStyle(options.font);
     context.font = font.css;
     const lines = textLines(context, options.text ?? "", options.width);
@@ -482,6 +488,7 @@ function drawText(context, x, y, options) {
     context.fillStyle = options.fill || "#000";
     const align = options.justify === "right" ? 1 : options.justify === "left" ? 0 : .5;
     lines.forEach((line, i) => context.fillText(line, left + (widest - widths[i]) * align, top + (i + .5) * lineHeight));
+    if (options.angle) context.restore();
 }
 
 function drawShape(context, kind, points, options) {
