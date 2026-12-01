@@ -8,7 +8,7 @@ CENTER_FIRST = (3, 2, 4, 1, 5, 0, 6)
 DIRECTIONS = (1, STRIDE, STRIDE-1, STRIDE+1)
 BOARD_MASK = sum(COLUMNS)
 BOTTOM_ROW = sum(1 << (column * STRIDE) for column in range(WIDTH))
-LEVELS = {"leicht": (2, 900), "mittel": (5, 9000), "schwer": (6, 18000), "experte": (7, 32000)}
+LEVELS = {"leicht": (2, 900), "mittel": (3, 2500), "schwer": (6, 18000), "experte": (7, 32000)}
 WIN = 100000
 
 

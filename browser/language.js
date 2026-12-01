@@ -205,6 +205,7 @@ Prüfe die Randzahlen am markierten Feld und die Diagonalen der bereits gesetzte
 Prüfe, wie diese Verbindung die Nachbarzahlen, den kürzesten Weg und alternative Wege beeinflusst.|Check how this connection affects neighbor counts, the shortest path and backup routes.
 Vergleiche an beiden Enden dieser Leitung die noch fehlende Menge mit den Kapazitäten der anderen Leitungen.|At both ends of this line, compare the remaining flow with the capacity of the other lines.
 Münzwurf|Coin toss
+Münzwurf …|Tossing the coin …
 Du beginnst.|You go first.
 Die Engine beginnt.|The engine goes first.
 Training starten|Start practice

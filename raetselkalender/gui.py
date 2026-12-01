@@ -22,8 +22,7 @@ from .history_ui import HistoryUI
 from .hearts import HEARTS_LEVELS
 from .chess_game_ui import ChessGameUI, CHESS_ELOS
 from .chess_annotations import ChessAnnotationsUI
-from .popout import LEVELS as POPOUT_LEVELS
-from .popout_ui import FOUR_TITLES, PopOutUI
+from .popout_ui import FOUR_LEVEL_LABELS, FOUR_TITLES, PopOutUI
 from .paired_maze import MAZE_FORMS, MAZE_TITLES, RANDOM_FORM, generate_maze
 from .paired_maze_ui import PairedMazeUI
 from .board_games_ui import BoardGamesUI
@@ -202,7 +201,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             values=[value.capitalize() for value in HEARTS_LEVELS], state="readonly")
         self.popout_level = tk.StringVar(value="Mittel")
         self.popout_level_choice = ttk.Combobox(sidebar, textvariable=self.popout_level,
-            values=[value.capitalize() for value in POPOUT_LEVELS], state="readonly")
+            values=tuple(FOUR_LEVEL_LABELS.values()), state="readonly")
         self.chess_settings = ttk.Frame(sidebar)
         ttk.Label(self.chess_settings, text="Stockfish-Elo").pack(anchor="w")
         self.chess_elo = tk.StringVar(value="1500")
@@ -535,7 +534,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         elif puzzle.view["kind"] == "strategy-game":
             self.meta.configure(text=f"{puzzle.difficulty.capitalize()} · Partie gegen die Engine · Seed {puzzle.seed}")
         else:
-            self.meta.configure(text=f"{puzzle.difficulty.capitalize()}   ·   Seed {puzzle.seed}   ·   {certificate}")
+            level = (FOUR_LEVEL_LABELS[puzzle.difficulty] if puzzle.view["kind"] == "popout"
+                     else puzzle.difficulty.capitalize())
+            self.meta.configure(text=f"{level}   ·   Seed {puzzle.seed}   ·   {certificate}")
         self.rules.configure(text=puzzle.rules.replace("−", "-").replace("–", "-"))
         self.render()
         self.on_change()

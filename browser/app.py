@@ -67,7 +67,7 @@ gui.ThreadPoolExecutor = lambda **options: BrowserExecutor()
 
 class BrowserApp(gui.App):
     symbol_faces_in_buttons = True
-    animate_hearts_cards = not atelierReducedMotion()
+    animate_hearts_cards = animate_popout_coin = not atelierReducedMotion()
 
     sudoku_diagonal_color = "#367db859"  # 35% opacity.
 
