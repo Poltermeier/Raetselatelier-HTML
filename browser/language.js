@@ -1,6 +1,6 @@
 import puzzles from "./catalog-data.js?v=3";
 import { translateClue } from "./localized-clues.js?v=2";
-import { translateMessage } from "./game-messages.js?v=2";
+import { translateMessage } from "./game-messages.js?v=3";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {
@@ -97,6 +97,11 @@ Leicht|Easy
 Mittel|Medium
 Schwer|Hard
 Experte|Expert
+Profi|Pro
+Kleine Zahlen mit bekannten Teilern|Small numbers with familiar divisors
+Größere Zahlen und weniger offensichtliche Teiler|Larger numbers with less obvious divisors
+Größere Zahlen und mehrere Divisionen mit Rest|Larger numbers and several divisions with remainders
+Millionenzahlen mit zusätzlichen gemeinsamen Faktoren in jedem Zahlenpaar|Numbers in the millions with extra shared factors in every pair
 Weiß|White
 Schwarz|Black
 Deine Farbe|Your color

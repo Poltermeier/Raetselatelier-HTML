@@ -520,6 +520,12 @@ Beide x stehen für dieselbe Zahl.|Both instances of x stand for the same number
 Die benachbarte {n}er-Gruppe bei {where} ist vollständig.|The neighboring {n}-cell group at {where} is complete.
 Streiche {n} als Kandidaten für das markierte Feld.|Eliminate {n} as a candidate for the highlighted cell.
 Beginne mit {expression}.|Start with {expression}.
+Vergleiche {a} und {b}.|Compare {a} and {b}.
+Ein gemeinsamer Teiler teilt auch ihre Differenz.|A common divisor also divides their difference.
+Teile {a} durch {b} mit Rest.|Divide {a} by {b} and keep the remainder.
+Wiederhole die Division mit dem Divisor und dem Rest.|Repeat the division using the divisor and the remainder.
+Ein Zahlenpaar kann zusätzliche gemeinsame Faktoren haben.|A pair of numbers can share extra common factors.
+Bestimme seinen ggT und bilde dann den ggT dieses Ergebnisses mit der nächsten Zahl.|Find its GCD, then find the GCD of that result and the next number.
 Beginne mit den Teilern der kleinsten Zahl {n} und prüfe sie an den übrigen Zahlen.|Start with the divisors of the smallest number, {n}, and check them against the other numbers.
 Suche unter den übrigen Wörtern vier zum Thema „{theme}“.|Find four of the remaining words in the category “{theme}”.
 Von dort sind es noch {n} Sprünge bis zum Ziel.|From there, you are {n} jumps from the goal.

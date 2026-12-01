@@ -1,10 +1,11 @@
 import unittest
-from itertools import product
+from itertools import combinations, product
+from math import gcd
 
-from raetselkalender.catalog import generate
+from raetselkalender.catalog import generate, puzzle_levels
 from raetselkalender.chess_annotations import chess_arrow_polygon
 from raetselkalender.einstein_grid import EinsteinRelations
-from raetselkalender.logic_lab import FUNCTIONS, GENERATORS, cross, fold_net
+from raetselkalender.logic_lab import FUNCTIONS, GENERATORS, cross, divisor_divisions, fold_net
 from raetselkalender.solver import deduce
 from raetselkalender.strategy_games import (
     BLOCK, EMPTY, SIZES, TITLES, QuoridorState, StrategyGame, engine_move, hex_won,
@@ -161,11 +162,35 @@ class LogicLabTests(unittest.TestCase):
             self.assertEqual(candidates,[tuple(puzzle.solution[k] for k in keys)])
             self.assertEqual(puzzle.view["experiment"],level=="mittel")
 
-    def test_hard_number_puzzles_use_larger_values_and_real_fractions(self):
-        for seed in range(12):
-            puzzle = generate("gemeinsamer-teiler",seed,"schwer")
-            self.assertGreater(min(puzzle.view["numbers"]),100_000)
-            self.assertEqual(puzzle.check(puzzle.solution)[0],"correct")
+    def test_common_divisor_levels_increase_in_scale_and_required_deductions(self):
+        levels = {
+            "leicht": (4, 112),
+            "mittel": (500, 14_999),
+            "schwer": (100_001, 999_999),
+            "profi": (1_000_000, 15_999_999),
+        }
+        self.assertEqual(puzzle_levels("gemeinsamer-teiler"), tuple(levels))
+        for level, (low, high) in levels.items():
+            for seed in range(12):
+                with self.subTest(level=level, seed=seed):
+                    puzzle = generate("gemeinsamer-teiler", seed, level)
+                    values = puzzle.view["numbers"]
+                    factor = puzzle.solution["Zahl"]
+                    self.assertEqual(len(values), 6)
+                    self.assertEqual(len(set(values)), 6)
+                    self.assertTrue(all(low <= value <= high for value in values))
+                    self.assertEqual(gcd(*values), factor)
+                    self.assertEqual(puzzle.check(puzzle.solution), ("correct", []))
+                    self.assertEqual(puzzle.check({"Zahl": factor + 1})[0], "wrong")
+                    if level in ("mittel", "schwer"):
+                        self.assertTrue(all(factor % small for small in (2, 3, 5)))
+                        self.assertTrue(all(b % a and b - a > factor for a, b in combinations(sorted(values), 2)))
+                        steps = range(3, 5) if level == "mittel" else range(5, 9)
+                        self.assertIn(divisor_divisions(*values[:2]), steps)
+                    if level == "profi":
+                        self.assertTrue(all(gcd(a, b) > factor for a, b in combinations(values, 2)))
+
+    def test_hard_missing_number_puzzles_use_real_fractions(self):
         forms = [generate("fehlende-zahl",seed,"schwer") for seed in range(16)]
         self.assertTrue(any(p.view["fraction_parts"] for p in forms))
         self.assertTrue(any("x²" in p.view["prompt"] for p in forms))

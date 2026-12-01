@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=5";
+import { locale, translate } from "./language.js?v=6";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -227,7 +227,7 @@ function setOptions(widget, changed) {
             }
         }
         if (options.text === "×" && !widget.rawName) input.setAttribute("aria-label", translate("Schließen"));
-        if (options.style === "DifficultyOn.TButton" || ["Leicht", "Mittel", "Schwer", "Experte", "Ausmalen", "Kreuz setzen"].includes(options.text)) {
+        if (options.style === "DifficultyOn.TButton" || ["Leicht", "Mittel", "Schwer", "Experte", "Profi", "Ausmalen", "Kreuz setzen"].includes(options.text)) {
             input.setAttribute("aria-pressed", options.style === "DifficultyOn.TButton");
         }
         if ((options.text || "").startsWith("Notizen")) input.setAttribute("aria-pressed", options.style === "NotesOn.TButton");

@@ -299,8 +299,14 @@ class BrowserApp(gui.App):
 
     def load_puzzle(self, puzzle):
         seed = secrets.randbits(48) if puzzle.view["kind"] == "chess-match" else puzzle.seed
-        self.statistics_key = json.dumps([puzzle.type_id, puzzle.difficulty, seed,
-                                         puzzle.view.get("size"), puzzle.view.get("form")])
+        level, form = puzzle.difficulty, puzzle.view.get("form")
+        if puzzle.type_id == "gemeinsamer-teiler":
+            if level == "leicht":
+                # These are the same seeded tasks formerly labeled Medium.
+                level = "mittel"
+            else:
+                form = puzzle.view["numbers"]
+        self.statistics_key = json.dumps([puzzle.type_id, level, seed, puzzle.view.get("size"), form])
         self.statistics_complete = False
         super().load_puzzle(puzzle)
         tk.send("chess-puzzle", self.canvas.id, puzzle.type_id in ANNOTATED_CHESS_TYPES)

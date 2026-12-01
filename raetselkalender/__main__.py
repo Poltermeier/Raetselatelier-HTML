@@ -2,7 +2,6 @@ import argparse
 import json
 
 from .catalog import BY_ID, CATALOG, generate, puzzle_levels
-from .hearts import HEARTS_LEVELS
 
 
 def main():
@@ -11,7 +10,7 @@ def main():
     parser.add_argument("--headless", action="store_true", help="Rätsel als JSON auf stdout ausgeben")
     parser.add_argument("--type", default="random", choices=["random"] + list(BY_ID))
     parser.add_argument("--seed", type=int, help="Zufalls-Seed für nachvollziehbare Generierung")
-    parser.add_argument("--difficulty", choices=HEARTS_LEVELS, default="schwer")
+    parser.add_argument("--difficulty", default="schwer", help="Schwierigkeitsstufe für den gewählten Rätseltyp")
     parser.add_argument('--size',type=int,help='Feldgröße: Katzensuche 4–10; Pipes 4, 5, 7, 10, 12, 15 oder 20')
     parser.add_argument("--show-solution", action="store_true", help="Lösung im JSON mitspeichern")
     parser.add_argument('--diagnose-idle', metavar='DATEI', help='Nach der Rätselerstellung eine lokale CPU-Diagnose als JSON speichern')

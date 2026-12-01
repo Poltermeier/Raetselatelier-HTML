@@ -7,6 +7,7 @@ import unicodedata
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from .logic_lab import DIVISOR_LEVEL_DESCRIPTIONS, DIVISOR_LEVELS
 from .difficulty import CLASSIC_LEVELS, LEVEL_DESCRIPTIONS, STANDARD_LEVELS
 from .catalog import puzzle_levels, BY_ID, CATALOG, generate
 from .rectangle_ui import RectangleUI
@@ -184,11 +185,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.long_choice.bind("<<ComboboxSelected>>", self.selection_changed)
         self.level_label = ttk.Label(sidebar, text="Schwierigkeitsgrad")
         self.level_label.pack(anchor="w")
-        self.level = tk.StringVar(value=difficulty if difficulty in CLASSIC_LEVELS else "schwer")
+        self.level_descriptions = DIVISOR_LEVEL_DESCRIPTIONS if type_id == "gemeinsamer-teiler" else LEVEL_DESCRIPTIONS
+        self.level = tk.StringVar(value=difficulty if difficulty in self.level_descriptions else "schwer")
         self.level_frame = ttk.Frame(sidebar)
         self.level_frame.pack(fill="x",pady=(5,12))
         self.level_buttons = {}
-        for value in CLASSIC_LEVELS:
+        for value in dict.fromkeys((*CLASSIC_LEVELS, *DIVISOR_LEVELS)):
             button = ttk.Button(self.level_frame,text=value.capitalize(),command=lambda v=value:self.level.set(v))
             self.level_buttons[value] = button
         self.level_description = ttk.Label(sidebar, wraplength=230, justify="left")
@@ -346,7 +348,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
                     levels = STANDARD_LEVELS if long_game else puzzle_levels(item.id if item else "random")
                     self.show_puzzle_levels(levels)
                 difficulty_control.pack(fill="x", pady=(5,12), before=self.seed_label)
-                if not long_game and difficulty_control is self.level_frame and levels == CLASSIC_LEVELS:
+                if not long_game and difficulty_control is self.level_frame and levels in (CLASSIC_LEVELS, DIVISOR_LEVELS):
                     self.level_description.pack(fill="x", pady=(0, 9), before=self.seed_label)
                 if long_game in choices:
                     difficulty_control.configure(state="disabled" if self.busy else "readonly")
@@ -377,15 +379,18 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
 
 
     def show_puzzle_levels(self, levels):
+        self.level_descriptions = DIVISOR_LEVEL_DESCRIPTIONS if levels == DIVISOR_LEVELS else LEVEL_DESCRIPTIONS
         for value, button in self.level_buttons.items():
             button.pack_forget()
             if value in levels:
                 button.pack(side="left", fill="x", expand=True, padx=2)
         if self.level.get() not in levels:
             self.level.set("mittel" if self.level.get() == "leicht" else "schwer")
+        else:
+            self.refresh_difficulty_buttons()
 
     def refresh_difficulty_buttons(self):
-        self.level_description.configure(text=LEVEL_DESCRIPTIONS[self.level.get()])
+        self.level_description.configure(text=self.level_descriptions[self.level.get()])
         for value,button in self.level_buttons.items():
             button.configure(style="DifficultyOn.TButton" if self.level.get()==value else "TButton",
                              state="disabled" if self.busy else "normal")

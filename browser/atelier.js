@@ -1,10 +1,10 @@
 import puzzles from "./catalog-data.js?v=3";
 import { preview } from "./previews.js?v=2";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=5";
-import { englishRules } from "./game-rules.js?v=5";
-import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=48";
-import { practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=2";
-import { recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=2";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=6";
+import { englishRules } from "./game-rules.js?v=6";
+import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=49";
+import { practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=3";
+import { recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=3";
 
 
 const $ = (id) => document.getElementById(id);

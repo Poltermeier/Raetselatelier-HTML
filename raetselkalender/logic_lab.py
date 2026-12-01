@@ -2,7 +2,7 @@
 from collections import deque
 from fractions import Fraction
 from itertools import combinations, permutations, product
-from math import gcd
+from math import gcd, prod
 from random import Random
 
 from .puzzle import LogicalProofMissing, Puzzle
@@ -19,6 +19,24 @@ TITLES = {
     "fehlende-zahl": "Fehlende Zahl",
     "wuerfelnetz": "Würfelnetz",
     "gemeinsamer-teiler": "Gemeinsamer Teiler",
+}
+DIVISOR_LEVELS = ("leicht", "mittel", "schwer", "profi")
+DIVISOR_LEVEL_DESCRIPTIONS = {
+    "leicht": "Kleine Zahlen mit bekannten Teilern",
+    "mittel": "Größere Zahlen und weniger offensichtliche Teiler",
+    "schwer": "Größere Zahlen und mehrere Divisionen mit Rest",
+    "profi": "Millionenzahlen mit zusätzlichen gemeinsamen Faktoren in jedem Zahlenpaar",
+}
+DIVISOR_RANGES = {
+    "mittel": (500, 14_999),
+    "schwer": (100_001, 999_999),
+    "profi": (1_000_000, 15_999_999),
+}
+DIVISOR_FACTORS = {
+    "leicht": (2, 3, 4, 5, 6, 7),
+    "mittel": (13, 17, 19, 23, 29, 49, 77, 91, 121, 143),
+    "schwer": (29, 37, 43, 59, 73, 97, 143, 169, 221, 247),
+    "profi": (59, 73, 97, 101, 127, 149, 173, 221, 247, 323),
 }
 ROLES = ("Wahrheitssager", "Lügner", "Wechsler")
 NAMES = ("Ada", "Amir", "Anouk", "Bela", "Clara", "Dario", "Elif", "Emil", "Fara", "Hanna",
@@ -114,23 +132,84 @@ class DivisorPuzzle(Puzzle):
         return "wrong", ["Zahl"]
 
 
+def divisor_easy_multipliers(rng):
+    for _ in range(256):
+        values = rng.sample(range(2, 17), 6)
+        if gcd(*values) == 1:
+            return values
+    raise LogicalProofMissing("Keine passende Zahlenreihe mit kleinen Teilern gefunden.")
+
+
+def divisor_divisions(a, b):
+    a, b = max(a, b), min(a, b)
+    steps = 0
+    while b:
+        a, b = b, a % b
+        steps += 1
+    return steps
+
+
+def divisor_multipliers(rng, low, high, division_range):
+    for _ in range(256):
+        values = rng.sample(range(low, high+1), 6)
+        a, b = values[:2]
+        if gcd(a, b) != 1 or divisor_divisions(a, b) not in division_range:
+            continue
+        if all(y-x >= 3 and y % x for x, y in combinations(sorted(values), 2)):
+            return values
+    raise LogicalProofMissing("Keine passende Zahlenreihe für die gewünschte Stufe gefunden.")
+
+
+def divisor_pro_multipliers(rng, low, high):
+    # Every pair still shares one of these extra primes. Across all three groups
+    # the extra primes cancel out, so the final GCD needs more than two numbers.
+    primes = rng.sample((7, 11, 13, 17, 19, 23, 29), 3)
+    values = []
+    for missing in primes:
+        multiple = prod(prime for prime in primes if prime != missing)
+        choices = range((low+multiple-1)//multiple, high//multiple+1)
+        for _ in range(128):
+            a, b = rng.sample(choices, 2)
+            if a % missing and b % missing and gcd(a, b) == 1:
+                values.extend((multiple*a, multiple*b))
+                break
+        else:
+            raise LogicalProofMissing("Keine Zahlenreihe mit überlappenden Teilern gefunden.")
+    rng.shuffle(values)
+    return values
+
+
 def common_divisor(seed, level):
     rng = Random(seed)
-    hard = level == "schwer"
-    factor = rng.choice((29, 37, 43, 59, 77, 91, 143, 221) if hard else (2, 3, 4, 5, 6, 7))
-    while True:
-        values = rng.sample(range(14_000, 70_000) if hard else range(2, 17), 6)
-        if gcd(*values) == 1:
-            break
-    values = [v*factor for v in values]
-    display = [f"{v:,}".replace(",", "\u202f") for v in values]
-    hint = (f"Bestimme den ggT von {display[0]} und {display[1]} mit Division und Rest. Prüfe ihn anschließend mit den übrigen Zahlen."
-            if hard else f"Beginne mit den Teilern der kleinsten Zahl {min(values)} und prüfe sie an den übrigen Zahlen.")
+    factor = rng.choice(DIVISOR_FACTORS[level])
+    if level == "leicht":
+        multipliers = divisor_easy_multipliers(rng)
+    else:
+        smallest, largest = DIVISOR_RANGES[level]
+        low, high = (smallest+factor-1)//factor, largest//factor
+        if level == "profi":
+            multipliers = divisor_pro_multipliers(rng, low, high)
+        else:
+            steps = range(3, 5) if level == "mittel" else range(5, 9)
+            multipliers = divisor_multipliers(rng, low, high, steps)
+    values = [value*factor for value in multipliers]
+    display = [f"{value:,}".replace(",", " ") for value in values]
+    larger, smaller = display[:2] if values[0] > values[1] else display[1::-1]
+    if level == "leicht":
+        hint = f"Beginne mit den Teilern der kleinsten Zahl {min(values)} und prüfe sie an den übrigen Zahlen."
+    elif level == "mittel":
+        hint = f"Vergleiche {larger} und {smaller}. Ein gemeinsamer Teiler teilt auch ihre Differenz."
+    elif level == "schwer":
+        hint = (f"Teile {larger} durch {smaller} mit Rest. "
+                "Wiederhole die Division mit dem Divisor und dem Rest.")
+    else:
+        hint = ("Ein Zahlenpaar kann zusätzliche gemeinsame Faktoren haben. "
+                "Bestimme seinen ggT und bilde dann den ggT dieses Ergebnisses mit der nächsten Zahl.")
     p = numeric_task("gemeinsamer-teiler", seed, level,
                      "Finde eine ganze Zahl größer als 1, durch die alle sechs Zahlen ohne Rest teilbar sind. Jeder gemeinsame Teiler größer als 1 ist gültig.",
                      factor, 2, 999, heading="Die sechs Zahlen", prompt="   ·   ".join(display),
                      numbers=values, number_labels=display, hint=hint)
-    p.analysis["unique"] = sum(factor % d == 0 for d in range(2, factor+1)) == 1
+    p.analysis["unique"] = all(factor % divisor for divisor in range(2, factor))
     return DivisorPuzzle(**vars(p))
 
 
