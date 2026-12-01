@@ -1,6 +1,8 @@
 # Simon's Rätselatelier im Browser
 
-Webport von [Raetselkalender-Generator](https://github.com/Poltermeier/Raetselkalender-Generator/tree/acf15a5799e1503f36a30726b63a7b60b43d378a) mit **89 Rätsel- und Spieltypen**. Für die Rätsel gibt es die Stufen *Mittel* und *Schwer*. Hearts, Schach, beide Vier-gewinnt-Varianten, Symbolduell, beide Farbfolge-Spiele und die beiden Labyrinthe stehen im Menü *Längere Denkspiele*. Die Bedienung entspricht der Desktop-App, mit Rätselauswahl, Regeln und Spielfeld, Notizen, Rückgängig, Lösungsansicht und JSON-Export ohne Lösung. Die Einstellungen für Ton und Farbblindheitsmodus bleiben im jeweiligen Browser gespeichert.
+Webport von [Raetselkalender-Generator](https://github.com/Poltermeier/Raetselkalender-Generator/tree/acf15a5799e1503f36a30726b63a7b60b43d378a) mit **103 Rätsel- und Spieltypen**. Die Startseite zeigt Vorschauen und lässt sich nach Thema und geschätzter Spielzeit filtern. Die Kategorie *Längere Denkspiele* enthält die Partien gegen die Engine und weitere Spiele. Wähle die Schwierigkeit vor dem Start.
+
+Tipp und Rückgängig stehen am Spielfeld, soweit der Rätseltyp sie unterstützt. Das Hilfemenü enthält Regeln, Tutorial und gegebenenfalls die Lösungsansicht. Unter *Mehr* gibt es Rätseldaten, JSON-Export und Zurücksetzen. Beim Start findest du den optionalen Seed unter *Erweiterte Einstellungen*. Beim ersten Spielstart steht ein Kurztutorial zur Wahl. Ein Cookie merkt sich pro Typ, ob du es bereits durchlaufen oder übersprungen hast. Über die Flagge oder die Einstellungen kannst du die Oberfläche auf Englisch stellen. Ton, Farbblindheitsmodus und Sprache werden im Browser gespeichert.
 
 ## Lokal starten
 
@@ -68,7 +70,7 @@ Beide Labyrinthe bieten unter **Bauform** Gänge, Verzweigungen und Kammern. **Z
 
 `raetselkalender/` enthält die Python-Generatoren, die Prüfverfahren und die Spiellogik. `browser/` verbindet diese mit HTML-Eingaben und der Canvas-Zeichenfläche. Pyodide führt den Python-Code in einem Web Worker aus. Für **Schach - Best move** erzeugt und prüft der Browser die Stellungen mit der WebAssembly-Version von Stockfish 19 Lite. Derselbe Seed kann im Desktop-Stockfish zu einer anderen Schachstellung führen.
 
-Nach Änderungen an den Python-Dateien das Browserarchiv neu erzeugen und mit einchecken.
+Nach Änderungen an den Python-Dateien oder an der Vorschau- und Tutorialtabelle in `browser/catalog-source.txt` das Browserarchiv und den statischen Katalog neu erzeugen und mit einchecken.
 
 ```sh
 python tools/build_runtime.py

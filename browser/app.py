@@ -72,6 +72,25 @@ class BrowserApp(gui.App):
 
     sudoku_diagonal_color = "#367db859"  # 35% opacity.
 
+    def select_for_browser(self, type_id, clear_seed):
+        if self.busy or type_id not in self.puzzle_options and type_id not in self.long_options:
+            return
+        self.choice.current(self.type_ids.index(type_id) if type_id in self.puzzle_options else 0)
+        self.long_choice.current(self.long_ids.index(type_id) if type_id in self.long_options else 0)
+        if clear_seed:
+            self.seed.delete(0, "end")
+        self.selection_changed()
+        tk.send("selection-ready", self.root.id, type_id)
+
+    def selection_changed(self, event=None):
+        super().selection_changed(event)
+        if not self.selected_long_game():
+            self.new_button.configure(text="Rätsel starten")
+
+    def set_busy(self, value):
+        super().set_busy(value)
+        tk.send("generation", self.root.id, value)
+
     def set_assist_invalid(self, entry, invalid):
         tk.send("invalid", entry.id, invalid)
 
@@ -204,7 +223,8 @@ class BrowserApp(gui.App):
     def load_puzzle(self, puzzle):
         super().load_puzzle(puzzle)
         tk.send("chess-puzzle", self.canvas.id, puzzle.type_id in ANNOTATED_CHESS_TYPES)
-        tk.send("reveal", self.main.id)
+        tk.send("puzzle-ready", self.main.id, puzzle.type_id, puzzle.difficulty,
+                puzzle.view["kind"], self.meta.cget("text"), self.rules.cget("text"))
 
     def open_settings(self):
         super().open_settings()
@@ -215,12 +235,15 @@ class BrowserApp(gui.App):
 
 def start():
     root = tk.Tk()
-    app = BrowserApp(root)
+    app = BrowserApp(root, difficulty="mittel")
+    app.undo_button.configure(text="Rückgängig")
+    root.atelier_select = app.select_for_browser
     sidebar = app.choice.master
     roles = {
         root: "app", sidebar.master.master: "shell", app.settings_button.master: "header",
         sidebar.master: "body", sidebar: "sidebar", app.main: "main",
         app.title: "title", app.meta: "metadata", app.rules: "rules",
+        app.settings_button: "open-settings",
         app.board_holder: "board-holder", app.canvas: "board", app.status: "status",
         app.nonogram_toolbar: "nonogram-toolbar", app.nonogram_hearts: "nonogram-hearts",
         app.nonogram_lives_label: "nonogram-lives",
@@ -228,6 +251,16 @@ def start():
         app.hint_message: "hint-message", app.review_message: "review-message",
         app.progress: "progress", app.success_panel: "success",
         app.error_panel: "error", app.confetti_canvas: "confetti",
+        app.level_label: "setup-difficulty", app.level_frame: "setup-difficulty-options",
+        app.hearts_level_choice: "setup-hearts", app.popout_level_choice: "setup-four",
+        app.chess_settings: "setup-chess", app.cat_size_frame: "setup-cats",
+        app.pipe_size_frame: "setup-pipes", app.maze_form_frame: "setup-maze",
+        app.seed_label: "setup-seed-label", app.seed: "setup-seed", app.new_button: "setup-start",
+        app.assist_panel: "assist", app.hint_button: "game-hint", app.review_button: "game-review",
+        app.notes_button: "game-notes", app.undo_button: "game-undo",
+        app.solution_button: "game-solution", app.reset_button: "game-reset",
+        app.export_button: "game-export",
+        app.success_random_button: "restart-random", app.success_same_button: "restart-same",
     }
     for widget, role in roles.items():
         tk.send("role", widget.id, role)

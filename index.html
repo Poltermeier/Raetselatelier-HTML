@@ -4,22 +4,120 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f3eb">
-  <title>Simon's Rätselatelier</title>
+  <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=26">
-  <script src="browser/interface.js?v=42" defer></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=1">
+  <script type="module" src="browser/atelier.js?v=1"></script>
 </head>
 <body>
-  <div id="atelier"></div>
-  <div id="startup" role="status">
-    <h1>Simon's Rätselatelier</h1>
-    <p>Rätselatelier wird geladen …</p>
-  </div>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" id="home-link" href="./">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Simon’s <strong data-copy="brand">Rätselatelier</strong></span>
+      </a>
+      <div class="header-actions">
+        <button id="language-toggle" class="language-toggle" type="button" lang="en" aria-label="Switch to English">
+          <span class="flag" aria-hidden="true"></span><span id="language-code">EN</span>
+        </button>
+        <button id="settings-toggle" class="settings-toggle" type="button" data-label="settings">
+          <span class="settings-icon" aria-hidden="true">⚙︎</span><span data-copy="settings">Einstellungen</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="catalog" class="site-width">
+    <section class="catalog-intro" aria-labelledby="catalog-title">
+      <div class="catalog-intro-content">
+        <h1 id="catalog-title" data-copy="catalogTitle">Was möchtest du<br>heute lösen?</h1>
+        <p id="catalog-count"></p>
+        <label class="catalog-search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="puzzle-search" type="search" data-label="search" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <div id="catalog-art" aria-hidden="true"></div>
+    </section>
+
+    <section class="catalog-results" aria-labelledby="results-title">
+      <div class="catalog-filters">
+        <div id="puzzle-categories" class="category-list" role="group" data-label="category"></div>
+        <label class="time-filter">
+          <span data-copy="time">Spielzeit</span>
+          <select id="puzzle-time"></select>
+        </label>
+      </div>
+      <div class="results-heading">
+        <div>
+          <h2 id="results-title" data-copy="discover">Rätsel entdecken</h2>
+          <p id="result-count" role="status"></p>
+        </div>
+        <div class="catalog-actions"><button id="resume-puzzle" type="button" data-copy="resume" hidden>Weiterspielen</button><button id="random-puzzle" type="button"><span aria-hidden="true">⤨</span> <span data-copy="random">Überrasch mich</span></button></div>
+      </div>
+      <div id="puzzle-cards" class="puzzle-cards"></div>
+      <div id="no-puzzles" class="empty-state" hidden>
+        <p data-copy="noResults">Zu dieser Auswahl gibt es keine Rätsel.</p>
+        <button id="clear-filters" type="button" data-copy="clear">Filter zurücksetzen</button>
+      </div>
+    </section>
+  </main>
+
+  <section id="game-page" class="site-width" hidden>
+    <div class="game-nav">
+      <button id="back-to-catalog" type="button"><span aria-hidden="true">←</span> <span data-copy="allPuzzles">Alle Rätsel</span></button>
+      <button id="another-puzzle" type="button" data-copy="new">Neues Rätsel</button>
+    </div>
+    <div id="atelier"></div>
+  </section>
+
+  <dialog id="puzzle-setup" class="atelier-dialog" aria-labelledby="setup-title">
+    <div class="dialog-heading">
+      <h2 id="setup-title"></h2>
+      <button type="button" class="dialog-close" data-close="puzzle-setup" data-label="close">×</button>
+    </div>
+    <div id="setup-preview" class="dialog-art"></div>
+    <p id="setup-estimate" class="dialog-subtitle"></p>
+    <div id="startup" role="status" hidden><p></p></div>
+    <div id="setup-controls">
+      <div id="setup-options"></div>
+      <details id="setup-advanced">
+        <summary data-copy="advanced">Erweiterte Einstellungen</summary>
+        <div id="setup-seed"></div>
+        <p class="dialog-subtitle" data-copy="seedHelp">Mit demselben Seed kannst du dieses Rätsel erneut erzeugen.</p>
+      </details>
+    </div>
+    <p id="tutorial-offer" class="dialog-subtitle" data-copy="firstTutorial">Zum ersten Mal? Probiere das Kurztutorial aus oder starte direkt.</p>
+    <div class="dialog-actions">
+      <button id="setup-tutorial" type="button" data-copy="tutorial">Tutorial</button>
+      <div id="setup-start"></div>
+    </div>
+    <p id="setup-loading" class="dialog-subtitle" role="status" hidden data-copy="generating">Das Rätsel wird vorbereitet …</p>
+  </dialog>
+
+  <dialog id="tutorial-dialog" class="atelier-dialog" aria-labelledby="tutorial-title">
+    <div class="dialog-heading">
+      <h2 id="tutorial-title"></h2>
+      <button type="button" class="dialog-close" id="tutorial-close" data-label="close">×</button>
+    </div>
+    <p id="tutorial-progress" class="dialog-subtitle"></p>
+    <div id="tutorial-art" class="dialog-art"></div>
+    <p id="tutorial-instruction"></p>
+    <div id="tutorial-interaction"></div>
+    <p id="tutorial-feedback" class="tutorial-feedback" role="status"></p>
+    <div class="dialog-actions">
+      <button id="tutorial-reset" type="button" data-copy="restartTutorial">Neu starten</button>
+      <button id="tutorial-skip" type="button" data-copy="skip">Überspringen</button>
+      <button id="tutorial-next" class="accent" type="button" data-copy="next">Weiter</button>
+    </div>
+  </dialog>
+
   <dialog id="message-dialog" aria-labelledby="message-title">
     <h2 id="message-title"></h2>
     <p id="message-text"></p>
     <form method="dialog">
-      <button value="cancel" id="message-cancel">Abbrechen</button>
+      <button value="cancel" id="message-cancel" data-copy="cancel">Abbrechen</button>
       <button value="ok" class="accent" id="message-ok">OK</button>
     </form>
   </dialog>

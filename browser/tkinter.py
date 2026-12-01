@@ -681,6 +681,9 @@ def handle_event(payload):
     widget = _widgets.get(event["id"])
     if widget is None:
         return
+    if kind == "select-puzzle" and widget is _root:
+        widget.atelier_select(event["type_id"], event["clear_seed"])
+        return
     if kind == "confirm":
         callback = _timers.pop(event["token"], None)
         if callback and event["confirmed"]:

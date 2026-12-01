@@ -4,6 +4,8 @@ from pathlib import Path
 import tarfile
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 
+from build_browser_catalog import build as build_browser_catalog
+
 root = Path(__file__).resolve().parent.parent
 output = BytesIO()
 
@@ -26,3 +28,4 @@ with ZipFile(output, "w") as archive:
                 write(archive, name, source.extractfile(member).read())
 
 (root / "runtime" / "atelier.zip").write_bytes(output.getvalue())
+build_browser_catalog()

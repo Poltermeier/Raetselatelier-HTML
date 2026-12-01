@@ -1,5 +1,7 @@
 "use strict";
 
+import { translate } from "./language.js?v=1";
+
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
 const dialog = document.querySelector("#message-dialog");
@@ -9,13 +11,45 @@ const fonts = new Map();
 const images = new Map();
 const pendingDraw = new Set();
 const preferencesKey = "simons-raetselatelier.settings";
-const runtimeVersion = new URL(document.currentScript.src).search;
+const runtimeVersion = new URL(import.meta.url).search;
 const compactLayout = matchMedia("(max-width: 760px), (max-height: 600px) and (pointer: coarse)");
 let engine, frame, audio, currentDialog;
+let engineReady;
 const dialogs = [];
 
 function post(data) {
     engine?.postMessage(data);
+}
+
+function announce(name, detail) {
+    document.dispatchEvent(new CustomEvent("atelier:" + name, { detail }));
+}
+
+export function selectPuzzle(typeId, clearSeed) {
+    const root = [...widgets.values()].find((widget) => widget.kind === "Root");
+    if (root) post({ kind: "select-puzzle", id: root.id, type_id: typeId, clear_seed: clearSeed });
+}
+
+export function openSettings() {
+    const widget = [...widgets.values()].find((item) => item.element.classList.contains("tk-role-open-settings"));
+    if (widget) post({ kind: "command", id: widget.id });
+}
+
+export function refreshLanguage() {
+    for (const widget of widgets.values()) {
+        const { options, element, input } = widget;
+        if (typeof options.text === "string" && !element.classList.contains("tk-role-symbol-tile")) {
+            setOptions(widget, { text: options.text });
+        }
+        if (options.values) setOptions(widget, { values: options.values });
+        if (widget.rawName) (input || element).setAttribute("aria-label", translate(widget.rawName));
+        if (widget.heading && widget.rawTitle) widget.heading.textContent = translate(widget.rawTitle);
+        if (widget.scrollControls) {
+            widget.scrollControls.toggle.textContent = translate("Scrollmodus");
+            updateBoardScrollControls(widget);
+        }
+        if (widget.kind === "Canvas" && widget.items) queueDraw(widget);
+    }
 }
 
 function fontStyle(spec) {
@@ -63,7 +97,10 @@ function makeWidget(id, kind, parentId) {
             element.append(label);
         } else element.append(input);
 
-        if (kind === "Button") input.addEventListener("click", () => post({ kind: "command", id }));
+        if (kind === "Button") input.addEventListener("click", () => {
+            if (widget.onClick) widget.onClick();
+            else post({ kind: "command", id });
+        });
         if (kind === "Entry") input.addEventListener("input", () => {
             const revision = (widget.inputRevision || 0) + 1;
             widget.inputRevision = revision;
@@ -133,7 +170,7 @@ function setOptions(widget, changed) {
         if (kind === "Entry") {
             input.readOnly = options.state === "readonly";
             if (widget.parent?.kind === "Canvas") {
-                input.setAttribute("aria-label", widget.accessibleName || "Rätselfeld");
+                input.setAttribute("aria-label", translate(widget.accessibleName || "Rätselfeld"));
                 if (options.validate === "key" && options.justify === "center" && options.width === 3) input.inputMode = "numeric";
                 else input.removeAttribute("inputmode");
             }
@@ -162,7 +199,7 @@ function setOptions(widget, changed) {
                 parts.forEach((value, index) => {
                     const line = document.createElement("span");
                     line.className = classes[index];
-                    line.textContent = value;
+                    line.textContent = translate(value);
                     input.append(line);
                 });
                 input.dataset.caseStatus = parts[2] || "";
@@ -180,10 +217,10 @@ function setOptions(widget, changed) {
                 input.setAttribute("aria-label", options.text);
                 input.append(corner, pip);
             } else {
-                input.append(document.createTextNode(options.text || ""));
+                input.append(document.createTextNode(translate(options.text)));
             }
         }
-        if (options.text === "×") input.setAttribute("aria-label", "Schließen");
+        if (options.text === "×") input.setAttribute("aria-label", translate("Schließen"));
         if (options.style === "DifficultyOn.TButton" || ["Mittel", "Schwer", "Ausmalen", "Kreuz setzen"].includes(options.text)) {
             input.setAttribute("aria-pressed", options.style === "DifficultyOn.TButton");
         }
@@ -201,18 +238,18 @@ function setOptions(widget, changed) {
             input.classList.toggle("card-red", options.style === "CardRed.TButton");
         }
     }
-    if (kind === "Label" && "text" in changed) element.textContent = options.text || "";
-    if (kind === "Checkbutton" && "text" in changed) widget.label.textContent = options.text;
+    if (kind === "Label" && "text" in changed) element.textContent = translate(options.text);
+    if (kind === "Checkbutton" && "text" in changed) widget.label.textContent = translate(options.text);
     if (kind === "Combobox" && "values" in changed) {
         const active = input.value;
         input.replaceChildren();
-        for (const value of options.values) input.add(new Option(value, value));
+        for (const value of options.values) input.add(new Option(translate(String(value)), value));
         if ([...input.options].some((option) => option.value === active)) input.value = active;
     }
     if (kind === "Scale") {
         input.min = options.from_ ?? 0;
         input.max = options.to ?? 100;
-        input.setAttribute("aria-label", "Lautstärke");
+        input.setAttribute("aria-label", translate("Lautstärke"));
     }
     if (kind === "Canvas") {
         if ("scrollregion" in changed) {
@@ -229,7 +266,7 @@ function pack(widget, options) {
     const [left, right] = pair(options.padx);
     const [top, bottom] = pair(options.pady);
     const row = options.side === "left" || options.side === "right";
-    if (!widget.packed || options.before) {
+    if (!widget.slot && (!widget.packed || options.before)) {
         const before = widgets.get(options.before)?.element;
         if (before?.parentElement === parent.element) parent.element.insertBefore(element, before);
         else if (options.side === "bottom") parent.element.append(element);
@@ -346,7 +383,7 @@ function setupBoardScrollControls(widget) {
     const hint = document.createElement("p");
     const toggle = document.createElement("button");
     toggle.type = "button";
-    toggle.textContent = "Scrollmodus";
+    toggle.textContent = translate("Scrollmodus");
     toggle.setAttribute("aria-pressed", "false");
     element.id = `board-${widget.id}`;
     toggle.setAttribute("aria-controls", element.id);
@@ -373,7 +410,7 @@ function updateBoardScrollControls(widget) {
     const message = !draggable ? "Wische, um den Rest des Spielfelds zu sehen." :
         scrolling ? "Wische über das Spielfeld. Tippe erneut auf Scrollmodus, um weiterzuspielen." :
             "Schalte zum Wischen den Scrollmodus ein.";
-    if (hint.textContent !== message) hint.textContent = message;
+    if (hint.textContent !== translate(message)) hint.textContent = translate(message);
 }
 
 function selection(widget) {
@@ -477,7 +514,7 @@ function drawText(context, x, y, options) {
     }
     const font = fontStyle(options.font);
     context.font = font.css;
-    const lines = textLines(context, options.text ?? "", options.width);
+    const lines = textLines(context, translate(options.text), options.width);
     const widths = lines.map((line) => context.measureText(line).width);
     const widest = Math.max(...widths);
     const lineHeight = font.pixels * 1.19;
@@ -620,10 +657,10 @@ function showNextDialog() {
     if (currentDialog || !dialogs.length) return;
     const [title, message, confirm] = currentDialog = dialogs.shift();
     dialog.returnValue = "";
-    document.querySelector("#message-title").textContent = title;
-    document.querySelector("#message-text").textContent = message;
+    document.querySelector("#message-title").textContent = translate(title);
+    document.querySelector("#message-text").textContent = translate(message);
     document.querySelector("#message-cancel").hidden = !confirm;
-    document.querySelector("#message-ok").textContent = confirm ? "Zurücksetzen" : "OK";
+    document.querySelector("#message-ok").textContent = confirm ? translate(title === "Aufgeben" ? title : "Zurücksetzen") : "OK";
     dialog.showModal();
 }
 
@@ -702,7 +739,8 @@ function drawSymbolFace(widget, name, palette, primitives, card, scale, angle) {
         svg.append(shape);
     }
     widget.element.classList.add("tk-role-symbol-tile");
-    widget.input.setAttribute("aria-label", `${name}, ${card}`);
+    widget.rawName = `${name}, ${card}`;
+    widget.input.setAttribute("aria-label", translate(widget.rawName));
     widget.input.replaceChildren(svg);
 }
 
@@ -710,7 +748,8 @@ function role(widget, name) {
     widget.element.classList.add("tk-role-" + name);
     if (name === "board") {
         widget.element.tabIndex = 0;
-        widget.element.setAttribute("aria-label", "Rätselfläche");
+        widget.rawName = "Rätselfläche";
+        widget.element.setAttribute("aria-label", translate(widget.rawName));
         widget.element.dataset.drag = "false";
         setupBoardScrollControls(widget);
     }
@@ -730,8 +769,10 @@ function role(widget, name) {
     if (name === "main") widget.element.setAttribute("role", "main");
     if (name === "success" || name === "error") {
         widget.element.setAttribute("role", "group");
-        widget.element.setAttribute("aria-label", name === "success" ? "Richtig gelöst" : "Rätsel prüfen");
+        widget.rawName = name === "success" ? "Richtig gelöst" : "Rätsel prüfen";
+        widget.element.setAttribute("aria-label", translate(widget.rawName));
     }
+    announce("role", { widget, name });
 }
 
 function applyOperations(operations) {
@@ -748,11 +789,15 @@ function applyOperations(operations) {
             if (!args[0] && widget.options.width) widget.element.style.width = length(widget.options.width);
             break;
         case "role": role(widget, args[0]); break;
+        case "selection-ready": announce("selected", args[0]); break;
+        case "generation": announce("generation", args[0]); break;
+        case "puzzle-ready": announce("puzzle", args); break;
         case "chess-puzzle": widget.element.dataset.chessPuzzle = String(args[0]); break;
         case "pressed": widget.input.setAttribute("aria-pressed", String(args[0])); break;
         case "label":
             widget.accessibleName = args[0];
-            widget.input.setAttribute("aria-label", args[0]);
+            widget.rawName = args[0];
+            widget.input.setAttribute("aria-label", translate(widget.rawName));
             break;
         case "maze-direction":
             widget.element.classList.add("tk-role-maze-direction");
@@ -764,7 +809,8 @@ function applyOperations(operations) {
             widget.element.classList.add("tk-role-sequence-pad");
             widget.element.classList.toggle("sequence-pad-round", circular);
             widget.element.dataset.lit = String(lit);
-            widget.input.setAttribute("aria-label", name);
+            widget.rawName = name;
+            widget.input.setAttribute("aria-label", translate(name));
             widget.input.style.setProperty("--pad-color", color);
             widget.input.style.setProperty("--pad-ink", ink);
             widget.input.style.setProperty("--pad-flash", flash);
@@ -821,8 +867,8 @@ function applyOperations(operations) {
             break;
         }
         case "title":
-            if (widget.kind === "Root") document.title = args[0];
-            else if (widget.heading) widget.heading.textContent = args[0];
+            widget.rawTitle = args[0];
+            if (widget.heading) widget.heading.textContent = translate(args[0]);
             break;
         case "raise": widget.element.style.zIndex = "3"; break;
         case "reveal":
@@ -841,7 +887,7 @@ function applyOperations(operations) {
         }
         case "menu_item": {
             const button = document.createElement("button");
-            button.textContent = args[1];
+            button.textContent = translate(args[1]);
             button.addEventListener("click", () => post({ kind: "menu", id, index: args[0] }));
             widget.element.append(button);
             break;
@@ -862,7 +908,7 @@ function activeWidget(event) {
 }
 
 document.addEventListener("keydown", (event) => {
-    if (document.querySelector("dialog[open]")) return;
+    if (host.closest("[hidden]") || document.querySelector("dialog[open]")) return;
     const widget = activeWidget(event);
     if (!widget) return;
     const root = [...widgets.values()].find((item) => item.kind === "Root");
@@ -889,39 +935,44 @@ document.addEventListener("keyup", (event) => {
 
 function startupFailure(message) {
     startup.hidden = false;
-    startup.querySelector("p").textContent = message;
+    startup.querySelector("p").textContent = translate(message);
     const retry = document.createElement("button");
-    retry.textContent = "Erneut laden";
+    retry.textContent = translate("Erneut laden");
     retry.addEventListener("click", () => location.reload());
     if (!startup.querySelector("button")) startup.append(retry);
 }
 
-function start() {
-    if (location.protocol === "file:") {
-        startup.querySelector("p").textContent = "Starte einen lokalen Webserver im Projektordner und öffne dessen Adresse im Browser. Die Anleitung steht in README.md.";
-        return;
-    }
-    let preferences = "{}";
-    try { preferences = localStorage.getItem(preferencesKey) || "{}"; } catch { /* optional storage */ }
-    try { engine = new Worker("browser/worker.js" + runtimeVersion); }
-    catch {
-        startupFailure("Der Browser konnte die Rätsel-Engine nicht starten.");
-        return;
-    }
-    engine.onerror = () => startupFailure("Der Browser konnte die Rätsel-Engine nicht laden.");
-    engine.onmessage = ({ data }) => {
-        if (data.type === "operations") applyOperations(JSON.parse(data.json));
-        if (data.type === "ready") startup.hidden = true;
-        if (data.type === "startup-error") startupFailure("Das Rätselatelier konnte nicht geladen werden. Details stehen in der Browserkonsole.");
-        if (data.type === "runtime-error") {
-            dialogs.push(["Rätselatelier", "Bei der Bedienung ist ein Fehler aufgetreten. Details stehen in der Browserkonsole.", null]);
-            showNextDialog();
+export function startEngine() {
+    engineReady ??= new Promise((resolve) => {
+        function failure(message) {
+            startupFailure(message);
+            resolve(false);
         }
-        if (data.type === "sound") playSound(data.volume, data.frequency, data.duration);
-        if (data.type === "preferences") {
-            try { localStorage.setItem(preferencesKey, data.json); } catch { /* private browsing restrictions */ }
+        let preferences = "{}";
+        try { preferences = localStorage.getItem(preferencesKey) || "{}"; } catch { /* optional storage */ }
+        try { engine = new Worker("browser/worker.js" + runtimeVersion); }
+        catch {
+            failure("Der Browser konnte die Rätsel-Engine nicht starten.");
+            return;
         }
-    };
-    post({ kind: "start", preferences, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
+        engine.onerror = () => failure("Der Browser konnte die Rätsel-Engine nicht laden.");
+        engine.onmessage = ({ data }) => {
+            if (data.type === "operations") applyOperations(JSON.parse(data.json));
+            if (data.type === "ready") { startup.hidden = true; resolve(true); }
+            if (data.type === "startup-error") {
+                failure("Das Rätselatelier konnte nicht geladen werden. Details stehen in der Browserkonsole.");
+            }
+            if (data.type === "runtime-error") {
+                announce("generation", false);
+                dialogs.push(["Rätselatelier", "Bei der Bedienung ist ein Fehler aufgetreten. Details stehen in der Browserkonsole.", null]);
+                showNextDialog();
+            }
+            if (data.type === "sound") playSound(data.volume, data.frequency, data.duration);
+            if (data.type === "preferences") {
+                try { localStorage.setItem(preferencesKey, data.json); } catch { /* private browsing restrictions */ }
+            }
+        };
+        post({ kind: "start", preferences, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
+    });
+    return engineReady;
 }
-start();
