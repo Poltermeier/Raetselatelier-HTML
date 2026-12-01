@@ -256,6 +256,8 @@ class BoardGamesUI:
             if game.passes:
                 result = ("Die Engine passt. " if ready else "Du musst passen. ") + result
         self.status.configure(text=result, foreground=INK)
+        if game.result == 0:
+            self.show_success(status=result, explanation=status if variant == "reversi" else "")
 
     def paint_hex_tiles(self, tiles, last):
         c = self.canvas

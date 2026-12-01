@@ -178,10 +178,18 @@ class AssistanceUI:
             box = a-6, b-6, c+6, d+6  # Keep the outline outside the native input.
         self.outline_assist(box, hint=hint)
 
+    def finish_validation_before_assistance(self):
+        if self.input_open and self.puzzle.check(self.assist_answers())[0] == "correct":
+            self.commit_answer()
+        else:
+            self.cancel_validation()
+        return self.success_visible
+
     def toggle_assist_review(self):
         if self.busy or self.showing_solution or not assistance_available(self.puzzle)[1]:
             return
-        self.cancel_validation()
+        if self.finish_validation_before_assistance():
+            return
         self.assist_review = not self.assist_review
         self.update_assist_buttons()
         self.clear_assist_marks()
@@ -238,7 +246,8 @@ class AssistanceUI:
         if (self.busy or self.showing_solution or self.nonogram_lives == 0
                 or not assistance_available(self.puzzle)[0]):
             return
-        self.cancel_validation()
+        if self.finish_validation_before_assistance():
+            return
         self.clear_hint()
         p = self.puzzle
         answers = self.assist_answers()

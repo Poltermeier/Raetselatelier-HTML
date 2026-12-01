@@ -1,11 +1,15 @@
 from itertools import product
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
 
+from raetselkalender.feedback_ui import FeedbackUI
 from raetselkalender.paired_maze import (
     BOARD_FORMS, DOWN, MAZE_FORMS, RANDOM_FORM, Board, MINOTAUR, MIRROR, RIGHT, UP, WAIT,
     PairedMaze, generate_maze,
     grid_neighbours, shortest_moves,
 )
+from raetselkalender.paired_maze_ui import PairedMazeUI
 
 
 def open_board(width, height, *, wall=None):
@@ -98,3 +102,57 @@ class PairedMazeTests(unittest.TestCase):
             forms.add(form)
             self.assertEqual(puzzle.view, generate_maze(MINOTAUR, seed, "mittel", form=form).view)
         self.assertEqual(forms, set(MAZE_FORMS))
+
+    def test_completion_popup_waits_for_the_played_route_to_finish(self):
+        for variant in (MINOTAUR, MIRROR):
+            with self.subTest(variant=variant):
+                puzzle = generate_maze(variant, 42, "mittel")
+                maze = puzzle.view["maze"]
+                ui = FeedbackUI()
+                ui.puzzle = puzzle
+                ui.maze_game = maze
+                ui.maze_caption = 1
+                ui.maze_state = maze.start
+                ui.maze_history = [maze.start]
+                ui.maze_frames = []
+                ui.maze_action_buttons = {}
+                ui.maze_undo_button = Mock()
+                ui.maze_restart_button = Mock()
+                ui.solution_button = Mock()
+                ui.canvas = Mock()
+                ui.status = Mock()
+                ui.busy = False
+                ui.showing_solution = False
+                ui.success_visible = ui.success_dismissed = ui.celebrated = False
+                ui.cancel_validation = Mock()
+                ui.dismiss_error = Mock()
+                ui.stop_confetti = Mock()
+                ui.start_confetti = Mock()
+                ui.board_holder = SimpleNamespace(winfo_width=lambda: 600)
+                ui.success_panel = Mock()
+                ui.success_explanation = Mock()
+                ui.victory_sound = Mock()
+                ui.preferences = {"volume": .5}
+
+                for action in puzzle.solution.values():
+                    ui.maze_state = maze.trace(ui.maze_state, action)[-1]
+                    ui.maze_history.append(ui.maze_state)
+                    ui.maze_frames = [ui.maze_state]
+                    PairedMazeUI.update_maze_status(ui)
+                    ui.success_panel.place.assert_not_called()
+                    ui.maze_frames.clear()
+                    if maze.result(ui.maze_state) is None:
+                        PairedMazeUI.update_maze_status(ui)
+                        ui.success_panel.place.assert_not_called()
+
+                ui.showing_solution = True
+                PairedMazeUI.update_maze_status(ui)
+                ui.success_panel.place.assert_not_called()
+
+                ui.showing_solution = False
+                PairedMazeUI.update_maze_status(ui)
+                self.assertTrue(ui.success_visible)
+                ui.dismiss_success()
+                PairedMazeUI.update_maze_status(ui)
+                ui.success_panel.place.assert_called_once()
+                ui.start_confetti.assert_called_once()

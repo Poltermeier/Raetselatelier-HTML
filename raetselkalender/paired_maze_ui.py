@@ -200,6 +200,7 @@ class PairedMazeUI:
 
     def restore_maze(self):
         self.clear_hint()
+        self.hide_success(reset=True)
         self.maze_state = self.maze_history[-1]
         self.paint_maze_pieces()
         self.update_maze_status()
@@ -222,6 +223,8 @@ class PairedMazeUI:
         history = moves and not self.maze_frames and not self.busy
         for button in (self.maze_undo_button, self.maze_restart_button):
             button.configure(state="normal" if history else "disabled")
+        if result == "won":
+            self.show_success(status=status)
 
     def maze_hint(self):
         if self.maze_frames:

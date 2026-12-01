@@ -221,3 +221,5 @@ class PopOutUI:
                                 fill=INK, font=("Helvetica", 12, "bold"), tags=tag)
         self.canvas.configure(scrollregion=(0, 0, LEFT*2+WIDTH*STEP, 466))
         self.status.configure(text="Münzwurf …" if self.popout_tossing else text, foreground=INK)
+        if game.result == 0:
+            self.show_success(status=text)

@@ -7,7 +7,7 @@ from .playing_cards import card_text, red
 
 SEATS = ("Du", "Mara", "Nils", "Lea")
 DIRECTIONS = {1: "links", -1: "rechts", 2: "gegenüber"}
-INK, ACCENT, MUTED = "#233a32", "#27644c", "#63736a"
+INK, MUTED = "#233a32", "#63736a"
 LEAD_COLOR = "#185b86"
 CARD_WIDTH, CARD_HEIGHT = 54, 78
 HAND_TOP, HAND_ROW_GAP = 337, 90
@@ -224,10 +224,12 @@ class HeartsUI:
         text = self.hearts_status(game, current_trick)
         self.word_text(17, footer, text, size=11 if finished_round else 10,
                        width=402, bold=finished_round)
-        self.status.configure(text=text, foreground=ACCENT if game.stage == "over" and 0 in game.winners() else INK)
+        self.status.configure(text=text, foreground=INK)
         self.canvas.configure(scrollregion=(0, 0, 440, 620))
         if self.hearts_flight:
             self.paint_hearts_flight()
+        elif finished_round and game.stage == "over" and 0 in game.winners():
+            self.show_success(status=text, explanation=text)
 
     def draw_hearts_trick(self, trick, y, slot, *, winner=None, latest=None):
         cards = dict(trick)

@@ -304,6 +304,7 @@ function anchorOffset(anchor = "center") {
 function place(widget, options) {
     const [x, y] = anchorOffset(options.anchor);
     const { element } = widget;
+    const openingSuccess = element.hidden && element.classList.contains("tk-role-success");
     Object.assign(element.style, {
         position: "absolute",
         left: `calc(${100 * (options.relx || 0)}% + ${options.x || 0}px)`,
@@ -313,6 +314,9 @@ function place(widget, options) {
         height: options.relheight != null ? `${options.relheight * 100}%` : length(options.height ?? "")
     });
     element.hidden = false;
+    if (openingSuccess && !document.querySelector("dialog[open]")) {
+        element.focus({ preventScroll: true });
+    }
 }
 
 function setupCanvas(widget) {
@@ -778,7 +782,8 @@ function role(widget, name) {
     }
     if (name === "main") widget.element.setAttribute("role", "main");
     if (name === "success" || name === "error") {
-        widget.element.setAttribute("role", "group");
+        widget.element.setAttribute("role", name === "success" ? "dialog" : "group");
+        if (name === "success") widget.element.tabIndex = -1;
         widget.rawName = name === "success" ? "Richtig gelöst" : "Rätsel prüfen";
         widget.element.setAttribute("aria-label", translate(widget.rawName));
     }

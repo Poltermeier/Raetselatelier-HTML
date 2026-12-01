@@ -321,3 +321,7 @@ class ChessGameUI:
             end = max(history_top+162, box[3]+16 if box else 0)
         self.canvas.configure(scrollregion=(0, 0, 440, max(end, detail[3]+18 if detail else 0)))
         self.status.configure(text=text, foreground=INK)
+        if index is None and game.result:
+            outcome = game.board.outcome()
+            if outcome is not None and outcome.winner == game.player:
+                self.show_success(status=text, explanation=text)

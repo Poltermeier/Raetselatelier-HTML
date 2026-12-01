@@ -401,3 +401,5 @@ class SymbolDuelUI:
             self.paint_symbol_time(monotonic() - self.symbol_started_at)
         self.canvas.itemconfigure(self.symbol_count_text, text=heading, fill=color)
         self.status.configure(text=message, foreground=color)
+        if game.finished:
+            self.show_success(status=message, explanation=message)

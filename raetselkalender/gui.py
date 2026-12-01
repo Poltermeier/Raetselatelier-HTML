@@ -1190,6 +1190,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             return
         if not messagebox.askyesno("Eingaben zurücksetzen", "Alle eigenen Eingaben und Notizen dieses Rätsels leeren?", parent=self.root):
             return
+        self.hide_success(reset=True)
         self.cancel_pentomino_drag(paint=False)
         self.finish_route_drag()
         self.close_chess_menu()

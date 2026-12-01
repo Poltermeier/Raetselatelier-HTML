@@ -119,6 +119,9 @@ class FeedbackUI:
         self.hide_success()
 
     def escape(self,event=None):
+        if self.success_visible:
+            self.dismiss_success()
+            return "break"
         if getattr(self,'pentomino_drag',None) is not None:
             self.cancel_pentomino_drag();return 'break'
         if (self.puzzle and self.puzzle.view['kind']=='activity' and self.activity_selected is not None):
@@ -129,22 +132,21 @@ class FeedbackUI:
             self.finish_rectangle_drag()
         elif self.error_visible:
             self.dismiss_error()
-        elif self.success_visible:
-            self.dismiss_success()
         return "break"
 
-    def show_success(self):
+    def show_success(self, *, status="Richtig gelöst!", explanation=""):
         if self.showing_solution or self.busy:
-            return
+            return False
+        self.status.configure(text=status,foreground=ACCENT)
+        if self.success_visible or self.success_dismissed:
+            return False
         self.cancel_validation()
         self.dismiss_error(reset=True)
         self.error_count = 0
-        self.status.configure(text="Richtig gelöst!",foreground=ACCENT)
-        if self.success_dismissed:
-            return
         width = min(540,max(300,self.board_holder.winfo_width()-24))
-        explanation=self.puzzle.solution_explanation() if self.puzzle.view['kind']=='chess' else ''
-        if self.puzzle.view['kind']=='activity' and self.puzzle.view['mode']=='solitaire':
+        if self.puzzle.view['kind']=='chess':
+            explanation=self.puzzle.solution_explanation()
+        elif self.puzzle.view['kind']=='activity' and self.puzzle.view['mode']=='solitaire':
             explanation=f'Score: 100 / 100 · Zielbild mit {len(self.activity_state["moves"])} Sprüngen erreicht.'
         if explanation:
             self.success_explanation.configure(text=explanation,wraplength=width-36)
@@ -159,6 +161,7 @@ class FeedbackUI:
             self.celebrated = True
             self.victory_sound.play(self.preferences['volume'])
             self.start_confetti()
+        return True
 
     def dismiss_error(self,reset=False):
         self.error_panel.place_forget()
@@ -234,10 +237,18 @@ class FeedbackUI:
     def same_type_puzzle(self):
         if self.puzzle is None or self.busy:
             return
-        if self.puzzle.type_id=='katzensuche':
+        type_id = self.puzzle.type_id
+        if type_id=='katzensuche':
             self.cat_size.set(self.puzzle.view['size'])
-        if self.puzzle.type_id=='pipes':self.pipe_size.set(self.puzzle.view['size'])
-        self.choice.current(self.type_ids.index(self.puzzle.type_id))
+        if type_id=='pipes':self.pipe_size.set(self.puzzle.view['size'])
+        if type_id not in self.type_ids and type_id not in self.long_ids:
+            self.search_text.set("")
+        if type_id in self.long_ids:
+            self.choice.current(0)
+            self.long_choice.current(self.long_ids.index(type_id))
+        else:
+            self.long_choice.current(0)
+            self.choice.current(self.type_ids.index(type_id))
         self.seed.delete(0,"end")
         self.selection_changed()
         self.new_puzzle()

@@ -246,6 +246,16 @@ input[type="text"] { background: var(--paper); border: 1px solid #aebdb2; border
   max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow: auto;
   flex: 0 0 auto;
 }
+.tk-role-success {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: min(540px, calc(100vw - 24px)) !important;
+  height: auto !important;
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  z-index: 20 !important;
+}
 .tk-role-success .tk-role-confetti { min-height: 70px; }
 .tk-toplevel, #message-dialog {
   inset: 0; margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 8px;
