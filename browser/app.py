@@ -206,11 +206,17 @@ class BrowserApp(gui.App):
         self.fit_job = None
         self.layout_symbol_duel()
         self.layout_maze_game()
+        einstein = self.puzzle.type_id == "einsteinraetsel"
+        if einstein:
+            self.layout_einstein(width)
         x1, y1, x2, y2 = self.canvas.logical_region
         width_zoom = (width - 8) / max(1, x2 - x1)
         if self.puzzle.view["kind"] == "picture-nonogram":
             # Keep the clues and cells readable. The taller board scrolls vertically.
             zoom = min(1.15, width_zoom)
+        elif einstein and self.einstein_wide:
+            # Fit the grid and its check button while allowing the full clue list to scroll.
+            zoom = max(.9, min(1.35, width_zoom, (height - 8) / (self.lab_bottom + 60)))
         elif self.puzzle.view["kind"] == "logic-lab":
             # Long clue lists use scrolling without shrinking the assignment controls.
             zoom = max(.7, min(1.15, width_zoom))

@@ -440,7 +440,8 @@ function eventFor(widget, sequence, event, kind = "event") {
     if (widget.kind === "Canvas") payload.scroll = scrollPosition(widget);
     if (event instanceof PointerEvent || event instanceof MouseEvent) {
         const box = widget.element.getBoundingClientRect();
-        payload.x = event.clientX - box.left - widget.element.clientLeft;
+        const contentLeft = widget.kind === "Canvas" ? widget.content.offsetLeft : 0;
+        payload.x = event.clientX - box.left - widget.element.clientLeft - contentLeft;
         payload.y = event.clientY - box.top - widget.element.clientTop;
         payload.x_root = event.clientX;
         payload.y_root = event.clientY;

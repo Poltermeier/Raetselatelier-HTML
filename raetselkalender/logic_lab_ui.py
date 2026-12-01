@@ -44,7 +44,8 @@ class LogicLabUI:
             self.render_pattern()
         else:
             self.render_cube_net()
-        self.lab_check = self.activity_button("Antwort prüfen", self.check_lab, 106, self.lab_bottom+25, 174)
+        self.lab_check = self.activity_button("Antwort prüfen", self.check_lab, 106, self.lab_bottom+25, 174,
+                                              tags=("lab-check",))
         self.canvas.configure(scrollregion=(0, 0, self.lab_board_width, self.lab_bottom+60))
 
     def lab_text(self, x, y, text, *, size=12, bold=False, color=INK, width=0, tags=()):
@@ -178,6 +179,7 @@ class LogicLabUI:
         self.einstein_exclude_button = self.activity_button(
             "× Ausschließen", lambda: self.set_einstein_tool(True), 240, 161, 168,
             height=34, style="TButton")
+        controls = set(self.canvas.find_withtag("all"))
         for column, entries in enumerate(groups[:-1]):
             x = left+column*block
             self.lab_card(top-102,102,x,block)
@@ -218,7 +220,36 @@ class LogicLabUI:
         self.canvas.bind("<Button-1>", self.click_einstein)
         self.canvas.configure(cursor="hand2")
         self.lab_bottom = top+side+16
+        self.einstein_grid_items = set(self.canvas.find_withtag("all")) - controls
         self.render_lab_clues(self.lab_bottom+65)
+        self.einstein_clue_items = set(self.canvas.find_withtag("all")) - controls - self.einstein_grid_items
+        self.einstein_compact = self.lab_board_width, self.lab_bottom, self.lab_scroll_end
+        self.einstein_wide = False
+
+    def layout_einstein(self, viewport_width):
+        compact_width, compact_bottom, compact_end = self.einstein_compact
+        grid_x, grid_y = 456, -176  # Make room for the clues next to the grid.
+        wide_width = compact_width + grid_x
+        wide = viewport_width >= .9 * wide_width + 8
+        if wide == self.einstein_wide:
+            return
+        direction = 1 if wide else -1
+        self.einstein_wide = wide
+        left, top, step = self.einstein_geometry
+        self.einstein_geometry = left + direction * grid_x, top + direction * grid_y, step
+        zoom = self.canvas.zoom
+        for item in self.einstein_grid_items:
+            self.canvas.move(item, direction * grid_x * zoom, direction * grid_y * zoom)
+        clues_y = 196 - (compact_bottom + 65)
+        for item in self.einstein_clue_items:
+            self.canvas.move(item, 0, direction * clues_y * zoom)
+        self.lab_board_width = wide_width if wide else compact_width
+        self.lab_bottom = compact_bottom + grid_y if wide else compact_bottom
+        self.lab_scroll_end = max(self.lab_bottom + 60, compact_end + clues_y) if wide else compact_end
+        self.canvas.coords("lab-check", 106 + (grid_x if wide else 0), self.lab_bottom + 25)
+        self.canvas.configure(scrollregion=(0, 0, self.lab_board_width, self.lab_scroll_end))
+        self.clear_hint()
+        self.refresh_assist_review()
 
     @staticmethod
     def einstein_cell_tag(pair):
