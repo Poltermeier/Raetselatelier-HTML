@@ -1,10 +1,10 @@
 import puzzles from "./catalog-data.js?v=3";
 import { preview } from "./previews.js?v=2";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=7";
-import { englishRules } from "./game-rules.js?v=7";
-import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=51";
-import { practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=4";
-import { recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=4";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=8";
+import { englishRules } from "./game-rules.js?v=8";
+import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=52";
+import { practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=5";
+import { recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=5";
 
 
 const $ = (id) => document.getElementById(id);
@@ -97,7 +97,6 @@ function renderCatalog() {
         `${matches.length} ${matches.length === 1 ? "puzzle" : "puzzles"}`,
     ]);
     $("no-puzzles").hidden = matches.length > 0;
-    $("random-puzzle").disabled = matches.length === 0;
     images.disconnect();
     const cards = matches.map((puzzle) => {
         const button = document.createElement("button");
@@ -212,7 +211,7 @@ function updateSetupTitle() {
     updateTutorialOffer();
 }
 
-function choosePuzzle(puzzle) {
+function choosePuzzle(puzzle, { random = false } = {}) {
     if (generationPending || !puzzle) return;
     if (game.hidden) catalogScroll = window.scrollY;
     chosen = puzzle;
@@ -222,6 +221,7 @@ function choosePuzzle(puzzle) {
     $("setup-advanced").open = false;
     $("setup-controls").hidden = true;
     $("setup-start").hidden = true;
+    $("setup-random").hidden = !random;
     if (!setup.open) setup.showModal();
     if (!engineRequested && !engineIsReady) {
         engineRequested = true;
@@ -240,7 +240,10 @@ function choosePuzzle(puzzle) {
 }
 
 function randomPuzzle() {
-    if (matches.length) choosePuzzle(matches[Math.floor(Math.random() * matches.length)]);
+    const previous = setup.open ? chosen : current?.puzzle;
+    const matching = matches.filter((puzzle) => puzzle !== previous);
+    const pool = matching.length ? matching : puzzles.filter((puzzle) => puzzle !== previous);
+    choosePuzzle(pool[Math.floor(Math.random() * pool.length)], { random: true });
 }
 
 function showCatalog() {
@@ -371,6 +374,7 @@ document.addEventListener("atelier:generation", ({ detail: busy }) => {
     $("setup-loading").hidden = !busy;
     setup.querySelector(".dialog-close").disabled = busy;
     $("setup-tutorial").disabled = busy;
+    $("setup-random").disabled = busy;
 });
 document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key] }) => {
     const puzzle = byId.get(id);
@@ -565,7 +569,9 @@ $("puzzle-cards").addEventListener("click", (event) => {
     const card = event.target.closest("[data-puzzle]");
     if (card) choosePuzzle(byId.get(card.dataset.puzzle));
 });
-$("random-puzzle").addEventListener("click", randomPuzzle);
+for (const id of ["random-puzzle", "another-random", "setup-random"]) {
+    $(id).addEventListener("click", randomPuzzle);
+}
 $("clear-filters").addEventListener("click", () => {
     category = "all";
     search.value = "";
