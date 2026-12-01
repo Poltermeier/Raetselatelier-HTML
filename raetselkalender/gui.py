@@ -740,6 +740,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             return
         self.layout_symbol_duel()
         self.layout_maze_game()
+        self.layout_power_grid(self.canvas.winfo_width())
         if self.fixed_board_scale is not None:
             zoom = self.fixed_board_scale
         else:

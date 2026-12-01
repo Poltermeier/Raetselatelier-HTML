@@ -170,7 +170,7 @@ def power_grid(seed, difficulty):
     # A line with zero capacity is omitted. Its fixed zero remains part of the proof.
     givens = {key: 0 for key, value in capacities.items() if not value}
     return finish("stromnetz", NETWORK_TITLES["stromnetz"],
-                  "Stelle für jede Leitung eine Strommenge in Pfeilrichtung ein. Die zweite Zahl gibt die Höchstmenge an. "
+                  "Stelle unter Leitungen die Strommenge in Pfeilrichtung ein. Die zweite Zahl gibt die Höchstmenge an. "
                   "Kraftwerke liefern die angegebene Menge. Verteiler geben alles weiter, was bei ihnen ankommt. "
                   "Verbraucher müssen genau ihren Bedarf erhalten.",
                   model, flows, givens,

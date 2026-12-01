@@ -145,7 +145,8 @@ def aquarium_candidate(seed, difficulty, rng):
     return finish("aquarium", SPATIAL_TITLES["aquarium"],
                   "Fülle die umrandeten Becken. In jedem Becken gilt ein gemeinsamer waagerechter Wasserstand. "
                   "Die Felder auf Höhe des Wasserspiegels und alle tieferen Felder desselben Beckens sind gefüllt. "
-                  "Randzahlen zählen die Wasserfelder. Klicke ein Feld an, um den Wasserstand seines Beckens zu setzen.",
+                  "Randzahlen zählen die Wasserfelder. Klicke ein Feld an, um den Wasserstand seines Beckens zu setzen. "
+                  "Im Notizmodus markiert × ein vermutlich trockenes Feld und • ein vermutlich gefülltes Feld.",
                   Model(grid_domains(size, (0, 1)), margins+constraints), solution, {},
                   dict(kind="activity", mode="aquarium", size=size, tanks=tanks, row_totals=row_totals, col_totals=col_totals),
                   seed, difficulty)

@@ -208,6 +208,7 @@ class BrowserApp(gui.App):
         self.fit_job = None
         self.layout_symbol_duel()
         self.layout_maze_game()
+        self.layout_power_grid(width)
         einstein = self.puzzle.type_id == "einsteinraetsel"
         if einstein:
             self.layout_einstein(width)
@@ -216,6 +217,8 @@ class BrowserApp(gui.App):
         if self.puzzle.view["kind"] == "picture-nonogram":
             height_zoom = (height - 8) / max(1, y2 - y1)
             zoom = min(1.25, width_zoom, max(.9, height_zoom))
+        elif self.puzzle.type_id == "stromnetz" and not self.power_wide:
+            zoom = min(1.25, width_zoom)
         elif einstein and self.einstein_wide:
             # Fit the grid and its check button while allowing the full clue list to scroll.
             zoom = max(.9, min(1.35, width_zoom, (height - 8) / (self.lab_bottom + 60)))

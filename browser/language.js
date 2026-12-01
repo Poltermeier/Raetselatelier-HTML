@@ -118,6 +118,9 @@ Zufälliges neues Rätsel|Random new puzzle
 Weiter rätseln|Keep playing
 Notizen (N)|Notes (N)
 Notizen aktiv (N)|Notes on (N)
+Leitungen|Lines
+Menge / Kapazität|Flow / Capacity
+Tippe ein Feld an für × (trocken), • (Wasser) oder leer.|Tap a cell to cycle through × (dry), • (water) and blank.
 Letzten Schritt zurücknehmen|Undo
 Lösung ansehen|Show solution
 Lösung anzeigen|Show solution

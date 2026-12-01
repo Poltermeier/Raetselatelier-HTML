@@ -23,6 +23,8 @@ INK,ACCENT,PAPER='#233a32','#27644c','#fffef9'
 class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, PlacementUI, SpatialUI):
     def initial_activity_state(self):
         v=self.puzzle.view;mode=v['mode']
+        if mode == "aquarium":
+            return {"placed": {}, "notes": {}}
         if mode in PLACEMENT_MODES or mode in BOARD_MODES:return {"placed": {}}
         if mode in NEW_ACTIVITY_MODES:return self.initial_new_activity()
         if mode in WORKSHOP_MODES:return self.initial_workshop_state()
@@ -538,4 +540,7 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, P
         elif self.showing_solution and mode=='water-sort':self.show_water_sort_step(0)
         else:
             self.paint_activity()
-            self.status.configure(text='Lösungsansicht · deine Eingaben bleiben erhalten.' if self.showing_solution else 'Deine Eingaben wurden wiederhergestellt.',foreground=INK)
+            if mode == "aquarium" and self.note_mode and not self.showing_solution:
+                self.note_status()
+            else:
+                self.status.configure(text='Lösungsansicht · deine Eingaben bleiben erhalten.' if self.showing_solution else 'Deine Eingaben wurden wiederhergestellt.',foreground=INK)

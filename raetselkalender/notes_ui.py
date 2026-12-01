@@ -30,6 +30,8 @@ class NotesUI:
         self.last_note_key = None
 
     def notes_supported(self):
+        if self.puzzle and self.puzzle.type_id == "aquarium":
+            return True
         return bool(self.puzzle and self.puzzle.view["kind"] not in ("rectangles", "lock", 'pouring','jump','chess', "picture-nonogram") and self.note_vars)
 
     def update_notes_button(self):
@@ -74,6 +76,9 @@ class NotesUI:
             self.note_status()
 
     def note_status(self):
+        if self.puzzle and self.puzzle.type_id == "aquarium":
+            self.status.configure(text="Notizen aktiv · Tippe ein Feld an für × (trocken), • (Wasser) oder leer.", foreground=ACCENT)
+            return
         if self.puzzle and self.puzzle.view['kind']=='binary-symbols' and self.puzzle.view['mode']=='hitori':
             self.status.configure(text='Notizen aktiv · Klicken markiert oder entfernt einen Kreis für ein weißes Feld.',foreground=ACCENT)
             return
@@ -190,7 +195,7 @@ class NotesUI:
             entry.focus_set()
             entry.selection_range(0,'end')
             entry.icursor('end')
-        elif self.is_click_board():
+        elif self.is_click_board() or self.puzzle.type_id == "aquarium":
             self.canvas.focus_set()
 
     def pause_notes_for_solution(self):
