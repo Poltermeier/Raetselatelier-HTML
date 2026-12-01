@@ -190,6 +190,10 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
 }
 .results-heading p { margin: 4px 0 0; color: #607066; font-size: 13px; }
 .random-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     min-height: 44px;
     color: var(--site-ink);
     background: var(--site-surface);
@@ -198,13 +202,13 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
 }
 .random-action:focus-visible { outline-offset: -4px; }
 .die-icon {
-    display: inline-grid;
+    display: grid;
     place-items: center;
     width: 17px;
     height: 17px;
+    flex: none;
     border: 1.5px solid currentColor;
     border-radius: 4px;
-    vertical-align: -3px;
 }
 .die-icon::before {
     content: "";
