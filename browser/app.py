@@ -2,7 +2,6 @@
 import asyncio
 from concurrent.futures import Future
 import json
-import random
 import secrets
 
 from js import atelierSound, atelierSave, atelierPreferences, atelierReducedMotion
@@ -35,7 +34,7 @@ async def generate_in_browser(type_id, seed, difficulty, **options):
     if seed is None:
         seed = secrets.randbits(48)
     if type_id == "random":
-        type_id = random.Random(seed).choice([p.id for p in catalog.CATALOG if p.available and p.id != "hearts"])
+        type_id = catalog.random_puzzle_type(seed, difficulty)
     if type_id in MAZE_TITLES:
         return generate_maze(type_id, seed, difficulty, **options)
     if type_id != "schachraetsel":
@@ -166,6 +165,9 @@ class BrowserApp(gui.App):
         super().render_new_activity()
         if self.puzzle.view['mode'] == 'friedman':
             tk.send("label", self.friedman_entry.id, "Dein Ausdruck")
+            names = ("Plus", "Minus", "Mal", "Geteilt", "Potenz", "Klammer auf", "Klammer zu")
+            for button, label in zip(self.friedman_operators, names):
+                tk.send("label", button.id, label)
         else:
             for (r, c), button in self.twiddle_buttons.items():
                 tk.send("label", button.id, f"Block drehen ab Zeile {r+1}, Spalte {c+1}")
@@ -212,8 +214,8 @@ class BrowserApp(gui.App):
         x1, y1, x2, y2 = self.canvas.logical_region
         width_zoom = (width - 8) / max(1, x2 - x1)
         if self.puzzle.view["kind"] == "picture-nonogram":
-            # Keep the clues and cells readable. The taller board scrolls vertically.
-            zoom = min(1.15, width_zoom)
+            height_zoom = (height - 8) / max(1, y2 - y1)
+            zoom = min(1.25, width_zoom, max(.9, height_zoom))
         elif einstein and self.einstein_wide:
             # Fit the grid and its check button while allowing the full clue list to scroll.
             zoom = max(.9, min(1.35, width_zoom, (height - 8) / (self.lab_bottom + 60)))
@@ -258,6 +260,7 @@ def start():
         app.progress: "progress", app.success_panel: "success",
         app.error_panel: "error", app.confetti_canvas: "confetti",
         app.level_label: "setup-difficulty", app.level_frame: "setup-difficulty-options",
+        app.level_description: "setup-difficulty-description",
         app.hearts_level_choice: "setup-hearts", app.popout_level_choice: "setup-four",
         app.chess_settings: "setup-chess", app.cat_size_frame: "setup-cats",
         app.pipe_size_frame: "setup-pipes", app.maze_form_frame: "setup-maze",

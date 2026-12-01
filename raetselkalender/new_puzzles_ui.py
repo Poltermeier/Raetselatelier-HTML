@@ -1,5 +1,8 @@
 """Circle inputs, ordered arithmetic and touch-friendly block rotations."""
+import re
 import tkinter as tk
+
+from .friedman import evaluate_friedman
 
 from .new_puzzles import inverse_turns, rotate_block
 
@@ -34,7 +37,14 @@ class NewPuzzlesUI:
             self.friedman_variable = tk.StringVar()
             self.friedman_entry = self.workshop_entry(206, 189, 368, self.friedman_variable, self.edit_friedman, key="expression")
             self.friedman_entry.bind("<Return>", lambda event: self.submit_friedman() or "break")
-            self.activity_button("Ausdruck prüfen", self.submit_friedman, 206, 246)
+            self.friedman_entry.bind("<<ExpressionSelection>>", lambda event: None)
+            operators = ("+", "−", "×", "÷", "^", "(", ")")
+            self.friedman_operators = [
+                self.activity_button(operator, lambda operator=operator: self.insert_friedman_operator(operator),
+                                     46+index*53, 242, 46, tags=("friedman-tools",), style="TButton")
+                for index, operator in enumerate(operators)
+            ]
+            self.activity_button("Ausdruck prüfen", self.submit_friedman, 206, 370, tags=("friedman-tools", "friedman-check"))
         else:
             self.twiddle_direction = 1
             self.twiddle_step = 0
@@ -66,6 +76,20 @@ class NewPuzzlesUI:
             self.canvas.bind("<Button-3>", lambda event: self.click_twiddle(event, reverse=True))
             self.canvas.bind("<Button-1>", self.click_twiddle)
         self.paint_new_activity()
+
+    def insert_friedman_operator(self, operator):
+        if self.busy or self.showing_solution:
+            return
+        entry = self.friedman_entry
+        if entry.selection_present():
+            start, end = entry.index("sel.first"), entry.index("sel.last")
+        else:
+            start = end = entry.index("insert")
+        old = self.friedman_variable.get()
+        self.friedman_variable.set(old[:start] + operator + old[end:])
+        entry.selection_clear()
+        entry.icursor(start + len(operator))
+        entry.focus_set()
 
     def edit_friedman(self):
         if not self.updating and not self.showing_solution and not self.busy:
@@ -159,9 +183,16 @@ class NewPuzzlesUI:
             self.canvas.create_text(206, 102, text=str(self.puzzle.view["number"]), fill=INK,
                                     font=("Helvetica", 46, "bold"), tags=("activity-board",))
             self.word_text(22, 142, "Beispiellösung" if self.showing_solution else "Dein Ausdruck", size=12)
-            if not self.showing_solution:
-                self.word_text(22, 297, "+  −  ×  /  ^  ( )", size=14, color=MUTED)
-            self.canvas.configure(scrollregion=(0, 0, 412, 349), cursor="")
+            self.canvas.itemconfigure("friedman-tools", state="hidden" if self.showing_solution else "normal")
+            self.canvas.create_rectangle(22, 275, 390, 335, fill="#edf3ee", outline="#bbcdc1", tags=("activity-board", "friedman-preview-panel"))
+            self.word_text(32, 281, "Live-Vorschau", size=10, color=MUTED)
+            preview = formula_preview(expression)
+            self.word_text(32, 301, preview, size=17, bold=True, width=348, tags=("friedman-preview",))
+            box = self.canvas.bbox("friedman-preview")
+            bottom = max(335, box[3] + 8 if box else 335)
+            self.canvas.coords("friedman-preview-panel", 22, 275, 390, bottom)
+            self.canvas.coords("friedman-check", 206, bottom + 35)
+            self.canvas.configure(scrollregion=(0, 0, 412, bottom+67), cursor="")
             self.update_activity_controls()
             return
 
@@ -213,3 +244,19 @@ class NewPuzzlesUI:
             self.hide_success(reset=True)
             self.dismiss_error(reset=True)
             self.status.configure(text=text, foreground=INK)
+
+
+def formula_preview(expression):
+    text = expression.strip()
+    if not text:
+        return "—"
+    pretty = text[:128].replace("**", "^")
+    if pretty.count("^") == 1:
+        pretty = re.sub(r"\s*\^\s*([0-9]+)", lambda match: match[1].translate(
+            str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")), pretty)
+    pretty = pretty.translate(str.maketrans("-*/", "−×÷"))
+    try:
+        value = evaluate_friedman(text)
+    except (SyntaxError, ValueError, ZeroDivisionError):
+        return pretty
+    return f"{pretty} = {value}"

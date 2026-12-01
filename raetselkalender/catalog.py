@@ -29,6 +29,7 @@ from .word_games import wortspur, buchstabenwerkstatt, wortring
 from .gruppen import gruppen
 from .ermittlungsakte import ermittlungsakte
 from .pipes import pipes,PIPE_SIZES
+from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, STANDARD_LEVELS, tune_difficulty
 from .puzzle import LogicalProofMissing
 from .chess_engine import CHESS_PUZZLE_TITLE,stockfish_path,stockfish_missing_message
 from .new_puzzles import distance, sum_product, twiddle
@@ -173,8 +174,20 @@ BY_ID["rechenfreunde"] = BY_ID["rechenfreude"]
 BY_ID['lauter-einser-und-zweier'] = BY_ID['lauter-einser-und-zweier-5x5']
 
 
+def puzzle_levels(type_id):
+    if type_id == "hearts":
+        return HEARTS_LEVELS
+    item = BY_ID.get(type_id)
+    return CLASSIC_LEVELS if type_id == "random" or item and item.id in GRADED_TYPES else STANDARD_LEVELS
+
+
+def random_puzzle_type(seed, difficulty):
+    choices = [p.id for p in CATALOG if p.available and p.id != "hearts" and difficulty in puzzle_levels(p.id)]
+    return random.Random(seed).choice(choices)
+
+
 def generate(type_id="random", seed=None, difficulty="schwer", *, size=None):
-    levels = HEARTS_LEVELS if type_id == "hearts" else ("mittel", "schwer")
+    levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
     if seed is None:
@@ -183,7 +196,7 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None):
         raise ValueError("Seed muss eine ganze Zahl sein")
     if type_id == "random":
         # Only playable types; pending rules must never produce a different puzzle.
-        type_id = random.Random(seed).choice([p.id for p in CATALOG if p.available and p.id != 'hearts'])
+        type_id = random_puzzle_type(seed, difficulty)
     if type_id not in BY_ID:
         raise ValueError(f"Unbekannter Rätseltyp: {type_id}")
     item = BY_ID[type_id]
@@ -197,7 +210,10 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None):
     for attempt in range(32):
         candidate_seed = seed if attempt == 0 else retries.getrandbits(48)
         try:
-            puzzle = item.generator(candidate_seed, difficulty, size=size) if size is not None else item.generator(candidate_seed, difficulty)
+            generator_level = "schwer" if item.id in GRADED_TYPES else difficulty
+            puzzle = item.generator(candidate_seed, generator_level, size=size) if size is not None else item.generator(candidate_seed, generator_level)
+            if item.id in GRADED_TYPES:
+                tune_difficulty(puzzle, difficulty, deadline=min(deadline, time.monotonic()+1.5))
         except LogicalProofMissing:
             if time.monotonic() > deadline:
                 break

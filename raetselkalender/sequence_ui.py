@@ -1,5 +1,6 @@
 """Circular and three-by-three color-sequence boards."""
 from secrets import randbits
+from tkinter import ttk
 from typing import NamedTuple
 
 from .puzzle import Puzzle
@@ -34,6 +35,7 @@ DIAL_RADIUS = 102
 DIAL_PAD_LENGTH, DIAL_PAD_DEPTH = 150, 94
 ROUND_PAUSE = 1200
 INPUT_FLASH = 175
+SPEEDS = {"0.50×": .5, "0.75×": .75, "1×": 1, "1.25×": 1.25, "1.50×": 1.5, "2×": 2}
 INK = "#233a32"
 ERROR = "#943b34"
 
@@ -55,7 +57,7 @@ class SequenceUI:
         size = 3 if variant == "farbfolge-extrem" else 2
         rules = ("Merke dir die Felder, die nacheinander aufleuchten, und tippe sie in derselben Reihenfolge an. "
                  "Nach jeder richtigen Folge wächst sie um ein Feld und du bekommst einen Punkt. "
-                 "Beim ersten falschen Feld endet die Partie.")
+                 "Im normalen Spiel endet die Partie beim ersten Fehler. Im Training kannst du jede Folge erneut abspielen.")
         view = {"kind": "sequence", "size": size}
         puzzle = Puzzle(variant, SEQUENCE_TITLES[variant], rules, Model({}, []), {}, {},
                         view, randbits(48) if seed is None else seed, "")
@@ -68,6 +70,17 @@ class SequenceUI:
         self.sequence_lit = None
         self.activity_controls = []
         self.sequence_buttons = []
+        speed = getattr(self, "sequence_speed", "1×")
+        self.sequence_training = False
+        self.sequence_training_button = self.activity_button("Training starten", self.toggle_sequence_training,
+                                                             100, 426, 158, height=39, style="TButton")
+        speed_label = ttk.Label(self.canvas, text="Tempo", anchor="e")
+        self.canvas.create_window(230, 426, window=speed_label, width=58)
+        chooser = ttk.Combobox(self.canvas, values=list(SPEEDS), state="readonly")
+        chooser.set(speed)
+        chooser.bind("<<ComboboxSelected>>", lambda event: setattr(self, "sequence_speed", chooser.get()))
+        self.extra_widgets.extend((speed_label, chooser))
+        self.canvas.create_window(292, 426, window=chooser, width=62, height=39)
         if size == 2:
             x, y = DIAL_CENTER
             radius = DIAL_RADIUS
@@ -97,10 +110,34 @@ class SequenceUI:
             self.sequence_buttons.append(button)
             self.set_sequence_pad(button, index, False)
         self.activity_button("Neue Partie", lambda: self.start_sequence(None, self.puzzle.type_id),
-                             170, 421, tags=("sequence-restart",))
+                             170, 477, tags=("sequence-restart",))
+        self.sequence_replay = self.activity_button("Folge wiederholen", self.replay_sequence, 170, 477, 190,
+                                                    tags=("sequence-replay",))
+        self.canvas.itemconfigure("sequence-replay", state="hidden")
         self.canvas.itemconfigure("sequence-restart", state="hidden")
-        self.canvas.configure(scrollregion=(0, 0, 340, 454))
+        self.canvas.configure(scrollregion=(0, 0, 340, 505))
         self.update_sequence_status("Bereit · Runde 1 startet gleich")
+        self.schedule_sequence(ROUND_PAUSE, lambda: self.show_sequence_step(0))
+
+    def toggle_sequence_training(self):
+        if self.busy:
+            return
+        self.sequence_training = not self.sequence_training
+        self.sequence_training_button.configure(text="Training beenden" if self.sequence_training else "Training starten")
+        self.sequence_game = ColorSequence(self.puzzle.seed, self.puzzle.view["size"] ** 2,
+                                           training=self.sequence_training)
+        self.canvas.itemconfigure("sequence-restart", state="hidden")
+        self.canvas.itemconfigure("sequence-replay", state="normal" if self.sequence_training else "hidden")
+        self.replay_sequence()
+
+    def replay_sequence(self):
+        if self.busy:
+            return
+        self.sequence_game.entered = 0
+        self.sequence_phase = "preview"
+        self.sequence_replay.configure(state="disabled")
+        self.light_sequence_pad()
+        self.update_sequence_status(f"Bereit · Runde {self.sequence_game.score + 1} startet gleich")
         self.schedule_sequence(ROUND_PAUSE, lambda: self.show_sequence_step(0))
 
     def set_sequence_pad(self, button, index, lit):
@@ -113,7 +150,7 @@ class SequenceUI:
         self.sequence_lit = index
         if index is not None:
             self.set_sequence_pad(self.sequence_buttons[index], index, True)
-            self.victory_sound.play(self.preferences["volume"], frequency=PADS[index].frequency, duration=.19)
+            self.victory_sound.play(self.preferences["volume"], frequency=PADS[index].frequency, duration=min(.19, .23 / SPEEDS[getattr(self, "sequence_speed", "1×")]))
 
     def cancel_sequence_job(self):
         if getattr(self, "sequence_job", None) is not None:
@@ -135,15 +172,19 @@ class SequenceUI:
     def show_sequence_step(self, step):
         if step == len(self.sequence_game.pattern):
             self.sequence_phase = "answer"
+            self.sequence_replay.configure(state="normal")
             self.update_sequence_status(f"Du bist dran · 0 von {step} Feldern")
             return
         if step == 0:
             self.update_sequence_status(f"Schau zu · Runde {self.sequence_game.score + 1}")
         self.light_sequence_pad(self.sequence_game.pattern[step])
-        self.schedule_sequence(310, lambda: self.pause_before_sequence_step(step + 1))
+        speed = SPEEDS[getattr(self, "sequence_speed", "1×")]
+        self.schedule_sequence(round(310 / speed), lambda: self.pause_before_sequence_step(step + 1))
 
-    def pause_before_sequence_step(self, step, delay=150):
+    def pause_before_sequence_step(self, step, delay=None):
         self.light_sequence_pad()
+        if delay is None:
+            delay = round(150 / SPEEDS[getattr(self, "sequence_speed", "1×")])
         self.schedule_sequence(delay, lambda: self.show_sequence_step(step))
 
     def choose_sequence_field(self, index):
@@ -151,12 +192,16 @@ class SequenceUI:
             return
         result = self.sequence_game.choose(index)
         self.light_sequence_pad(index)
-        if result == "lost":
+        if result == "retry":
+            self.replay_sequence()
+            self.update_sequence_status("Falsches Feld · Folge wird wiederholt")
+        elif result == "lost":
             self.sequence_phase = "finished"
             self.update_sequence_status("Partie beendet", finished=True)
             self.canvas.itemconfigure("sequence-restart", state="normal")
             self.schedule_sequence(180, self.light_sequence_pad)
         elif result == "round":
+            self.sequence_replay.configure(state="disabled")
             self.sequence_phase = "preview"
             self.update_sequence_status(f"Richtig · Runde {self.sequence_game.score + 1} startet gleich")
             self.schedule_sequence(INPUT_FLASH, lambda: self.pause_before_sequence_step(0, ROUND_PAUSE - INPUT_FLASH))

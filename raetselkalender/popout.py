@@ -62,9 +62,9 @@ def winning_cells(bits):
 
 
 class PopOutGame:
-    def __init__(self, seed, difficulty, *, allow_remove=True):
+    def __init__(self, seed, difficulty, *, allow_remove=True, starter=0):
         self.board = (0, 0)
-        self.turn = 0
+        self.turn = starter
         self.result = None
         self.difficulty = difficulty
         self.allow_remove = allow_remove

@@ -7,7 +7,8 @@ import unicodedata
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from .catalog import BY_ID, CATALOG, generate
+from .difficulty import CLASSIC_LEVELS, LEVEL_DESCRIPTIONS, STANDARD_LEVELS
+from .catalog import puzzle_levels, BY_ID, CATALOG, generate
 from .rectangle_ui import RectangleUI
 from .diagram_geometry import circle_link
 from .lock_ui import LockUI
@@ -183,14 +184,14 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.long_choice.bind("<<ComboboxSelected>>", self.selection_changed)
         self.level_label = ttk.Label(sidebar, text="Schwierigkeitsgrad")
         self.level_label.pack(anchor="w")
-        self.level = tk.StringVar(value=difficulty if difficulty in ("mittel", "schwer") else "schwer")
+        self.level = tk.StringVar(value=difficulty if difficulty in CLASSIC_LEVELS else "schwer")
         self.level_frame = ttk.Frame(sidebar)
         self.level_frame.pack(fill="x",pady=(5,12))
         self.level_buttons = {}
-        for value in ("mittel","schwer"):
+        for value in CLASSIC_LEVELS:
             button = ttk.Button(self.level_frame,text=value.capitalize(),command=lambda v=value:self.level.set(v))
-            button.pack(side="left",fill="x",expand=True,padx=(0,4) if value=="mittel" else (4,0))
             self.level_buttons[value] = button
+        self.level_description = ttk.Label(sidebar, wraplength=230, justify="left")
         self.level.trace_add("write",lambda *args:self.refresh_difficulty_buttons())
         self.refresh_difficulty_buttons()
         hearts_default = difficulty.capitalize() if type_id == "hearts" and difficulty in HEARTS_LEVELS else "Mittel"
@@ -326,6 +327,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         long_game = self.selected_long_game()
         item = BY_ID.get(long_game or self.type_ids[max(0, self.choice.current())])
         choices = {"hearts": self.hearts_level_choice, **dict.fromkeys(FOUR_TITLES, self.popout_level_choice)}
+        self.level_description.pack_forget()
         for widget in (self.level_label, self.level_frame, self.chess_settings, self.hearts_level_choice, self.popout_level_choice):
             widget.pack_forget()
         if long_game == "schach":
@@ -340,7 +342,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             if long_game != "symbol-duel" and long_game not in SEQUENCE_TITLES:
                 self.level_label.pack(anchor="w", before=self.seed_label)
                 difficulty_control = choices.get(long_game, self.level_frame)
+                if difficulty_control is self.level_frame:
+                    levels = STANDARD_LEVELS if long_game else puzzle_levels(item.id if item else "random")
+                    self.show_puzzle_levels(levels)
                 difficulty_control.pack(fill="x", pady=(5,12), before=self.seed_label)
+                if not long_game and difficulty_control is self.level_frame and levels == CLASSIC_LEVELS:
+                    self.level_description.pack(fill="x", pady=(0, 9), before=self.seed_label)
                 if long_game in choices:
                     difficulty_control.configure(state="disabled" if self.busy else "readonly")
         if long_game in MAZE_TITLES:
@@ -369,7 +376,16 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.note.pack_forget()
 
 
+    def show_puzzle_levels(self, levels):
+        for value, button in self.level_buttons.items():
+            button.pack_forget()
+            if value in levels:
+                button.pack(side="left", fill="x", expand=True, padx=2)
+        if self.level.get() not in levels:
+            self.level.set("mittel" if self.level.get() == "leicht" else "schwer")
+
     def refresh_difficulty_buttons(self):
+        self.level_description.configure(text=LEVEL_DESCRIPTIONS[self.level.get()])
         for value,button in self.level_buttons.items():
             button.configure(style="DifficultyOn.TButton" if self.level.get()==value else "TButton",
                              state="disabled" if self.busy else "normal")
@@ -486,7 +502,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
 
     def load_puzzle(self, puzzle):
         self.puzzle = puzzle
-        self.reset_nonogram_lives()
+        self.reset_nonogram_lives(new_puzzle=True)
         self.showing_solution = False
         self.solution_button.configure(text="Lösung anzeigen" if puzzle.view["kind"] == "maze-game" else "Lösung ansehen")
         self.set_busy(False)
@@ -869,9 +885,10 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         left = 90 if "row_hints" in v and not bottom_right else 28
         top = 68 if 'diagonal_sums' in v else 105 if "col_hints" in v and not bottom_right else 28
         picture = v["kind"] == "picture-nonogram"
-        if picture:
-            left = max(62, 14 + 8 * max(len(" ".join(map(str, h))) for h in v["row_hints"]))
-            top = 20 + 16 * max(map(len, v["col_hints"]))
+        nonogram = self.is_nonogram()
+        if nonogram:
+            left = 18 + 17 * max(1, max(map(len, v["row_hints"])))
+            top = 14 + 15 * max(1, max(map(len, v["col_hints"])))
         xy = lambda key: (left+(int(key.split(',')[1])+.5)*step,
                           top+(int(key.split(',')[0])+.5)*step)
         trees = set(v.get("trees", []))
@@ -948,11 +965,11 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             x2, y2 = xy(b)
             x, y = (x1+x2)/2, (y1+y2)/2
             self.canvas.create_oval(x-4, y-4, x+4, y+4, fill=INK if kind == "black" else PAPER, outline=INK)
-        for r, hint in enumerate([] if v.get('sum_cells') else v.get("row_hints", [])):
+        for r, hint in enumerate([] if nonogram or v.get('sum_cells') else v.get("row_hints", [])):
             self.canvas.create_text(left+cols*step+16 if bottom_right else left-10, top+(r+.5)*step,
                 text=" ".join(map(str, hint)) or "0", anchor="w" if bottom_right else "e",
                 fill=INK, font=("Helvetica", 10, "bold"))
-        for c, hint in enumerate([] if v.get('sum_cells') else v.get("col_hints", [])):
+        for c, hint in enumerate([] if nonogram or v.get('sum_cells') else v.get("col_hints", [])):
             self.canvas.create_text(left+(c+.5)*step, top+rows*step+16 if bottom_right else top-10,
                 text="\n".join(map(str, hint)) or "0", anchor="n" if bottom_right else "s",
                 fill=INK, font=("Helvetica", 10, "bold"))
@@ -976,9 +993,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.nonogram_paints = {}
             self.canvas.bind('<Button-1>', self.click_nonogram)
             self.canvas.configure(cursor='hand2')
-            if picture:
-                self.nonogram_toolbar.pack(fill="x", pady=(0, 8), before=self.board_holder)
-                self.canvas.bind("<Button-3>", lambda event: self.click_nonogram(event, cross=True))
+            self.nonogram_toolbar.pack(fill="x", pady=(0, 8), before=self.board_holder)
+            self.canvas.bind("<Button-3>", lambda event: self.click_nonogram(event, cross=True))
 
     def on_change(self,edited_key=None):
         if self.updating or self.puzzle is None or self.showing_solution:
@@ -1026,8 +1042,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         if self.puzzle.view['kind']=='activity':
             self.on_activity_change()
             return
-        if self.puzzle.view["kind"] == "picture-nonogram":
-            self.update_picture_nonogram()
+        if self.is_nonogram():
+            self.update_nonogram()
             return
         if self.is_click_board():
             self.on_click_board_change()
@@ -1194,7 +1210,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             return
         if self.puzzle.view["kind"] == "logic-lab":
             self.reset_logic_lab_tools()
-        if self.nonogram_lives is not None:
+        if self.is_nonogram():
             self.reset_nonogram_lives()
             self.init_history()
             self.update_assist_buttons()
@@ -1207,7 +1223,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.updating = False
         if self.note_mode:
             self.set_note_mode(True)
-        if self.nonogram_lives is not None:
+        if self.is_nonogram():
             self.history_state = self.capture_history()
         self.on_change()
 

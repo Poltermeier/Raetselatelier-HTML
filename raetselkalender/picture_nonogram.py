@@ -38,7 +38,8 @@ def puzzle_for_motif(name, image, seed, difficulty):
                 row_hints=clues[:rows], col_hints=clues[rows:], binary_paint=True)
     rules = ("Die Zahlen zeigen, wie viele Bildfelder am Stück liegen. Zwischen Blöcken bleibt mindestens ein Feld frei. "
              "Wähle Ausmalen oder Kreuz setzen. Auch Rechtsklick setzt ein Kreuz. "
-             "Falsches Ausmalen und falsche Kreuze kosten je ein Herz. Male alle Bildfelder aus, um das Motiv zu sehen.")
+             "Tippe einen Hinweis an, um seine Linie auszuwählen. Im optionalen Fehlermodus kostet jede falsche Markierung "
+             "ein Herz. Stelle den Modus vor der ersten Markierung ein. Male alle Bildfelder aus, um das Motiv zu sehen.")
     return finish(PICTURE_TYPE, PICTURE_TITLE, rules, model, solution, {}, view, seed, difficulty, result=name)
 
 

@@ -161,6 +161,7 @@ class NotesUI:
                 entry.configure(validatecommand=settings["validatecommand"], validate=settings["validate"])
         self.update_notes_button()
         self.refresh_note_previews()
+        self.refresh_nonogram_toolbar()
         self.refresh_assist_review()
 
     def remember_note_focus(self,key):

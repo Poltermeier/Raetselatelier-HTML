@@ -1,4 +1,6 @@
 """Touch and keyboard controls for both four-in-a-row variants."""
+from random import Random
+
 from .popout import HEIGHT, WIDTH, STRIDE, PopOutGame, engine_move, winning_cells
 from .puzzle import Puzzle
 from .solver import Model
@@ -17,6 +19,7 @@ class PopOutUI:
         level = self.popout_level.get().lower()
         allow_remove = variant == "vier-gewinnt"
         rules = ("Verbinde vier deiner Kugeln waagerecht, senkrecht oder diagonal. "
+                 "Ein Münzwurf entscheidet, wer beginnt. "
                  "Tippe oben auf eine Spalte oder auf ein freies Feld, um eine Kugel einzuwerfen. ")
         if allow_remove:
             rules += ("Tippe auf eine eigene Kugel in der untersten Reihe, um sie zu entfernen. "
@@ -31,8 +34,9 @@ class PopOutUI:
         self.load_puzzle(puzzle)
 
     def render_popout(self):
+        starter = Random(f"four-in-a-row starter:{self.puzzle.seed}").randrange(2)
         self.popout_game = PopOutGame(self.puzzle.seed, self.puzzle.difficulty,
-                                     allow_remove=self.puzzle.view["allow_remove"])
+                                     allow_remove=self.puzzle.view["allow_remove"], starter=starter)
         self.popout_column = 3
         self.canvas.configure(cursor="hand2")
         self.canvas.bind("<Button-1>", self.click_popout)
@@ -42,6 +46,12 @@ class PopOutUI:
         if self.popout_game.allow_remove:
             self.canvas.bind("<Up>", lambda event: self.play_popout(self.popout_column + WIDTH) or "break")
         self.paint_popout()
+        announcement = "Münzwurf · Die Engine beginnt." if starter else "Münzwurf · Du beginnst."
+        self.canvas.create_text(LEFT, 13, anchor="w", text=announcement, fill=INK,
+                                font=("Helvetica", 11, "bold"))
+        if starter:
+            game = self.popout_game
+            self.popout_job = self.root.after(750, lambda: self.advance_popout(game))
 
     def focus_popout_column(self, direction):
         self.popout_column = (self.popout_column + direction) % WIDTH

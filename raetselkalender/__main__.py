@@ -1,7 +1,7 @@
 import argparse
 import json
 
-from .catalog import BY_ID, CATALOG, generate
+from .catalog import BY_ID, CATALOG, generate, puzzle_levels
 from .hearts import HEARTS_LEVELS
 
 
@@ -16,8 +16,9 @@ def main():
     parser.add_argument("--show-solution", action="store_true", help="Lösung im JSON mitspeichern")
     parser.add_argument('--diagnose-idle', metavar='DATEI', help='Nach der Rätselerstellung eine lokale CPU-Diagnose als JSON speichern')
     args = parser.parse_args()
-    if args.type != "hearts" and args.difficulty not in ("mittel", "schwer"):
-        parser.error("Leicht und Experte stehen für Hearts zur Verfügung.")
+    levels = puzzle_levels(args.type)
+    if args.difficulty not in levels:
+        parser.error("Verfügbare Stufen für diesen Rätseltyp sind " + ", ".join(levels))
     if args.size is not None:
         from .pipes import PIPE_SIZES
         if not (args.type in ('katzensuche','katzenraetsel') and 4<=args.size<=10 or args.type=='pipes' and args.size in PIPE_SIZES):

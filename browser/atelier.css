@@ -325,7 +325,9 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 #setup-controls { padding: 4px 0 9px; }
 #setup-options, #setup-seed { display: grid; gap: 5px; }
 #setup-options > .tk-widget, #setup-seed > .tk-widget, #setup-start > .tk-widget { margin: 0 !important; }
-#setup-options > .tk-role-setup-difficulty-options { flex-direction: row; }
+#setup-options > .tk-role-setup-difficulty-options { flex-direction: row; flex-wrap: wrap; }
+.tk-role-setup-difficulty-options .tk-button { min-width: 65px; }
+.tk-role-setup-difficulty-description { color: #52695d; font-size: 13px; }
 #setup-options button, #setup-options select, #setup-seed input { min-height: 41px; }
 #setup-advanced { margin-top: 10px; }
 #setup-advanced summary { padding: 8px 0; cursor: pointer; }

@@ -168,6 +168,52 @@ Warten|Wait
 Aufgeben|Resign
 Möchtest du diese Partie aufgeben?|Do you want to resign this game?
 Remis beanspruchen|Claim draw
+Regeln kennenlernen und direkte Schlüsse ziehen|Learn the rules and make direct deductions
+Mehrere Hinweise kombinieren|Combine several clues
+Über mehrere Schritte hinweg Schlüsse ziehen|Make deductions over several steps
+Besondere Techniken oder lange Schlussketten nutzen|Use advanced techniques or long chains of deductions
+Münzwurf|Coin toss
+Du beginnst.|You go first.
+Die Engine beginnt.|The engine goes first.
+Training starten|Start practice
+Training beenden|End practice
+Folge wiederholen|Replay sequence
+Falsches Feld|Wrong pad
+Folge wird wiederholt|Replaying the sequence
+Tempo|Speed
+Linie markieren|Mark line
+Fehlermodus: An|Mistake mode: On
+Fehlermodus: Aus|Mistake mode: Off
+Mal|Multiply
+Geteilt|Divide
+Potenz|Power
+Klammer auf|Open parenthesis
+Klammer zu|Close parenthesis
+Live-Vorschau|Live preview
+Alle Spuren|All clues
+Ungelesen|Unread
+Markiert|Bookmarked
+Spur markieren|Bookmark clue
+Markierung lösen|Remove bookmark
+Einklappen|Collapse
+Spur öffnen|Expand clue
+Gelesen|Read
+Spur ist eingeklappt.|Clue is collapsed.
+Keine passenden Spuren|No matching clues
+Partiehistorie|Move history
+← Variante|← Variation
+Variante →|Variation →
+Partiezug|Game move
+Bester Zug|Best move
+Guter Zug|Good move
+Ungenauigkeit|Inaccuracy
+Fehler|Mistake
+Grober Fehler|Blunder
+Mattchance verpasst|Missed forced mate
+Matt zugelassen|Allowed forced mate
+Gewinn dauert länger|Longer forced win
+Ähnliche Bewertung|Similar evaluation
+Variante|Variation
 Partie analysieren|Analyze game
 Erneut versuchen|Try again
 Start|Start
@@ -389,6 +435,13 @@ const dynamic = [
     [/^(\d+) von 4 Gruppen gefunden(\.)?$/, "$1 of 4 groups found$2"],
     [/^(\d+) von 4 (?:Wörtern ausgewählt\.|gewählt)$/, "$1 of 4 words selected"],
     [/^Gruppe (\d+)$/, "Group $1"],
+    [/^(\d+) von (\d+) Bildfeldern ausgemalt\.$/, "$1 of $2 picture cells filled."],
+    [/^Stockfish empfiehlt (ebenfalls )?(.+)\.$/, (_, also, move) =>
+        `Stockfish ${also ? "also " : ""}recommends ${translate(move)}.`],
+    [/^Bewertung aus Sicht von (Weiß|Schwarz)\.$/, (_, color) => `Evaluation from ${exact.get(color)}’s perspective.`],
+    [/^Gespielt (.+)$/, "Played $1"],
+    [/^(.+) \(Matt in (\d+) (für|gegen) die Seite am Zug\)$/, (_, move, n, outcome) =>
+        `${move} (mate in ${n} ${outcome === "für" ? "for" : "against"} the side to move)`],
     [/^Spur von (.+)$/, "Clue from $1"],
     [/^(\d+) von (\d+) Personen zugeordnet\.(?: Spur von (.+) freigeschaltet\.)?$/, (_, done, total, name) =>
         `${done} of ${total} people classified.${name ? ` Clue from ${name} unlocked.` : ""}`],

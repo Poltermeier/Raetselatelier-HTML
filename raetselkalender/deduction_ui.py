@@ -1,7 +1,7 @@
 """Native controls for Gruppen and Ermittlungsakte."""
 import random
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 from .case_clues import COLUMNS
 from .ermittlungsakte import MODE as CASE, ROLES
@@ -10,6 +10,8 @@ from .gruppen import MODE as GROUPS
 MODES = (GROUPS, CASE)
 BOARD_WIDTH = 458
 INK, MUTED, ERROR = "#233a32", "#63736a", "#94412d"
+GROUP_COLORS = ("#d5e8df", "#e7edd1", "#e0e9f1", "#ecdff0")
+CASE_FILTERS = ("Alle Spuren", "Ungelesen", "Markiert")
 CASE_TERMS = (
     "Orientierung\nSpalten A bis D laufen senkrecht, Reihen 1 bis 5 waagerecht. Links und rechts beziehen sich auf dieselbe Reihe, "
     "darüber und darunter auf dieselbe Spalte. „Direkt“ meint das nächste Feld.\n\n"
@@ -70,9 +72,9 @@ class DeductionUI:
     def pick_group_word(self, index):
         if self.busy or self.showing_solution or self.group_finished():
             return
-        word = self.activity_state["words"][index]
+        word = self.group_visible_words[index] if index < len(self.group_visible_words) else None
         selected = self.activity_state["selected"]
-        if word in self.group_owners():
+        if word is None:
             return
         if word in selected:
             selected.remove(word)
@@ -129,34 +131,40 @@ class DeductionUI:
         state = self.activity_state
         owners = self.group_owners()
         disabled = self.busy or self.showing_solution or self.group_finished()
-        for word, button in zip(state["words"], self.group_buttons):
-            number = owners.get(word)
-            self.update_deduction_tile(
-                button, f"{word}\nGruppe {number}" if number else word,
-                resolved=bool(number), selected=word in state["selected"] and not self.showing_solution,
-                disabled=disabled or bool(number),
-            )
-        self.canvas.itemconfigure("group-actions", state="hidden" if self.showing_solution else "normal")
+        found = list(range(4)) if self.showing_solution else state["found"]
+        self.group_visible_words = [word for word in state["words"] if word not in owners]
+        for index, button in enumerate(self.group_buttons):
+            tag = f"group-tile:{index}"
+            if index >= len(self.group_visible_words):
+                self.canvas.itemconfigure(tag, state="hidden")
+                continue
+            word = self.group_visible_words[index]
+            self.canvas.coords(tag, 73+index%4*104, 90+(len(found)+index//4)*62)
+            self.canvas.itemconfigure(tag, state="normal")
+            self.update_deduction_tile(button, word, selected=word in state["selected"], disabled=disabled)
+        complete = self.showing_solution or self.group_finished()
+        self.canvas.itemconfigure("group-actions", state="hidden" if complete else "normal")
         self.group_clear.configure(state="normal" if state["selected"] and not disabled else "disabled")
         self.group_submit.configure(state="normal" if len(state["selected"]) == 4 and not disabled else "disabled")
         self.group_shuffle.configure(state="disabled" if disabled else "normal")
-        found = range(4) if self.showing_solution else state["found"]
         heading = "Alle Gruppen" if self.showing_solution else f"{len(found)} von 4 Gruppen gefunden"
         self.word_text(25, 22, heading, size=14, bold=True)
-        if state["selected"] and not self.showing_solution:
-            self.word_text(307, 25, f'{len(state["selected"])} von 4 gewählt', size=11, color=MUTED)
-        for index, group in enumerate(found, 1):
+        for index, group in enumerate(found):
             theme, members = self.puzzle.groups[group]
-            y = 267 + index * 65 if self.showing_solution else 325 + index * 65
-            self.word_text(25, y, f"{index} · {theme}", size=13, bold=True, width=408)
-            self.word_text(25, y + 25, " · ".join(members), size=10, width=408, tags=("group-words",))
+            y = 63 + index*62
+            self.canvas.create_rectangle(25, y, 433, y+54, fill=GROUP_COLORS[group],
+                                         outline="#9caf9f", tags=("activity-board",))
+            self.word_text(36, y+5, theme, size=12, bold=True, width=386)
+            self.word_text(36, y+27, " · ".join(members), size=10, width=386, tags=("group-words",))
         if self.group_feedback and not self.showing_solution:
             self.word_text(25, 368, self.group_feedback, size=11, color=ERROR, width=408)
-        height = 598 if self.showing_solution else 390 + 65 * len(found)
-        self.canvas.configure(scrollregion=(0, 0, BOARD_WIDTH, height))
+        self.canvas.configure(scrollregion=(0, 0, BOARD_WIDTH, 312 if complete else 397))
 
     def render_case(self):
         self.case_clue_index = 0
+        self.case_read = set()
+        self.case_bookmarks = set()
+        self.case_expanded = False
         self.case_solution_index = 0
         self.case_feedback = ""
         self.case_tip = None
@@ -170,16 +178,25 @@ class DeductionUI:
         self.extra_widgets.extend((self.case_heading, self.case_clue, self.case_prompt))
         self.canvas.create_window(25, 17, window=self.case_heading, width=408, height=24, anchor="nw")
         self.canvas.create_window(25, 47, window=self.case_clue, width=408, height=94, anchor="nw")
-        self.canvas.create_window(25, 197, window=self.case_prompt, width=408, height=33,
+        self.canvas.create_window(25, 245, window=self.case_prompt, width=408, height=33,
                                   anchor="nw", tags=("case-actions",))
         self.case_previous = self.activity_button("Vorige Spur", lambda: self.turn_case_clue(-1), 90, 168, 130,
                                                   height=44, style="TButton")
         self.case_next = self.activity_button("Nächste Spur", lambda: self.turn_case_clue(1), 226, 168, 130,
                                               height=44, style="TButton")
         self.activity_button("Begriffe", self.show_case_terms, 354, 168, 114, height=44, style="TButton")
+        self.case_filter = ttk.Combobox(self.canvas, values=CASE_FILTERS, state="readonly")
+        self.case_filter.current(0)
+        self.case_filter.bind("<<ComboboxSelected>>", self.filter_case_clues)
+        self.extra_widgets.append(self.case_filter)
+        self.canvas.create_window(95, 217, window=self.case_filter, width=140, height=39, tags=("case-actions",))
+        self.case_bookmark = self.activity_button("Spur markieren", self.bookmark_case_clue, 235, 217, 132,
+                                                 height=39, tags=("case-actions",), style="TButton")
+        self.case_fold = self.activity_button("Einklappen", self.fold_case_clue, 367, 217, 132,
+                                             height=39, tags=("case-actions",), style="TButton")
         self.case_roles = [
             self.activity_button(role, lambda value=value: self.mark_case_person(value),
-                                 128 + value * 202, 257, 194, tags=("case-actions",),
+                                 128 + value * 202, 305, 194, tags=("case-actions",),
                                  height=48, style="TButton")
             for value, role in enumerate(ROLES)
         ]
@@ -187,13 +204,13 @@ class DeductionUI:
         self.case_coordinates = []
         view = self.puzzle.view
         stride = 390 / len(COLUMNS)
-        left, first_y, row_height = 38, 343, 63
+        left, first_y, row_height = 38, 391, 63
         for column, letter in enumerate(COLUMNS):
             label = tk.Label(self.canvas, text=letter, justify="center", font=("Helvetica", 11, "bold"),
                              background="#eef3ec", foreground=INK)
             self.extra_widgets.append(label)
             self.case_coordinates.append(label)
-            self.canvas.create_window(left + (column + .5) * stride, 298, window=label, width=stride - 5, height=22)
+            self.canvas.create_window(left + (column + .5) * stride, 346, window=label, width=stride - 5, height=22)
         for row, people in enumerate(view["people"]):
             y = first_y + row * row_height
             label = tk.Label(self.canvas, text=str(row+1), anchor="center", font=("Helvetica", 11, "bold"),
@@ -218,7 +235,7 @@ class DeductionUI:
                 return ("Alle Personen sind zugeordnet." if len(self.activity_state["entries"]) == len(self.case_people)
                         else "Für diese Stellung konnte gerade kein Tipp geprüft werden.")
             _, indices = self.case_tip
-            self.case_clue_index = indices[0]
+            self.open_case_clue(indices[0])
             self.paint_activity()
             if indices == (0,):
                 return "Prüfe die Startspur. Drücke Tipp erneut, um die Person zu sehen."
@@ -235,13 +252,53 @@ class DeductionUI:
                      if self.showing_solution else self.activity_state["entries"])
         return self.puzzle.revealed_clues(confirmed)
 
+    def visible_case_clues(self, clues):
+        indices = range(len(clues))
+        if self.showing_solution:
+            return list(indices)
+        index = self.case_filter.current()
+        if index == 1:
+            return [i for i in indices if clues[i][0] not in self.case_read]
+        if index == 2:
+            return [i for i in indices if clues[i][0] in self.case_bookmarks]
+        return list(indices)
+
+    def filter_case_clues(self, event=None):
+        self.case_expanded = False
+        self.paint_activity()
+
+    def open_case_clue(self, index):
+        self.case_filter.current(0)
+        self.case_clue_index = index
+        self.case_expanded = True
+
+    def bookmark_case_clue(self):
+        source = self.case_clues()[self.case_clue_index][0]
+        self.case_bookmarks.symmetric_difference_update({source})
+        self.paint_activity()
+
+    def fold_case_clue(self):
+        source = self.case_clues()[self.case_clue_index][0]
+        self.case_expanded = source in self.case_read and not self.case_expanded
+        self.case_read.add(source)
+        self.paint_activity()
+
     def turn_case_clue(self, step):
         if self.busy:
             return
-        if self.showing_solution:
-            self.case_solution_index += step
-        else:
-            self.case_clue_index += step
+        clues = self.case_clues()
+        visible = self.visible_case_clues(clues)
+        index_attr = "case_solution_index" if self.showing_solution else "case_clue_index"
+        current = getattr(self, index_attr)
+        if current not in visible:
+            return
+        next_position = visible.index(current) + step
+        if not 0 <= next_position < len(visible):
+            return
+        if not self.showing_solution:
+            self.case_read.add(clues[current][0])
+            self.case_expanded = False
+        setattr(self, index_attr, visible[next_position])
         self.paint_activity()
 
     def select_case_person(self, name):
@@ -251,7 +308,7 @@ class DeductionUI:
         self.case_feedback = ""
         entries = self.activity_state["entries"]
         if name in entries:
-            self.case_clue_index = list(entries).index(name) + 1
+            self.open_case_clue(list(entries).index(name) + 1)
             self.activity_selected = None
         else:
             self.activity_selected = None if self.activity_selected == name else name
@@ -268,7 +325,10 @@ class DeductionUI:
         if result == "correct":
             entries[name] = value
             self.activity_selected = None
-            self.case_clue_index = len(entries)
+            clues = self.case_clues()
+            if self.case_clue_index in self.visible_case_clues(clues):
+                self.case_read.add(clues[self.case_clue_index][0])
+            self.open_case_clue(len(entries))
             self.on_change()
             return
         if result == "invalid":
@@ -284,18 +344,30 @@ class DeductionUI:
     def paint_case(self):
         clues = self.case_clues()
         index_attr = "case_solution_index" if self.showing_solution else "case_clue_index"
-        index = max(0, min(getattr(self, index_attr), len(clues) - 1))
-        setattr(self, index_attr, index)
+        visible = self.visible_case_clues(clues)
+        index = getattr(self, index_attr)
+        if index not in visible:
+            index = visible[0] if visible else 0
+            setattr(self, index_attr, index)
+            if not self.showing_solution:
+                self.case_expanded = False
         source, clue = clues[index]
+        collapsed = not self.showing_solution and source in self.case_read and not self.case_expanded
         heading = f"Spur von {source}" if source else "Startspur"
         cue = " · Tipp" if not self.showing_solution and self.case_tip and index in self.case_tip[1] else ""
-        self.case_heading.configure(text=f"{heading} · {index + 1}/{len(clues)}{cue}")
-        if self.case_clue.cget("text") != clue.text:
-            self.case_clue.configure(text=clue.text)
-        self.case_previous.configure(state="disabled" if self.busy or index == 0 else "normal")
-        self.case_next.configure(state="disabled" if self.busy or index == len(clues) - 1 else "normal")
+        star = " ★" if source in self.case_bookmarks else ""
+        self.case_heading.configure(text=f"{heading} · {index+1}/{len(clues)}{star}{cue}" if visible else "Keine passenden Spuren")
+        text = ("Gelesen · Spur ist eingeklappt." if collapsed else clue.text) if visible else ""
+        if self.case_clue.cget("text") != text:
+            self.case_clue.configure(text=text)
+        position = visible.index(index) if visible else 0
+        self.case_previous.configure(state="normal" if not self.busy and position > 0 else "disabled")
+        self.case_next.configure(state="normal" if not self.busy and position+1 < len(visible) else "disabled")
+        clue_state = "normal" if visible and not self.busy and not self.showing_solution else "disabled"
+        self.case_bookmark.configure(text="Markierung lösen" if star else "Spur markieren", state=clue_state)
+        self.case_fold.configure(text="Spur öffnen" if collapsed else "Einklappen", state=clue_state)
         entries = self.puzzle.solution if self.showing_solution else self.activity_state["entries"]
-        references = set(clue.anchors)
+        references = set(clue.anchors) if visible and not collapsed else set()
         if not self.showing_solution and self.case_tip_person:
             references.add(self.case_tip_person)
         for name, button in self.case_people.items():
@@ -316,7 +388,7 @@ class DeductionUI:
             else:
                 prompt = "Akte abgeschlossen." if done == total else f"{done}/{total} geklärt · wähle eine Person."
             self.case_prompt.configure(text=self.case_feedback or prompt, foreground=ERROR if self.case_feedback else INK)
-        self.canvas.configure(scrollregion=(0, 0, 440, 644))
+        self.canvas.configure(scrollregion=(0, 0, 440, 692))
 
     def paint_deduction(self):
         if self.puzzle.view["mode"] == GROUPS:

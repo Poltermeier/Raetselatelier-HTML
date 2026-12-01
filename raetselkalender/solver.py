@@ -37,6 +37,9 @@ class AllDifferent:
     keys: tuple[str, ...]
 
     def reduce(self, domains: Domains) -> None:
+        self.reduce_with_techniques(domains, hidden=True, pairs=True)
+
+    def reduce_with_techniques(self, domains: Domains, *, hidden, pairs) -> None:
         singles = [next(iter(domains[k])) for k in self.keys if len(domains[k]) == 1]
         if len(singles) != len(set(singles)):
             raise Contradiction
@@ -47,11 +50,13 @@ class AllDifferent:
         union = set().union(*(domains[k] for k in self.keys))
         if len(union) < len(self.keys):
             raise Contradiction
-        if len(union) == len(self.keys):
+        if hidden and len(union) == len(self.keys):
             for v in union:
                 places = [k for k in self.keys if v in domains[k]]
                 if len(places) == 1:
                     restrict(domains, places[0], {v})
+        if not pairs:
+            return
         # Hall pairs improve grid puzzles without changing completeness of search.
         pairs = {frozenset(domains[k]) for k in self.keys if len(domains[k]) == 2}
         for pair in pairs:
@@ -159,11 +164,14 @@ class Propagation:
             for key in constraint.keys:
                 self.watching[key].append(i)
 
-    def run(self, domains, deadline, steps=None):
+    def run(self, domains, deadline, steps=None, *, techniques=None):
         if time.monotonic() > deadline:
             raise SearchLimit("Zeitlimit bei der Regelprüfung erreicht")
         queue = deque(range(len(self.constraints)))
         queued = set(queue)
+        round_end = len(queue)
+        rounds = 0
+        changed_in_round = False
         while queue:
             if time.monotonic() > deadline:
                 raise SearchLimit("Zeitlimit bei der Regelprüfung erreicht")
@@ -172,7 +180,11 @@ class Propagation:
             constraint = self.constraints[i]
             before = [len(domains[k]) for k in constraint.keys]
             previous = {k: domains[k].copy() for k in constraint.keys} if steps is not None else None
-            constraint.reduce(domains)
+            if techniques is not None and isinstance(constraint, AllDifferent):
+                hidden, pairs = techniques
+                constraint.reduce_with_techniques(domains, hidden=hidden, pairs=pairs)
+            else:
+                constraint.reduce(domains)
             changed = [k for k, n in zip(constraint.keys, before) if len(domains[k]) != n]
             if changed and steps is not None:
                 steps.append(dict(rule=type(constraint).__name__, constraint=i,
@@ -182,8 +194,16 @@ class Propagation:
                     if neighbor not in queued:
                         queue.append(neighbor)
                         queued.add(neighbor)
+            if techniques is not None:
+                changed_in_round = changed_in_round or bool(changed)
+                round_end -= 1
+                if round_end == 0:
+                    rounds += int(changed_in_round)
+                    changed_in_round = False
+                    round_end = len(queue)
         if time.monotonic() > deadline:
             raise SearchLimit("Zeitlimit bei der Regelprüfung erreicht")
+        return rounds
 
 
 @dataclass

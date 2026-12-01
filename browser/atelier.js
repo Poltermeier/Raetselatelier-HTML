@@ -1,8 +1,8 @@
 import puzzles from "./catalog-data.js?v=2";
 import { preview } from "./previews.js?v=2";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=2";
-import { englishRules } from "./game-rules.js?v=2";
-import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=45";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=3";
+import { englishRules } from "./game-rules.js?v=3";
+import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=46";
 
 const $ = (id) => document.getElementById(id);
 const byId = new Map(puzzles.map((puzzle) => [puzzle.id, puzzle]));

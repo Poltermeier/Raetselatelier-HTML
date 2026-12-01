@@ -71,17 +71,40 @@ def score_label(score):
     return f"{score['cp']/100:+.2f}".replace(".", ",")
 
 
+def move_quality(played, review):
+    if played.uci() == review.best_move:
+        return "Bester Zug"
+    best, actual = review.best_score, review.played_score
+    if "mate" in best or "mate" in actual:
+        best_mate, actual_mate = best.get("mate", 0), actual.get("mate", 0)
+        if best_mate > 0 and not actual_mate > 0:
+            return "Mattchance verpasst"
+        if best_mate >= 0 and actual_mate < 0:
+            return "Matt zugelassen"
+        if best_mate > 0 and actual_mate > best_mate:
+            return "Gewinn dauert länger"
+        return "Ähnliche Bewertung"
+    loss = best["cp"] - actual["cp"]
+    for threshold, quality in ((250, "Grober Fehler"), (110, "Fehler"), (50, "Ungenauigkeit")):
+        if loss >= threshold:
+            return quality
+    return "Guter Zug"
+
+
 def review_text(position, played, review):
     best = chess.Move.from_uci(review.best_move)
+    quality = move_quality(played, review)
     if best == played:
         comparison = f"Stockfish empfiehlt ebenfalls {san(position, best)} ({score_label(review.best_score)})."
     else:
-        comparison = (f"Stockfish empfiehlt {san(position, best)} ({score_label(review.best_score)}). "
-                      f"Gespielt wurde {san(position, played)} ({score_label(review.played_score)}).")
+        comparison = f"Stockfish empfiehlt {san(position, best)} ({score_label(review.best_score)})."
+    actual = f"{san(position, played)} ({score_label(review.played_score)})"
+    return f"{quality} · {actual}\n{comparison} Bewertung aus Sicht von {color_name(position.turn)}."
+
+
+def variation_text(position, review):
     line = [chess.Move.from_uci(uci) for uci in review.variation]
-    context = f" Bewertung aus Sicht von {color_name(position.turn)}."
-    variation = "\nVariante · " + position.variation_san(line).translate(SAN_GERMAN) if line else ""
-    return comparison + context + variation
+    return position.variation_san(line).translate(SAN_GERMAN) if line else ""
 
 
 def native_chess_request(kind, board, argument):

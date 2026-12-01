@@ -290,6 +290,16 @@ class Widget:
     def selection_present(self):
         return self.selection[0] != self.selection[1]
 
+    def index(self, index):
+        if index == "sel.first":
+            return self.selection[0]
+        if index in ("sel.last", "insert"):
+            return self.selection[1]
+        return len(str(self.get())) if index == "end" else int(index)
+
+    def selection_clear(self):
+        self.selection_range(self.selection[1], self.selection[1])
+
     def icursor(self, index):
         if not self.selection_present():
             index = len(str(self.get())) if index == "end" else index

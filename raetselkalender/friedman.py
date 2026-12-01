@@ -23,16 +23,16 @@ def power(base, exponent):
     return base ** int(exponent)
 
 
-def evaluate_friedman(expression, number):
+def evaluate_friedman(expression, number=None):
     text = expression.translate(str.maketrans("−×÷", "-*/")).replace("^", "**").strip()
     if len(text) > 128 or not re.fullmatch(r"[0-9()+*/\-\s]+", text):
         raise ValueError("Verwende Ziffern, +, −, ×, /, ^ und Klammern.")
-    if "".join(re.findall(r"[0-9]", text)) != str(number):
+    if number is not None and "".join(re.findall(r"[0-9]", text)) != str(number):
         raise ValueError(f"Verwende die Ziffern von {number} genau einmal in dieser Reihenfolge.")
     if re.search(r"\b0[0-9]", text):
         raise ValueError("Zusammengefügte Ziffern dürfen nicht mit einer Null beginnen.")
     tree = ast.parse(text, mode="eval")
-    if not any(isinstance(node, ast.BinOp) for node in ast.walk(tree)):
+    if number is not None and not any(isinstance(node, ast.BinOp) for node in ast.walk(tree)):
         raise ValueError("Baue eine Rechnung mit mindestens einer Rechenoperation.")
 
     def read(node):

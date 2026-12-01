@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=2";
+import { locale, translate } from "./language.js?v=3";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -112,7 +112,10 @@ function makeWidget(id, kind, parentId) {
             });
         }
         input.addEventListener("focus", () => eventFor(widget, "<FocusIn>"));
-        input.addEventListener("blur", () => eventFor(widget, "<FocusOut>"));
+        input.addEventListener("blur", () => {
+            if (widget.bindings.has("<<ExpressionSelection>>")) eventFor(widget, "<<ExpressionSelection>>");
+            eventFor(widget, "<FocusOut>");
+        });
     }
     if (kind === "Canvas") setupCanvas(widget);
     else {
@@ -223,8 +226,8 @@ function setOptions(widget, changed) {
                 input.append(document.createTextNode(translate(options.text)));
             }
         }
-        if (options.text === "×") input.setAttribute("aria-label", translate("Schließen"));
-        if (options.style === "DifficultyOn.TButton" || ["Mittel", "Schwer", "Ausmalen", "Kreuz setzen"].includes(options.text)) {
+        if (options.text === "×" && !widget.rawName) input.setAttribute("aria-label", translate("Schließen"));
+        if (options.style === "DifficultyOn.TButton" || ["Leicht", "Mittel", "Schwer", "Experte", "Ausmalen", "Kreuz setzen"].includes(options.text)) {
             input.setAttribute("aria-pressed", options.style === "DifficultyOn.TButton");
         }
         if ((options.text || "").startsWith("Notizen")) input.setAttribute("aria-pressed", options.style === "NotesOn.TButton");

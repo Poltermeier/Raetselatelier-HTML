@@ -203,7 +203,9 @@ def nonogram(seed: int, difficulty: str) -> Puzzle:
         if len(result.solutions) == 1:
             return finish("nonogramm", "Zahlen Nonogramm",
                 "Fülle das 10×5-Gitter per Maus: Ein Klick malt ein Feld aus, ein weiterer entfernt die Füllung. "
-                "Im Notizmodus streichst du freie Felder durch. Die Hinweise nennen "
+                "Freie Felder kannst du per Rechtsklick oder mit dem Kreuz markieren. "
+                "Tippe einen Hinweis an, um seine Linie auszuwählen. Im optionalen Fehlermodus kostet jede falsche "
+                "Markierung ein Herz. Stelle den Modus vor der ersten Markierung ein. Die Hinweise nennen "
                 "die Längen zusammenhängender Blöcke in ihrer Reihenfolge. Zwischen zwei "
                 "Blöcken liegt mindestens ein freies Feld. Das fertige Bild zeigt drei Ziffern. "
                 "Sobald alle Bildfelder ausgemalt sind, zählen die übrigen Felder automatisch als frei.",
