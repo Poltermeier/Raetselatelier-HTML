@@ -127,10 +127,14 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
     background: #486657;
 }
 #catalog-art { position: relative; margin-inline: 8px 0; isolation: isolate; }
-#catalog-art canvas {
+#catalog-art img {
     position: relative;
     width: 100%;
     display: block;
+    aspect-ratio: 360 / 174;
+    object-fit: contain;
+    padding: 15px;
+    background: #fffef9;
     transform: rotate(-8deg);
     border: 1px solid #eef2df9e;
     border-radius: 13px;
@@ -201,8 +205,9 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
     transition: box-shadow .13s, border-color .13s;
 }
 .puzzle-card:hover:enabled { background: #fffef9; border-color: #769482; box-shadow: 0 7px 17px #2840311c; }
-.puzzle-art, .dialog-art { width: 100%; aspect-ratio: 360 / 174; background: #e5ebe0; overflow: hidden; }
-.puzzle-art canvas, .dialog-art canvas { display: block; width: 100%; height: auto; }
+.puzzle-art, .dialog-art { width: 100%; aspect-ratio: 2 / 1; background: #fffef9; overflow: hidden; }
+.puzzle-art { border-bottom: 1px solid #e0e5db; }
+.puzzle-art img, .dialog-art img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 9px; }
 .card-body { display: grid; gap: 8px; width: 100%; padding: 14px 15px; }
 .card-title { font-size: clamp(15px, 2vw, 20px); font-weight: 720; line-height: 1.15; overflow-wrap: anywhere; }
 .card-meta { display: flex; justify-content: space-between; align-items: end; gap: 6px; color: #587064; line-height: 1.2; font-size: 12px; }
@@ -220,7 +225,13 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
 #atelier .tk-role-title { font-family: Georgia, serif !important; font-size: clamp(23px, 4.7vw, 33px) !important; }
 #atelier .tk-role-board { height: clamp(390px, calc(100dvh - 255px), 790px); min-height: 0; }
 #atelier .tk-role-status { margin-top: 9px !important; }
-#atelier .tk-role-rules, #atelier .tk-role-metadata { display: none; }
+#atelier .tk-role-metadata { display: none; }
+#atelier .tk-role-rules {
+    font: 14px/1.48 system-ui, sans-serif !important;
+    max-width: 88ch !important;
+    margin: 6px 0 10px !important;
+    overflow-wrap: anywhere;
+}
 #atelier .tk-role-assist { margin: 0 !important; }
 #atelier .tk-role-hint-message, #atelier .tk-role-review-message { max-width: 100%; }
 .game-toolbar {
@@ -284,7 +295,7 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
 .dialog-heading h2 { margin: 0; font: 26px/1.1 Georgia, serif; overflow-wrap: anywhere; }
 button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; font-size: 23px; }
 .dialog-art { border-radius: 10px; max-height: 165px; }
-.dialog-art canvas { height: 100%; object-fit: cover; }
+.dialog-art img { padding: 8px; }
 .dialog-subtitle { margin: 8px 0; color: #52695d; font-size: 13px; }
 #setup-controls { padding: 4px 0 9px; }
 #setup-options, #setup-seed { display: grid; gap: 5px; }
@@ -343,6 +354,7 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
     .results-heading { margin-top: 15px; }
     .puzzle-cards { gap: 9px; }
     .puzzle-card { border-radius: 10px; }
+    .puzzle-art { aspect-ratio: 5 / 4; }
     .card-body { gap: 6px; padding: 9px; }
     .card-meta { font-size: 11px; flex-wrap: wrap; gap: 4px 6px; }
     #atelier .tk-role-board { height: clamp(245px, 68svh, 560px); }

@@ -81,7 +81,75 @@ export function translateClue(text, translate) {
     for (const [pattern, replacement] of labRules) {
         const match = pattern.exec(text);
         if (!match) continue;
-        return typeof replacement === "function" ? replacement(match[0], ...match.slice(1), translate) : text.replace(pattern, replacement);
+        const english = typeof replacement === "function" ?
+            replacement(match[0], ...match.slice(1), translate) : text.replace(pattern, replacement);
+        return english.replace(/“([^”]+)”/g, (_, value) => `“${translate(value)}”`);
     }
+    const implication = /^Aus »(.+)« folgt:\s*»(.+)«\.$/s.exec(text);
+    if (implication) return `If “${translate(implication[1])}”, then “${translate(implication[2])}”.`;
+    const chest = /^Schatz in Kiste ([A-E](?: oder [A-E])*)([.;]?)$/.exec(text);
+    if (chest) return `the treasure is in chest ${chest[1].replaceAll(" oder ", " or ")}${chest[2]}`;
+    const honest = /^([A-E]) (lügt|sagt die Wahrheit)([.;]?)$/.exec(text);
+    if (honest) return `${honest[1]} ${honest[2] === "lügt" ? "is lying" : "is telling the truth"}${honest[3]}`;
+    const same = /^([A-E]) und ([A-E]) sind gleich ehrlich([.;]?)$/.exec(text);
+    if (same) return `${same[1]} and ${same[2]} are equally honest${same[3]}`;
+    const chess = translateChess(text, translate);
+    if (chess) return chess;
+    return null;
+}
+
+const sanLetters = { D: "Q", T: "R", L: "B", S: "N" };
+function englishSan(text) {
+    return text.replace(/(^|[.(\s=])([DTLS])(?=[a-h1-8x+#])/g, (_, prefix, piece) => prefix + sanLetters[piece])
+        .replace(/=([DTLS])(?=[+#]?(?:[.\s)]|$))/g, (_, piece) => "=" + sanLetters[piece]);
+}
+
+function chessPiece(value, translate) {
+    const noun = value.replace(/^(?:die|den|einen|eine) /i, "");
+    return noun === "Bauern" ? "pawn" : translate(noun).toLowerCase();
+}
+
+function translateChess(text, translate) {
+    if (/^Geprüfte Hauptvariante · .+/.test(text)) return "Verified principal variation · " + englishSan(text.split(" · ")[1]);
+    if (/^Variante · .+/.test(text)) return "Variation · " + englishSan(text.split(" · ")[1]);
+    if (/^(?:[KDTLS]?[a-h1-8]?x?[a-h][1-8](?:=[DTLS])?|O-O(?:-O)?)[+#]?\.$/.test(text)) return englishSan(text);
+    let m = /^Gespielt (\d+[.…]) (\S+)$/.exec(text);
+    if (m) return `Played ${m[1]} ${englishSan(m[2])}`;
+    m = /^Stockfish empfiehlt (ebenfalls )?(\S+) \((.+)\)\.$/.exec(text);
+    if (m) return `Stockfish ${m[1] ? "also " : ""}recommends ${englishSan(m[2])} (${translate(m[3]).replace(",", ".")}).`;
+    m = /^Gespielt wurde (\S+) \((.+)\)\.$/.exec(text);
+    if (m) return `The played move was ${englishSan(m[1])} (${translate(m[2]).replace(",", ".")}).`;
+    m = /^(?:Der|Die) ([A-Za-zä]+) schlägt (.+) auf ([a-h][1-8])\.$/.exec(text);
+    if (m) return `The ${chessPiece(m[1], translate)} captures the ${chessPiece(m[2], translate)} on ${m[3]}.`;
+    m = /^(?:Der|Die) ([A-Za-zä]+) zieht nach ([a-h][1-8])\.$/.exec(text);
+    if (m) return `The ${chessPiece(m[1], translate)} moves to ${m[2]}.`;
+    m = /^Der König rochiert (kurz|lang)\.$/.exec(text);
+    if (m) return `The king castles ${m[1] === "kurz" ? "kingside" : "queenside"}.`;
+    m = /^Der Bauer wandelt sich auf ([a-h][1-8]) in (.+) um\.$/.exec(text);
+    if (m) return `The pawn promotes on ${m[1]} to a ${chessPiece(m[2], translate)}.`;
+    if (text === "Der Bauer schlägt en passant und nimmt den gegnerischen Bauern neben seinem Ausgangsfeld vom Brett.") {
+        return "The pawn captures en passant, removing the opposing pawn next to its starting square.";
+    }
+    m = /^Selbst wenn der Gegner mit (\S+) (.+) schlägt, setzt (\S+) matt\.$/.exec(text);
+    if (m) return `Even if the opponent takes the ${chessPiece(m[2], translate)} with ${englishSan(m[1])}, ${englishSan(m[3])} gives mate.`;
+    m = /^Auf (\S+) folgt (\S+)\.$/.exec(text);
+    if (m) return `After ${englishSan(m[1])}, play ${englishSan(m[2])}.`;
+    m = /^Der Gegner kann mit (\S+) (.+)\.$/.exec(text);
+    if (m) {
+        const action = m[2] === "zurückschlagen" ? "recapture" : "take the " + chessPiece(m[2].replace(/ schlagen$/, ""), translate);
+        return `The opponent can ${action} with ${englishSan(m[1])}.`;
+    }
+    m = /^Mit (\S+) schlägt (Weiß|Schwarz) in der Fortsetzung (.+) auf ([a-h][1-8])\.$/.exec(text);
+    if (m) return `In the continuation, ${translate(m[2])} takes the ${chessPiece(m[3], translate)} on ${m[4]} with ${englishSan(m[1])}.`;
+    m = /^Die Materialbilanz verbessert sich in dieser Variante um rund (\S+) Bauernwert(?:e)?\.$/.exec(text);
+    if (m) return `This line improves the material balance by about ${m[1].replace(",", ".")} pawn units.`;
+    m = /^Nach (\S+) kann der Gegner mit (\S+) (.+) auf ([a-h][1-8]) schlagen\.$/.exec(text);
+    if (m) return `After ${englishSan(m[1])}, the opponent can take the ${chessPiece(m[3], translate)} on ${m[4]} with ${englishSan(m[2])}.`;
+    m = /^Nach (\S+) antwortet der Gegner in der Engine-Variante mit (\S+)\.$/.exec(text);
+    if (m) return `After ${englishSan(m[1])}, the opponent replies with ${englishSan(m[2])} in the engine line.`;
+    m = /^Nach (\S+) fällt die Bewertung deutlich ab\.$/.exec(text);
+    if (m) return `After ${englishSan(m[1])}, the evaluation drops significantly.`;
+    m = /^Stockfish bewertet den Lösungszug mit (\S+) und (\S+) mit (\S+), jeweils aus Sicht der Seite am Zug\.$/.exec(text);
+    if (m) return `From the side to move, Stockfish gives the solution ${m[1].replace(",", ".")} and ${englishSan(m[2])} ${m[3].replace(",", ".")}.`;
     return null;
 }

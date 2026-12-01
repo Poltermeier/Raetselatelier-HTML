@@ -2,7 +2,7 @@
 
 Webport von [Raetselkalender-Generator](https://github.com/Poltermeier/Raetselkalender-Generator/tree/acf15a5799e1503f36a30726b63a7b60b43d378a) mit **103 Rätsel- und Spieltypen**. Die Startseite zeigt Vorschauen und lässt sich nach Thema und geschätzter Spielzeit filtern. Die Kategorie *Längere Denkspiele* enthält die Partien gegen die Engine und weitere Spiele. Wähle die Schwierigkeit vor dem Start.
 
-Tipp und Rückgängig stehen am Spielfeld, soweit der Rätseltyp sie unterstützt. Das Hilfemenü enthält Regeln, Tutorial und gegebenenfalls die Lösungsansicht. Unter *Mehr* gibt es Rätseldaten, JSON-Export und Zurücksetzen. Beim Start findest du den optionalen Seed unter *Erweiterte Einstellungen*. Beim ersten Spielstart steht ein Kurztutorial zur Wahl. Ein Cookie merkt sich pro Typ, ob du es bereits durchlaufen oder übersprungen hast. Über die Flagge oder die Einstellungen kannst du die Oberfläche auf Englisch stellen. Ton, Farbblindheitsmodus und Sprache werden im Browser gespeichert.
+Tipp und Rückgängig stehen am Spielfeld, soweit der Rätseltyp sie unterstützt. Die vollständigen Spielregeln stehen über dem Spielfeld. Das Hilfemenü enthält das Tutorial und gegebenenfalls die Lösungsansicht. Unter *Mehr* gibt es Rätseldaten, JSON-Export und Zurücksetzen. Beim Start findest du den optionalen Seed unter *Erweiterte Einstellungen*. Beim ersten Spielstart steht ein Kurztutorial zur Wahl. Ein Cookie merkt sich pro Typ, ob du es bereits durchlaufen oder übersprungen hast. Über die Flagge oder die Einstellungen kannst du die Oberfläche auf Englisch stellen. Ton, Farbblindheitsmodus und Sprache werden im Browser gespeichert.
 
 ## Lokal starten
 
@@ -75,6 +75,8 @@ Nach Änderungen an den Python-Dateien oder an der Vorschau- und Tutorialtabelle
 ```sh
 python tools/build_runtime.py
 ```
+
+Die Vorschauen verwenden Spielfelder aus dem Browserrenderer und Diagramme aus den tatsächlichen Generatoren. Mit Playwright, Chromium und Pillow lassen sich die Bilder mit `python tools/build_previews.py` aktualisieren. `--language en` erstellt englische Varianten der Aufnahmen. Führe anschließend `python tools/build_runtime.py` aus, um den Katalog zu aktualisieren.
 
 Die eigenen FreeCell-Austeilungen lassen sich mit `python tools/build_freecell_deals.py` neu erzeugen.
 

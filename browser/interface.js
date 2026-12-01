@@ -1,6 +1,6 @@
 "use strict";
 
-import { translate } from "./language.js?v=1";
+import { locale, translate } from "./language.js?v=2";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -216,6 +216,9 @@ function setOptions(widget, changed) {
                 pip.setAttribute("aria-hidden", "true");
                 input.setAttribute("aria-label", options.text);
                 input.append(corner, pip);
+            } else if (widget.element.classList.contains("tk-role-group-tile")) {
+                const [word, ...labels] = (options.text || "").split("\n");
+                input.append(document.createTextNode([word, ...labels.map(translate)].join("\n")));
             } else {
                 input.append(document.createTextNode(translate(options.text)));
             }
@@ -505,7 +508,7 @@ function textLines(context, text, width) {
     });
 }
 
-function drawText(context, x, y, options) {
+function drawText(context, x, y, options, compass) {
     if (options.angle) {
         context.save();
         context.translate(x, y);
@@ -514,7 +517,9 @@ function drawText(context, x, y, options) {
     }
     const font = fontStyle(options.font);
     context.font = font.css;
-    const lines = textLines(context, translate(options.text), options.width);
+    let text = options.tags?.includes("group-words") ? options.text : translate(options.text);
+    if (compass) text = String(text).replace(/\b(?:NO|SO|O)\b/g, (value) => ({ NO: "NE", SO: "SE", O: "E" })[value]);
+    const lines = textLines(context, text, options.width);
     const widths = lines.map((line) => context.measureText(line).width);
     const widest = Math.max(...widths);
     const lineHeight = font.pixels * 1.19;
@@ -621,6 +626,7 @@ function paint(widget) {
     context.setTransform(ratio, 0, 0, ratio, -left * ratio, -top * ratio);
     context.clearRect(left, top, width, height);
     const newWindows = new Set();
+    const compass = locale() === "en" && host.closest("#game-page")?.dataset.puzzle === "windrose";
     for (const [, kind, points, item] of widget.items) {
         const [x, y] = points;
         if (kind === "window") {
@@ -634,7 +640,7 @@ function paint(widget) {
             continue;
         }
         if (item.state === "hidden") continue;
-        if (kind === "text") drawText(context, x, y, item);
+        if (kind === "text") drawText(context, x, y, item, compass);
         else if (kind === "image") {
             const image = imageFor(item.image, widget);
             if (!image) continue;

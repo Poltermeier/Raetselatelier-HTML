@@ -26,7 +26,7 @@ def build():
     for line in source.read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):
             continue
-        id_, title, tags, minutes, art, *lesson = line.split("|")
+        id_, title, tags, minutes, *lesson = line.split("|")
         if id_ in rows:
             raise ValueError(f"Duplicate browser catalog entry: {id_}")
         rows[id_] = {
@@ -34,9 +34,10 @@ def build():
             "title": [titles[id_], title],
             "tags": tags.split(",") + (["long"] if id_ in long_games else []),
             "minutes": list(map(int, minutes.split("–"))),
-            "art": art,
             **dict(zip(("rules", "question", "correct", "other"), zip(lesson[::2], lesson[1::2]), strict=True)),
         }
+        if (ROOT / "browser" / "preview-assets" / f"{id_}.en.webp").is_file():
+            rows[id_]["enPreview"] = True
         aliases = {
             "amazons": "Game of Amazonas Amazonenspiel", "reversi": "Othello",
             "farbfolge": "Simon", "farbfolge-extrem": "Simon Extreme", "symbol-duel": "Dobble",

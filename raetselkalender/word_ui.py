@@ -149,10 +149,10 @@ class WordGamesUI:
         self.canvas.configure(scrollregion=(0, 0, WORD_WIDTH, height),
                               cursor="hand2" if mode == "wortring" and not self.showing_solution else "")
 
-    def word_text(self, x, y, text, *, size=12, color=INK, bold=False, width=0):
+    def word_text(self, x, y, text, *, size=12, color=INK, bold=False, width=0, tags=()):
         font = ("Helvetica", size, "bold") if bold else ("Helvetica", size)
         self.canvas.create_text(x, y, text=text, fill=color, font=font, width=width,
-                                anchor="nw", justify="left", tags=("activity-board",))
+                                anchor="nw", justify="left", tags=("activity-board", *tags))
 
     def paint_word_trail(self):
         view = self.puzzle.view

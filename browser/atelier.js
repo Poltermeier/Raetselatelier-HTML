@@ -1,7 +1,8 @@
-import puzzles from "./catalog-data.js?v=1";
-import { preview } from "./previews.js?v=1";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=1";
-import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=43";
+import puzzles from "./catalog-data.js?v=2";
+import { preview } from "./previews.js?v=2";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=2";
+import { englishRules } from "./game-rules.js?v=2";
+import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=44";
 
 const $ = (id) => document.getElementById(id);
 const byId = new Map(puzzles.map((puzzle) => [puzzle.id, puzzle]));
@@ -33,8 +34,8 @@ const images = new IntersectionObserver((entries) => {
     }
 }, { rootMargin: "260px" });
 
-function renderPreview(target, puzzle, large = false) {
-    target.replaceChildren(preview(puzzle, large));
+function renderPreview(target, puzzle) {
+    target.replaceChildren(preview(puzzle, locale()));
 }
 
 function folded(value) {
@@ -147,9 +148,13 @@ function applyLocale() {
             label.querySelector("select").value = locale();
         } else settingsLanguages.delete(label);
     }
-    if (chosen) updateSetupTitle();
+    if (chosen) {
+        updateSetupTitle();
+        renderPreview($("setup-preview"), chosen);
+    }
     if (lesson) renderLesson();
     if (current) updateGameDetails();
+    renderPreview($("catalog-art"), byId.get("pontifex-hashikake"));
 }
 
 function setLanguage(value) {
@@ -209,7 +214,7 @@ function choosePuzzle(puzzle) {
     chosen = puzzle;
     selectionRequested = puzzle.id;
     updateSetupTitle();
-    renderPreview($("setup-preview"), puzzle, true);
+    renderPreview($("setup-preview"), puzzle);
     $("setup-advanced").open = false;
     $("setup-controls").hidden = true;
     $("setup-start").hidden = true;
@@ -295,14 +300,7 @@ function makeGameToolbar(main) {
         help.open = false;
         if (current) startLesson(current.puzzle);
     });
-    const rules = document.createElement("details");
-    const rulesTitle = document.createElement("summary");
-    rulesTitle.dataset.copy = "rules";
-    rulesTitle.textContent = copy("rules");
-    const rulesText = document.createElement("p");
-    rulesText.id = "game-rules-text";
-    rules.append(rulesTitle, rulesText);
-    helpContent.append(tutorial, rules);
+    helpContent.append(tutorial);
 
     const technical = document.createElement("details");
     const technicalTitle = document.createElement("summary");
@@ -326,9 +324,7 @@ function makeGameToolbar(main) {
 function updateGameDetails() {
     const { puzzle, meta, rules, kind } = current;
     $("game-tech-text").textContent = translate(meta);
-    const english = puzzle.id === "schachraetsel" ? translate(rules) : "";
-    $("game-rules-text").textContent = locale() === "en" ?
-        (english && english !== rules ? english : pick(puzzle.rules)) : rules || pick(puzzle.rules);
+    $("game-rules-text").textContent = locale() === "en" ? englishRules(puzzle, rules) : rules || puzzle.rules[0];
     $("game-tool-undo").hidden = ["chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "hearts"].includes(kind);
     // Keep unavailable actions out of menus while leaving their native commands intact.
     for (const name of ["game-solution", "game-reset", "game-export"]) {
@@ -340,6 +336,7 @@ function updateGameDetails() {
 document.addEventListener("atelier:role", ({ detail: { widget, name } }) => {
     if (name === "board-holder") makeGameToolbar(widget.parent.element);
     if (name === "title") widget.element.tabIndex = -1;
+    if (name === "rules") widget.element.id = "game-rules-text";
     if (name === "settings") addLanguageSettings(widget.element);
     if (name === "restart-random") widget.onClick = randomPuzzle;
     if (name === "restart-same") widget.onClick = () => choosePuzzle(current?.puzzle);
@@ -485,13 +482,13 @@ function renderLesson() {
     $("tutorial-title").textContent = `${copy("tutorialTitle")} · ${pick(puzzle.title)}`;
     $("tutorial-progress").textContent = pick([`Schritt ${step + 1} von 3`, `Step ${step + 1} of 3`]);
     const art = $("tutorial-art");
-    const isBridge = puzzle.art === "bridges" && step > 0;
+    const isBridge = puzzle.id === "pontifex-hashikake" && step > 0;
     const isPaint = puzzle.id === "bild-nonogramm" && step > 0;
     const isMini = puzzle.id === "mini-sudoku" && step > 0;
     if (isBridge) renderBridgeExercise(art);
     else if (isPaint) renderPaintExercise(art);
     else if (isMini) renderMiniSudokuExercise(art);
-    else renderPreview(art, puzzle, true);
+    else renderPreview(art, puzzle);
     const instruction = step === 0 ? pick(puzzle.rules) : step === 2 ? copy("tutorialReady") :
         isBridge ? copy("bridgeGoal") : isPaint ? copy("paintFive") : pick(puzzle.question);
     $("tutorial-instruction").textContent = instruction;
@@ -614,4 +611,3 @@ document.addEventListener("keydown", (event) => {
 
 changeLanguage(locale());
 applyLocale();
-renderPreview($("catalog-art"), byId.get("pontifex-hashikake"), true);

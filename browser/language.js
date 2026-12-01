@@ -1,5 +1,6 @@
-import puzzles from "./catalog-data.js?v=1";
-import { translateClue } from "./localized-clues.js?v=1";
+import puzzles from "./catalog-data.js?v=2";
+import { translateClue } from "./localized-clues.js?v=2";
+import { translateMessage } from "./game-messages.js?v=2";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {
@@ -403,7 +404,6 @@ const dynamic = [
     [/^(\d+) Buchstaben$/, "$1 letters"],
     [/^(\d+) von (\d+) Versuchen$/, "$1 of $2 guesses"],
     [/^Pflichtbuchstabe: (.+)$/, "Required letter: $1"],
-    [/^Thema: (.+)$/, "Theme: $1"],
     [/^Hinweis (\d+) von (\d+)$/, "Clue $1 of $2"],
     [/^Haus (\d+)$/, "House $1"],
     [/^(\d+) gesamt$/, "$1 total"],
@@ -422,12 +422,17 @@ export function translate(text) {
     if (language === "de" || typeof text !== "string" || !text) return text ?? "";
     const direct = exact.get(text.trim());
     if (direct) return direct;
+    if (text.startsWith("Tipp · ")) return "Hint · " + translate(text.slice("Tipp · ".length));
     for (const [pattern, replacement] of dynamic) {
         if (pattern.test(text)) return text.replace(pattern, replacement);
     }
+    const message = translateMessage(text.trim(), translate);
+    if (message) return message;
     const clue = translateClue(text, translate);
     if (clue) return clue;
     if (text.includes("\n")) return text.split("\n").map(translate).join("\n");
+    const sentences = text.split(/(?<=[.!?])\s+(?=[\p{Lu}„(])/u);
+    if (sentences.length > 1) return sentences.map(translate).join(" ");
     if (text.includes(" · ")) return text.split(/\s+·\s+/).map(translate).join(" · ");
     return text;
 }

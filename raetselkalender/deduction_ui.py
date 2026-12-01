@@ -149,7 +149,7 @@ class DeductionUI:
             theme, members = self.puzzle.groups[group]
             y = 267 + index * 65 if self.showing_solution else 325 + index * 65
             self.word_text(25, y, f"{index} · {theme}", size=13, bold=True, width=408)
-            self.word_text(25, y + 25, " · ".join(members), size=10, width=408)
+            self.word_text(25, y + 25, " · ".join(members), size=10, width=408, tags=("group-words",))
         if self.group_feedback and not self.showing_solution:
             self.word_text(25, 368, self.group_feedback, size=11, color=ERROR, width=408)
         height = 598 if self.showing_solution else 390 + 65 * len(found)
