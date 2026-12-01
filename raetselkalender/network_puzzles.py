@@ -1,12 +1,13 @@
 """Small graph puzzles with exact checks for connections and integer flows."""
 from collections import deque
+from dataclasses import dataclass
 from itertools import product
 from math import cos, pi, sin
 from random import Random
 
 from .generators import finish
 from .puzzle import LogicalProofMissing
-from .solver import Model, Table, deduce
+from .solver import Model, Sum, Table
 
 NETWORK_TITLES = {"netzwerktopologie": "Netzwerktopologie", "stromnetz": "Stromnetz"}
 
@@ -117,63 +118,97 @@ def topology(seed, difficulty):
                   seed, difficulty)
 
 
-def flow_model(edges, capacities, balances):
-    keys = tuple(edge_key(*edge) for edge in edges)
-    domains = {key: set(range(capacities[key]+1)) for key in keys}
+@dataclass(frozen=True)
+class FlowBalance:
+    nodes: tuple[str, ...]
+    outgoing: tuple[str, ...]
+    incoming: tuple[str, ...]
+    total: int
+
+    @property
+    def keys(self):
+        return self.outgoing + self.incoming
+
+    def reduce(self, domains):
+        signed = {key: domains[key] for key in self.outgoing}
+        signed.update({key: {-value for value in domains[key]} for key in self.incoming})
+        Sum(self.keys, self.total).reduce(signed)
+        for key in self.outgoing:
+            domains[key] = signed[key]
+        for key in self.incoming:
+            domains[key] = {-value for value in signed[key]}
+
+
+def flow_model(edges, capacities, balances, regions=()):
+    domains = {key: set(range(capacity+1)) for key, capacity in capacities.items()}
     constraints = []
-    for node, balance in balances.items():
-        connections = [(key, 1 if node == a else -1) for (a, b), key in zip(edges, keys) if node in (a, b)]
-        values = tuple(key for key, _ in connections)
-        allowed = tuple(row for row in product(*(sorted(domains[key]) for key in values))
-                        if sum(amount*direction for amount, (_, direction) in zip(row, connections)) == balance)
-        constraints.append(Table(values, allowed))
+    for nodes in (*((node,) for node in balances), *regions):
+        outgoing = tuple(edge_key(a, b) for a, b in edges if a in nodes and b not in nodes)
+        incoming = tuple(edge_key(a, b) for a, b in edges if b in nodes and a not in nodes)
+        constraints.append(FlowBalance(nodes, outgoing, incoming, sum(balances[node] for node in nodes)))
     return Model(domains, constraints)
 
 
 def power_grid(seed, difficulty):
     rng = Random(seed)
     hard = difficulty == "schwer"
-    positions = {"A": (110 if hard else 260, 64), "C": (115, 218), "D": (405, 218),
-                 "E": (60, 377), "F": (260, 377), "G": (460, 377)}
-    sources = "AB" if hard else "A"
-    consumers = "EFG"
+    rows = ("ABC", "DEF", "GHI", "JKL", "MNO") if hard else ("ABC", "DEF", "GHI", "JKL")
+    columns = tuple(zip(*rows))
+    positions = {node: (72+188*c, 58+138*r)
+                 for r, row in enumerate(rows) for c, node in enumerate(row)}
+    column_of = {node: c for c, column in enumerate(columns) for node in column}
+    row_of = {node: r for r, row in enumerate(rows) for node in row}
+    order = rng.sample(range(3), 3)
+    paths = [tuple(zip(column, column[1:])) for column in columns]
+    flows, capacities = {}, {}
+    for path in paths:
+        flows.update(dict.fromkeys(path, rng.randint(2, 5)))
+
+    cross = []
+    for c in range(2):
+        # A diagonal in each gap keeps branches legible and gives both directions across a column boundary.
+        directions = [rng.randrange(2) for _ in paths[c]]
+        if len(set(directions)) == 1:
+            directions[rng.randrange(len(directions))] ^= 1
+        cross.extend((rows[r][c+direction], rows[r+1][c+1-direction])
+                     for r, direction in enumerate(directions))
     if hard:
-        positions["B"] = (410, 64)
-    routes = [(a, r, b) for a in sources for r in "CD" for b in consumers
-              if not (r == "C" and b == "G" or r == "D" and b == "E")]
-    edges = list(dict.fromkeys(edge for a, r, b in routes for edge in ((a, r), (r, b))))
-    flows = dict.fromkeys((edge_key(*edge) for edge in edges), 0)
+        for r in range(1, len(rows)-1):
+            c, direction = rng.randrange(2), rng.randrange(2)
+            cross.append((rows[r][c+direction], rows[r][c+1-direction]))
+
+    # Across each cut in column order, outgoing lines run at capacity and incoming lines carry zero.
+    # Route each positive transfer from its source to its destination without changing junction balances.
+    for a, b in cross:
+        start, end = column_of[a], column_of[b]
+        if order.index(start) < order.index(end):
+            amount = rng.randint(1, 4 if hard else 3)
+            flows[a, b] = capacities[a, b] = amount
+            for edge in (*paths[start][:row_of[a]], *paths[end][row_of[b]:]):
+                flows[edge] += amount
+        else:
+            flows[a, b] = 0
+            capacities[a, b] = rng.randint(2, 6 if hard else 4)
+    for path in paths:
+        capacities.update({edge: flows[edge]+rng.randint(2, 5) for edge in path})
+
     balances = dict.fromkeys(positions, 0)
-    for b in consumers:
-        for _ in range(rng.randint(2, 4 if hard else 3)):
-            a, r, _ = rng.choice([route for route in routes if route[2] == b])
-            flows[edge_key(a, r)] += 1
-            flows[edge_key(r, b)] += 1
-            balances[a] += 1
-            balances[b] -= 1
-    if any(not balances[a] for a in sources):
-        raise LogicalProofMissing("Ein Kraftwerk liefert keinen Strom.")
-    capacities = {key: amount+rng.randint(1, 3) for key, amount in flows.items()}
-    keys = list(capacities)
-    rng.shuffle(keys)
-    for key in (*keys, None):
-        model = flow_model(edges, capacities, balances)
-        proof = deduce(model, trace=False, seconds=.5)
-        if proof.solved:
-            break
-        if key is not None:
-            capacities[key] = flows[key]
-    else:
-        raise LogicalProofMissing("Kein eindeutig lösbares Stromnetz.")
-    if sum(value > 0 for value in capacities.values()) < 4 or sum(capacities[key] > flows[key] for key in capacities) < 2:
-        raise LogicalProofMissing("Zu wenige Entscheidungen im Stromnetz.")
-    # A line with zero capacity is omitted. Its fixed zero remains part of the proof.
-    givens = {key: 0 for key, value in capacities.items() if not value}
+    for (a, b), amount in flows.items():
+        balances[a] += amount
+        balances[b] -= amount
+    edges = sorted(flows, key=lambda edge: (row_of[edge[0]], edge))
+    solution = {edge_key(*edge): flows[edge] for edge in edges}
+    limits = {edge_key(*edge): capacities[edge] for edge in edges}
+    # Summing the node balances in a region cancels its internal lines.
+    # Its boundary then determines the transfers before the three paths can be solved locally.
+    regions = (columns[order[0]], columns[order[0]] + columns[order[1]])
+    model = flow_model(edges, limits, balances, regions)
     return finish("stromnetz", NETWORK_TITLES["stromnetz"],
                   "Stelle unter Leitungen die Strommenge in Pfeilrichtung ein. Die zweite Zahl gibt die Höchstmenge an. "
                   "Kraftwerke liefern die angegebene Menge. Verteiler geben alles weiter, was bei ihnen ankommt. "
-                  "Verbraucher müssen genau ihren Bedarf erhalten.",
-                  model, flows, givens,
-                  dict(kind="activity", mode="stromnetz", positions=positions, edges=edges, capacities=capacities,
+                  "Verbraucher müssen genau ihren Bedarf erhalten. Du kannst mehrere Knoten zusammen betrachten. "
+                  "Für ihre gemeinsame Bilanz zählen nur die Leitungen nach außen.",
+                  model, solution, {},
+                  dict(kind="activity", mode="stromnetz", positions=positions, edges=edges, capacities=limits,
                        balances=balances),
                   seed, difficulty)

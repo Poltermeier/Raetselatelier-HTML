@@ -217,7 +217,7 @@ class BrowserApp(gui.App):
         if self.puzzle.view["kind"] == "picture-nonogram":
             height_zoom = (height - 8) / max(1, y2 - y1)
             zoom = min(1.25, width_zoom, max(.9, height_zoom))
-        elif self.puzzle.type_id == "stromnetz" and not self.power_wide:
+        elif self.puzzle.type_id == "stromnetz":
             zoom = min(1.25, width_zoom)
         elif einstein and self.einstein_wide:
             # Fit the grid and its check button while allowing the full clue list to scroll.

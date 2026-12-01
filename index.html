@@ -7,8 +7,8 @@
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=27">
-  <link rel="stylesheet" href="browser/atelier.css?v=7">
-  <script type="module" src="browser/atelier.js?v=10"></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=8">
+  <script type="module" src="browser/atelier.js?v=11"></script>
 </head>
 <body>
   <header class="site-header">
@@ -41,7 +41,7 @@
           <input id="puzzle-search" type="search" data-label="search" autocomplete="off" spellcheck="false">
         </label>
         <button id="random-puzzle" class="random-action" type="button" aria-haspopup="dialog">
-          <span aria-hidden="true">⤨</span> <span data-copy="random">Zufallsrätsel</span>
+          <span class="die-icon" aria-hidden="true"></span> <span data-copy="random">Zufallsrätsel</span>
         </button>
       </div>
       <div id="catalog-art" aria-hidden="true"></div>
@@ -74,7 +74,7 @@
     <div class="game-nav">
       <button id="back-to-catalog" type="button"><span aria-hidden="true">←</span> <span data-copy="allPuzzles">Alle Rätsel</span></button>
       <button id="another-random" class="random-action" type="button" aria-haspopup="dialog" data-label="random">
-        <span aria-hidden="true">⤨</span>
+        <span class="die-icon" aria-hidden="true"></span>
         <span class="random-full" data-copy="random">Zufallsrätsel</span>
         <span class="random-short" data-copy="randomShort">Zufall</span>
       </button>
@@ -102,7 +102,7 @@
     <p id="tutorial-offer" class="dialog-subtitle" data-copy="firstTutorial">Zum ersten Mal? Probiere das Kurztutorial aus oder starte direkt.</p>
     <div class="dialog-actions">
       <button id="setup-random" class="random-action" type="button" hidden>
-        <span aria-hidden="true">⤨</span> <span data-copy="randomAnother">Anderes Zufallsrätsel</span>
+        <span class="die-icon" aria-hidden="true"></span> <span data-copy="randomAnother">Anderes Zufallsrätsel</span>
       </button>
       <button id="setup-tutorial" type="button" data-copy="tutorial">Tutorial</button>
       <div id="setup-start"></div>

@@ -4,7 +4,7 @@ from math import prod
 
 from .jump_puzzle import shortest_path_graph
 from .logic_lab import TITLES as LAB_TITLES
-from .network_puzzles import NETWORK_TITLES
+from .network_puzzles import FlowBalance, NETWORK_TITLES
 from .spatial_puzzles import SPATIAL_TITLES
 from .solver import AllDifferent, Contradiction, Sum, deduce
 
@@ -129,6 +129,11 @@ def group_name(puzzle, keys, key):
 
 
 def constraint_clue(puzzle, index, rule, key, domains, remaining):
+    if isinstance(rule, FlowBalance):
+        if len(rule.nodes) == 1:
+            return f"Am Knoten {rule.nodes[0]} muss Abfluss minus Zufluss {rule.total} ergeben."
+        return (f"Fasse die Knoten {', '.join(rule.nodes)} zusammen. "
+                f"Über ihre äußeren Leitungen fließen {rule.total} Einheiten mehr hinaus als hinein.")
     view, type_id = puzzle.view, puzzle.type_id
     keys = rule.keys
     name = type(rule).__name__

@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=8";
+import { translate } from "./language.js?v=9";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -38,7 +38,7 @@ spiral-galaxien|Divide the grid into galaxies. Each galaxy contains exactly one 
 aquarium|Fill the outlined tanks. A tank has one horizontal waterline, so its cells at or below that level contain water. The edge clues count water cells. Tap any cell in a tank to set its level to that row. Tap the same level again to empty the tank. In Notes mode, use × for a cell you expect to be dry and • for a cell you expect to fill.
 battleships|Place the shown fleet. Ships are straight with no gaps. Separate ships cannot touch, even diagonally. Edge clues count ship cells. Switch between Ship and Water to mark cells. Dotted clues are fixed.
 netzwerktopologie|Switch the dashed connections on or off. Thick fixed connections remain. The shortest route counts links. Keep the network connected after removing any single active connection and satisfy all the conditions below the board.
-stromnetz|Use the Lines panel to set each flow in the direction of its arrow. The second number is the upper limit. Sources supply the stated amounts. Junctions pass on everything they receive. Consumers must receive exactly their demand.
+stromnetz|Use the Lines panel to set each flow in the direction of its arrow. The second number is the upper limit. Sources supply the stated amounts. Junctions pass on everything they receive. Consumers must receive exactly their demand. You can group several nodes and balance only the lines that cross the group's boundary.
 nonogramm|Click to fill or clear cells in the 10 × 5 grid. Right-click or use Mark empty to cross out a cell. Tap a clue to select its line. In the optional mistake mode, each error costs one heart. Choose the mode before placing your first mark. The clues give the lengths of consecutive filled runs in order. Separate two runs with at least one empty cell. The finished picture shows three digits. Once all required cells are filled, the remaining cells count as empty.
 bild-nonogramm|The numbers at the edges give the lengths of filled runs. Leave at least one empty cell between runs. Choose Fill or Mark empty. You can also right-click to place a cross. Tap a clue to select its line. In the optional mistake mode, each error costs one heart. Choose the mode before placing your first mark. Fill all picture cells to reveal the image.
 bienensudoku|Place digits 1 to 6 once in the six triangles of each hexagon. Two triangles that meet across a shared hexagon edge must add to 7. A triangle without a neighbor in a different hexagon is always given.

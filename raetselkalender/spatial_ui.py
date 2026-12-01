@@ -325,7 +325,8 @@ class SpatialUI:
             self.canvas.create_text(x, y+1, text=label, fill=INK, font=("Helvetica", 11, "bold"), tags=tags)
             self.canvas.create_text(x, y+20, text=progress, fill=BLUE, font=("Helvetica", 12), tags=tags)
         width = GRAPH_WIDTH + POWER_PANEL_WIDTH if self.power_wide else POWER_COMPACT_WIDTH
-        panel_x, panel_y = (GRAPH_WIDTH+7, 23) if self.power_wide else (12, 370)
+        graph_bottom = max(y for _, y in positions.values())+POWER_NODE_HALF_HEIGHT+16
+        panel_x, panel_y = (GRAPH_WIDTH+7, 23) if self.power_wide else (12, graph_bottom)
         panel_width = width-panel_x-12
         columns = 1 if self.power_wide else 2
         column_width = panel_width/columns
@@ -348,12 +349,17 @@ class SpatialUI:
             control = self.spatial_buttons[key]
             if control.current() != values[key]:
                 control.current(values[key])
-        self.canvas.configure(scrollregion=(0, 0, width, max(431, bottom+10)))
+        self.canvas.configure(scrollregion=(0, 0, width, max(graph_bottom, bottom+10)))
 
     def spatial_hint(self):
         puzzle = self.puzzle
         mode = puzzle.view["mode"]
         values = self.spatial_values()
+        if mode == "stromnetz":
+            from .assistance import model_hint
+            if self.puzzle.check(self.spatial_progress())[0] == "correct":
+                return "Alle Felder sind ausgefüllt und stimmen."
+            return self.display_hint_step(model_hint(puzzle, values))
         open_keys = [key for key in puzzle.editable if key not in values]
         if mode != "spiral-galaxien":
             open_keys = [key for key in open_keys if puzzle.solution[key] != 0] or open_keys
@@ -368,10 +374,8 @@ class SpatialUI:
             text = "Vergleiche für das markierte Becken die möglichen Wasserstände mit den Randzahlen. Jeder Stand füllt auch die tieferen Reihen dieses Beckens."
         elif mode == "battleships":
             text = "Prüfe die Randzahlen am markierten Feld und die Diagonalen der bereits gesetzten Schiffsfelder."
-        elif mode == "netzwerktopologie":
-            text = "Prüfe, wie diese Verbindung die Nachbarzahlen, den kürzesten Weg und alternative Wege beeinflusst."
         else:
-            text = "Vergleiche an beiden Enden dieser Leitung die noch fehlende Menge mit den Kapazitäten der anderen Leitungen."
+            text = "Prüfe, wie diese Verbindung die Nachbarzahlen, den kürzesten Weg und alternative Wege beeinflusst."
         self.assist_position(key, hint=True)
         return text
 

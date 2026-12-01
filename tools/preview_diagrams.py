@@ -244,9 +244,9 @@ def spatial_board(puzzle):
 def network_board(puzzle):
     from raetselkalender.network_puzzles import edge_key
 
-    image, draw = diagram(520, 425)
     view = puzzle.view
     power = view["mode"] == "stromnetz"
+    image, draw = diagram(520, max(425, max(y for _, y in view["positions"].values())+47) if power else 425)
     for a, b in view["edges"]:
         key = edge_key(a, b)
         current = puzzle.solution[key]

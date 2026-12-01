@@ -3,7 +3,7 @@ import unittest
 
 from raetselkalender.catalog import generate
 from raetselkalender.generators import cell
-from raetselkalender.network_puzzles import edge_key, graph_neighbors, graph_distances, resilient
+from raetselkalender.network_puzzles import edge_key, flow_model, graph_neighbors, graph_distances, resilient
 from raetselkalender.spatial_puzzles import orthogonal
 
 
@@ -65,12 +65,36 @@ class GeneratedBoards(unittest.TestCase):
         self.assertEqual(len(graph_distances(graph, "A")), len(graph))
 
     def test_power_never_exceeds_capacity_and_supply_equals_demand(self):
-        puzzle = self.board("stromnetz", "schwer")
-        balances = Counter()
-        for a, b in puzzle.view["edges"]:
-            key = edge_key(a, b)
-            amount = puzzle.solution[key]
-            self.assertLessEqual(amount, puzzle.view["capacities"][key])
-            balances[a] += amount
-            balances[b] -= amount
-        self.assertEqual(dict(balances), puzzle.view["balances"])
+        for difficulty, lines, multi_step in (("mittel", 15, 11), ("schwer", 23, 19)):
+            views = []
+            for seed in (0, 42, 426):
+                with self.subTest(difficulty=difficulty, seed=seed):
+                    puzzle = generate("stromnetz", seed, difficulty)
+                    view = puzzle.view
+                    views.append(view["edges"])
+                    self.assertTrue(puzzle.analysis["logical_solvable"])
+                    self.assertTrue(puzzle.analysis["unique"])
+                    self.assertEqual(puzzle.check(puzzle.solution)[0], "correct")
+                    self.assertEqual(len(puzzle.editable), lines)
+                    balances = Counter()
+                    saturated = unused = 0
+                    for a, b in view["edges"]:
+                        key = edge_key(a, b)
+                        amount, capacity = puzzle.solution[key], view["capacities"][key]
+                        self.assertGreater(capacity, 0)
+                        self.assertLessEqual(amount, capacity)
+                        saturated += amount == capacity
+                        unused += amount == 0
+                        balances[a] += amount
+                        balances[b] -= amount
+                    self.assertEqual(dict(balances), view["balances"])
+                    self.assertGreaterEqual(saturated, 2)
+                    self.assertGreaterEqual(unused, 2)
+                    local = flow_model(view["edges"], view["capacities"], view["balances"])
+                    immediate = set()
+                    for rule in local.constraints:
+                        choices = {key: local.domains[key].copy() for key in rule.keys}
+                        rule.reduce(choices)
+                        immediate.update(key for key, options in choices.items() if len(options) == 1)
+                    self.assertGreaterEqual(lines - len(immediate), multi_step)
+            self.assertGreater(len({tuple(edges) for edges in views}), 1)

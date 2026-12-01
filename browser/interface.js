@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=8";
+import { locale, translate } from "./language.js?v=9";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
