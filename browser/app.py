@@ -228,11 +228,81 @@ class BrowserApp(gui.App):
             self.refresh_note_previews()
         self.fit_hearts_hand()
 
+    def paint_network(self):
+        super().paint_network()
+        power = self.puzzle.view["mode"] == "stromnetz"
+        amounts = self.spatial_progress()
+        for key, control in self.spatial_buttons.items():
+            tk.send("label", control.id, f"Leitung {key}" if power else f"Verbindung {key}")
+            if not power:
+                tk.send("pressed", control.id, bool(amounts[key]))
+
+    def record_puzzle_solved(self):
+        if not self.showing_solution and not self.busy and not self.statistics_complete:
+            self.statistics_complete = True
+            tk.send("puzzle-solved", self.main.id, self.statistics_key)
+
+    def show_success(self):
+        self.record_puzzle_solved()
+        super().show_success()
+
+    def update_maze_status(self, message=""):
+        super().update_maze_status(message)
+        if not self.maze_frames and self.maze_game.result(self.maze_state) == "won":
+            self.record_puzzle_solved()
+
+    def paint_popout(self):
+        super().paint_popout()
+        if self.popout_game.result == 0:
+            self.record_puzzle_solved()
+
+    def paint_board_game(self):
+        super().paint_board_game()
+        if self.game.result == 0:
+            self.record_puzzle_solved()
+
+    def paint_chess_match(self):
+        super().paint_chess_match()
+        result = self.chess_match.board.outcome()
+        if result is not None and result.winner == self.chess_match.player:
+            self.record_puzzle_solved()
+
+    def paint_hearts(self):
+        super().paint_hearts()
+        game = self.hearts_game
+        if game.stage == "over" and 0 in game.winners():
+            self.record_puzzle_solved()
+
+    def update_symbol_status(self):
+        super().update_symbol_status()
+        if self.symbol_duel.finished:
+            self.record_puzzle_solved()
+
+    def show_hint(self):
+        super().show_hint()
+        if self.hint_message.cget("text"):
+            tk.send("puzzle-assisted", self.main.id, self.statistics_key)
+
+    def toggle_assist_review(self):
+        opened = self.assist_review
+        super().toggle_assist_review()
+        if not opened and self.assist_review:
+            tk.send("puzzle-assisted", self.main.id, self.statistics_key)
+
+    def toggle_solution(self):
+        super().toggle_solution()
+        if self.showing_solution:
+            tk.send("puzzle-assisted", self.main.id, self.statistics_key)
+
     def load_puzzle(self, puzzle):
+        seed = secrets.randbits(48) if puzzle.view["kind"] == "chess-match" else puzzle.seed
+        self.statistics_key = json.dumps([puzzle.type_id, puzzle.difficulty, seed,
+                                         puzzle.view.get("size"), puzzle.view.get("form")])
+        self.statistics_complete = False
         super().load_puzzle(puzzle)
         tk.send("chess-puzzle", self.canvas.id, puzzle.type_id in ANNOTATED_CHESS_TYPES)
         tk.send("puzzle-ready", self.main.id, puzzle.type_id, puzzle.difficulty,
-                puzzle.view["kind"], self.meta.cget("text"), self.rules.cget("text"))
+                puzzle.view["kind"], self.meta.cget("text"), self.rules.cget("text"), self.statistics_key)
 
     def open_settings(self):
         super().open_settings()

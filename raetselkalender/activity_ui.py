@@ -14,15 +14,16 @@ from .deduction_ui import MODES as DEDUCTION_MODES, DeductionUI
 from .tabletop_ui import TABLETOP_MODES, TabletopUI
 from .hearts_ui import HeartsUI
 from .new_puzzles_ui import NEW_ACTIVITY_MODES, NewPuzzlesUI
+from .spatial_ui import BOARD_MODES, SpatialUI
 from .placement_ui import PLACEMENT_MODES, PlacementUI
 
 INK,ACCENT,PAPER='#233a32','#27644c','#fffef9'
 
 
-class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, PlacementUI):
+class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, PlacementUI, SpatialUI):
     def initial_activity_state(self):
         v=self.puzzle.view;mode=v['mode']
-        if mode in PLACEMENT_MODES:return {"placed": {}}
+        if mode in PLACEMENT_MODES or mode in BOARD_MODES:return {"placed": {}}
         if mode in NEW_ACTIVITY_MODES:return self.initial_new_activity()
         if mode in WORKSHOP_MODES:return self.initial_workshop_state()
         if mode in WORD_MODES:return dict(words=[], draft='', path=[])
@@ -64,6 +65,8 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, P
         self.activity_state=self.initial_activity_state();self.activity_selected=None
         self.activity_controls=[];self.activity_draft_vars=[]
         mode=self.puzzle.view['mode']
+        if mode in BOARD_MODES:
+            self.render_spatial_activity();return
         if mode in PLACEMENT_MODES:
             self.render_placement();return
         if mode in NEW_ACTIVITY_MODES:
@@ -132,6 +135,8 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, P
     def paint_activity(self):
         self.canvas.delete('activity-board')
         mode=self.puzzle.view['mode']
+        if mode in BOARD_MODES:
+            self.paint_spatial_activity();return
         if mode in PLACEMENT_MODES:
             self.paint_placement();return
         if mode in NEW_ACTIVITY_MODES:
@@ -462,6 +467,8 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, P
         frame()
 
     def on_activity_change(self):
+        if self.puzzle.view['mode'] in BOARD_MODES:
+            self.on_spatial_change();return
         if self.puzzle.view['mode'] in PLACEMENT_MODES:
             self.on_placement_change();return
         if self.puzzle.view['mode'] in NEW_ACTIVITY_MODES:

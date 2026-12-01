@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=3";
+import { translate } from "./language.js?v=4";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -34,6 +34,11 @@ camping|Pair each tree with exactly one tent beside it horizontally or verticall
 kropki-sudoku|Use 1 to 9 exactly once in every row, column and 3 × 3 block. A white dot marks a difference of 1 and a black dot a ratio of 1:2. The pair 1 and 2 uses a black dot. All dots are shown. Where there is no dot, neither relation applies.
 windrose|Place each of the digits 1 to 9 once. Use the nine equations to find the digits at the eight compass points. Every equation includes the given center digit. A colon denotes division with no remainder.
 rinjin-sudoku|Use digits 1 through {range} exactly once in each row and column. Each heavily outlined region contains different consecutive digits, such as 2, 3 and 4, in any spatial order.
+spiral-galaxien|Divide the grid into galaxies. Each galaxy contains exactly one center, is connected through shared sides and looks the same after a 180° turn about its center. Choose a center, then paint a cell to color it and its partner. Cells immediately around a center are fixed.
+aquarium|Fill the outlined tanks. A tank has one horizontal waterline, so its cells at or below that level contain water. The edge clues count water cells. Tap any cell in a tank to set its level to that row. Tap the same level again to empty the tank.
+battleships|Place the shown fleet. Ships are straight with no gaps. Separate ships cannot touch, even diagonally. Edge clues count ship cells. Switch between Ship and Water to mark cells. Dotted clues are fixed.
+netzwerktopologie|Switch the dashed connections on or off. Thick fixed connections remain. The shortest route counts links. Keep the network connected after removing any single active connection and satisfy all the conditions below the board.
+stromnetz|Set a flow for each line in the direction of its arrow. The second number is the upper limit. Sources supply the stated amounts. Junctions pass on everything they receive. Consumers must receive exactly their demand.
 nonogramm|Click to fill or clear cells in the 10 × 5 grid. Right-click or use Mark empty to cross out a cell. Tap a clue to select its line. In the optional mistake mode, each error costs one heart. Choose the mode before placing your first mark. The clues give the lengths of consecutive filled runs in order. Separate two runs with at least one empty cell. The finished picture shows three digits. Once all required cells are filled, the remaining cells count as empty.
 bild-nonogramm|The numbers at the edges give the lengths of filled runs. Leave at least one empty cell between runs. Choose Fill or Mark empty. You can also right-click to place a cross. Tap a clue to select its line. In the optional mistake mode, each error costs one heart. Choose the mode before placing your first mark. Fill all picture cells to reveal the image.
 bienensudoku|Place digits 1 to 6 once in the six triangles of each hexagon. Two triangles that meet across a shared hexagon edge must add to 7. A triangle without a neighbor in a different hexagon is always given.

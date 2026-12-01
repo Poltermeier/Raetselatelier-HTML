@@ -1,10 +1,20 @@
-import puzzles from "./catalog-data.js?v=2";
+import puzzles from "./catalog-data.js?v=3";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=2";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {
     brand: ["Rätselatelier", "Puzzle Studio"],
+    statistics: ["Statistik", "Statistics"],
+    statisticsTitle: ["Deine Rätselstatistik", "Your puzzle statistics"],
+    statsSolved: ["Gelöste Rätsel", "Puzzles solved"],
+    statsTypes: ["Geschaffte Rätseltypen", "Puzzle types completed"],
+    statsTried: ["Ausprobierte Rätseltypen", "Puzzle types tried"],
+    statsUnaided: ["Ohne Hilfe gelöst", "Solved without help"],
+    statsTime: ["Gesamte Spielzeit", "Total play time"],
+    statsMostPlayed: ["Deine meistgespielten Rätseltypen", "Your most-played puzzle types"],
+    statsEmpty: ["Hier erscheinen deine Rätsel, sobald du spielst.", "Play a puzzle to see it here."],
+    statsStorage: ["Dein Fortschritt wird in diesem Browser gespeichert.", "Your progress is stored in this browser."],
     settings: ["Einstellungen", "Settings"],
     catalogTitle: ["Was möchtest du heute lösen?", "What would you like to solve?"],
     discover: ["Rätsel entdecken", "Explore puzzles"],
@@ -172,6 +182,20 @@ Regeln kennenlernen und direkte Schlüsse ziehen|Learn the rules and make direct
 Mehrere Hinweise kombinieren|Combine several clues
 Über mehrere Schritte hinweg Schlüsse ziehen|Make deductions over several steps
 Besondere Techniken oder lange Schlussketten nutzen|Use advanced techniques or long chains of deductions
+Schiff|Ship
+Wasser|Water
+Flotte|Fleet
+Verteiler|Junction
+Setze die Wasserstände so, dass alle Randzahlen stimmen.|Set the water levels to match every edge clue.
+Stelle die Leitungen so ein, dass Quellen, Verteiler und Verbraucher ausgeglichen sind.|Set the line flows to balance sources, junctions and consumers.
+Prüfe, ob das aktive Netz alle Bedingungen gemeinsam erfüllt.|Check whether the active network satisfies all conditions together.
+Auch beim Ausfall einer beliebigen Verbindung bleibt das ganze Netz verbunden.|The whole network stays connected if any one link fails.
+Prüfe, welche Drehung um 180° das markierte Feld und seinen Partner in derselben Galaxie hält.|Find which half-turn keeps the highlighted cell and its partner in the same galaxy.
+Vergleiche für das markierte Becken die möglichen Wasserstände mit den Randzahlen.|Compare the possible water levels of the highlighted tank with the edge clues.
+Jeder Stand füllt auch die tieferen Reihen dieses Beckens.|Each possible level also fills lower rows in this tank.
+Prüfe die Randzahlen am markierten Feld und die Diagonalen der bereits gesetzten Schiffsfelder.|Check the edge totals for the highlighted cell and the diagonals next to ship cells.
+Prüfe, wie diese Verbindung die Nachbarzahlen, den kürzesten Weg und alternative Wege beeinflusst.|Check how this connection affects neighbor counts, the shortest path and backup routes.
+Vergleiche an beiden Enden dieser Leitung die noch fehlende Menge mit den Kapazitäten der anderen Leitungen.|At both ends of this line, compare the remaining flow with the capacity of the other lines.
 Münzwurf|Coin toss
 Du beginnst.|You go first.
 Die Engine beginnt.|The engine goes first.
@@ -442,6 +466,16 @@ const dynamic = [
     [/^Gespielt (.+)$/, "Played $1"],
     [/^(.+) \(Matt in (\d+) (für|gegen) die Seite am Zug\)$/, (_, move, n, outcome) =>
         `${move} (mate in ${n} ${outcome === "für" ? "for" : "against"} the side to move)`],
+    [/^(\d+) von (\d+) Feldern einer Galaxie zugeordnet\.$/, "$1 of $2 cells assigned to a galaxy."],
+    [/^(\d+) von (\d+) Schiffsfeldern markiert\.$/, "$1 of $2 ship cells marked."],
+    [/^Leitung (.+)$/, "Line $1"],
+    [/^Verbindung (.+)$/, "Link $1"],
+    [/^Quelle \+(\d+)$/, "Source +$1"],
+    [/^Bedarf (\d+)$/, "Demand $1"],
+    [/^Das Netz hat genau (\d+) Verbindungen\.$/, "The network has exactly $1 links."],
+    [/^([A-Z]) hat genau (\d+) direkte Nachbarn\.$/, "$1 has exactly $2 direct neighbors."],
+    [/^Der kürzeste Weg von ([A-Z]) nach ([A-Z]) hat genau (\d+) Verbindungen\.$/, "The shortest path from $1 to $2 uses exactly $3 links."],
+    [/^• (.+)$/, (_, line) => "• " + translate(line)],
     [/^Spur von (.+)$/, "Clue from $1"],
     [/^(\d+) von (\d+) Personen zugeordnet\.(?: Spur von (.+) freigeschaltet\.)?$/, (_, done, total, name) =>
         `${done} of ${total} people classified.${name ? ` Clue from ${name} unlocked.` : ""}`],

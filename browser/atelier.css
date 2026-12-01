@@ -454,3 +454,45 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 }
 .tutorial-answer { display: flex; gap: 6px; justify-content: center; }
 .tutorial-answer input { width: 65px; text-align: center; font-size: 16px; }
+
+.statistics-icon { display: inline-flex; height: 17px; gap: 2px; align-items: end; }
+.statistics-icon i { width: 3px; border-radius: 2px; background: currentColor; }
+.statistics-icon i:nth-child(1) { height: 40%; }
+.statistics-icon i:nth-child(2) { height: 66%; }
+.statistics-icon i:nth-child(3) { height: 100%; }
+.statistics-dialog { width: min(660px, calc(100vw - 24px)); }
+.stats-totals { margin: 20px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.stats-totals > div { background: #eaf1e9; padding: 11px 13px; border: 1px solid #d6e0d5; border-radius: 10px; }
+.stats-totals dt { color: #4a6557; font-size: 13px; }
+.stats-totals dd { margin: 2px 0 0; font-size: clamp(20px, 5vw, 29px); font-weight: 750; font-variant-numeric: tabular-nums; }
+.stats-most-played { padding-top: 12px; border-top: 1px solid #d1d9cf; }
+.stats-most-played h3 { margin: 0 0 14px; font-size: 17px; }
+.stats-most-played ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.stats-most-played li > div:first-child { display: flex; justify-content: space-between; gap: 12px; }
+.stats-bar { height: 7px; border-radius: 8px; background: #e0ebe0; margin-top: 5px; }
+.stats-bar::before { content: ""; display: block; height: 100%; width: var(--played); background: #548676; border-radius: inherit; }
+.stats-storage { margin: 19px 0 0; color: #4e675a; font-size: 12px; }
+
+.practice-diagram {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 5px;
+    width: min(94%, calc(var(--columns) * 70px));
+    margin: 15px auto;
+}
+.practice-diagram > * {
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    border: 1px solid #b2c6bb;
+    border-radius: 6px;
+    background: #f9fbf5;
+    color: #233a32;
+    padding: 3px;
+    font-weight: 720;
+    font-size: clamp(11px, 3.2vw, 21px);
+    overflow-wrap: anywhere;
+}
+.practice-diagram > button { border-color: #467f70; background: #e2eee6; }
+.practice-diagram > .practice-fixed, .practice-diagram > .practice-answer { background: #b7d9c2; }
+.practice-diagram > .practice-water { background: #b8dcf4; }

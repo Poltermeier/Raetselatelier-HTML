@@ -1,8 +1,11 @@
-import puzzles from "./catalog-data.js?v=2";
+import puzzles from "./catalog-data.js?v=3";
 import { preview } from "./previews.js?v=2";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=3";
-import { englishRules } from "./game-rules.js?v=3";
-import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=46";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=4";
+import { englishRules } from "./game-rules.js?v=4";
+import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=47";
+import { practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=1";
+import { recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=1";
+
 
 const $ = (id) => document.getElementById(id);
 const byId = new Map(puzzles.map((puzzle) => [puzzle.id, puzzle]));
@@ -153,6 +156,7 @@ function applyLocale() {
         renderPreview($("setup-preview"), chosen);
     }
     if (lesson) renderLesson();
+    if ($("statistics-dialog").open) renderStatistics(puzzles);
     if (current) updateGameDetails();
     renderPreview($("catalog-art"), byId.get("pontifex-hashikake"));
 }
@@ -243,6 +247,7 @@ function showCatalog() {
     if (game.hidden) return;
     game.hidden = true;
     catalog.hidden = false;
+    updatePlayClock({ save: true });
     $("resume-puzzle").hidden = !current;
     window.scrollTo(0, catalogScroll);
     if (current) document.querySelector(`[data-puzzle="${current.puzzle.id}"]`)?.focus({ preventScroll: true });
@@ -253,6 +258,7 @@ function showGame() {
     catalog.hidden = true;
     game.dataset.puzzle = current.puzzle.id;
     game.hidden = false;
+    updatePlayClock({ action: true });
     window.scrollTo(0, 0);
     game.querySelector(".tk-role-title")?.focus({ preventScroll: true });
 }
@@ -366,20 +372,30 @@ document.addEventListener("atelier:generation", ({ detail: busy }) => {
     setup.querySelector(".dialog-close").disabled = busy;
     $("setup-tutorial").disabled = busy;
 });
-document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules] }) => {
+document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key] }) => {
     const puzzle = byId.get(id);
     if (!puzzle) return;
     current = { puzzle, difficulty, kind, meta, rules };
+    startPuzzleStatistics(id, key);
     rememberTutorial(puzzle);
     updateGameDetails();
     if (setup.open) setup.close();
     showGame();
 });
 
+document.addEventListener("atelier:assistance", ({ detail }) => useAssistance(detail));
+document.addEventListener("atelier:solved", ({ detail }) => recordPuzzleSolved(detail));
+$("statistics-toggle").addEventListener("click", () => {
+    $("statistics-dialog").showModal();
+    renderStatistics(puzzles);
+});
+setup.addEventListener("close", () => updatePlayClock({ action: true }));
+
 function startLesson(puzzle) {
     lesson = { puzzle, step: 0, solved: false, wrong: false, bridges: 0, filled: new Set(), answer: "" };
     renderLesson();
     tutorialDialog.showModal();
+    updatePlayClock({ save: true });
 }
 
 function finishLesson() {
@@ -387,6 +403,7 @@ function finishLesson() {
     rememberTutorial(lesson.puzzle);
     lesson = null;
     tutorialDialog.close();
+    updatePlayClock({ action: true });
 }
 
 function renderBridgeExercise(target) {
@@ -477,8 +494,18 @@ function addMiniSudokuInput(target) {
     target.append(form);
 }
 
+function gradePractice(correct) {
+    lesson.solved = correct;
+    lesson.wrong = !correct;
+    renderLesson();
+    const next = $("tutorial-next");
+    const retry = $("tutorial-interaction").firstElementChild || $("tutorial-art").querySelector("button");
+    (correct ? next : retry)?.focus();
+}
+
 function renderLesson() {
     const { puzzle, step, solved, wrong, bridges } = lesson;
+    const exercise = practiceFor(puzzle.id);
     $("tutorial-title").textContent = `${copy("tutorialTitle")} · ${pick(puzzle.title)}`;
     $("tutorial-progress").textContent = pick([`Schritt ${step + 1} von 3`, `Step ${step + 1} of 3`]);
     const art = $("tutorial-art");
@@ -488,34 +515,33 @@ function renderLesson() {
     if (isBridge) renderBridgeExercise(art);
     else if (isPaint) renderPaintExercise(art);
     else if (isMini) renderMiniSudokuExercise(art);
+    else if (step > 0 && exercise?.rows) renderPracticeDiagram(art, exercise, solved, step === 1, gradePractice);
     else renderPreview(art, puzzle);
-    const instruction = step === 0 ? pick(puzzle.rules) : step === 2 ? copy("tutorialReady") :
-        isBridge ? copy("bridgeGoal") : isPaint ? copy("paintFive") : pick(puzzle.question);
-    $("tutorial-instruction").textContent = instruction;
+
+    const examplePrompt = exercise?.prompt ? pick(exercise.prompt) : pick(puzzle.question);
+    $("tutorial-instruction").textContent = step === 0 ? pick(puzzle.rules) : step === 2 ?
+        (exercise?.why ? pick(exercise.why) : copy("tutorialReady")) :
+        isBridge ? copy("bridgeGoal") : isPaint ? copy("paintFive") : examplePrompt;
     const feedback = $("tutorial-feedback");
     feedback.dataset.result = wrong ? "retry" : solved ? "success" : "";
     feedback.textContent = step !== 1 ? "" : isBridge ?
         bridges === 2 ? copy("bridgeDone") : bridges === 1 ? copy("bridgeOne") : "" :
-        solved ? copy("correct") : wrong ? copy("tryAgain") : "";
+        (solved ? copy("correct") : wrong ? copy("tryAgain") : "");
+
     const interaction = $("tutorial-interaction");
     interaction.className = "tutorial-options";
     interaction.replaceChildren();
     if (step === 1 && isMini) addMiniSudokuInput(interaction);
-    if (step === 1 && !isBridge && !isPaint && !isMini) {
-        const keys = puzzle.id.length % 2 ? ["correct", "other"] : ["other", "correct"];
-        for (const key of keys) {
+    if (step === 1 && !isBridge && !isPaint && !isMini && !exercise?.targets) {
+        const choices = exercise?.choices || [puzzle.correct, puzzle.other];
+        const indices = puzzle.id.length % 2 ? [0, 1] : [1, 0];
+        for (const index of indices) {
             const option = document.createElement("button");
             option.type = "button";
-            option.textContent = pick(puzzle[key]);
-            option.classList.toggle("accent", solved && key === "correct");
+            option.textContent = pick(choices[index]);
+            option.classList.toggle("accent", solved && index === 0);
             option.disabled = solved;
-            option.addEventListener("click", () => {
-                lesson.solved = key === "correct";
-                lesson.wrong = !lesson.solved;
-                renderLesson();
-                if (lesson.solved) $("tutorial-next").focus();
-                else $("tutorial-interaction").firstElementChild?.focus();
-            });
+            option.addEventListener("click", () => gradePractice(index === 0));
             interaction.append(option);
         }
     }

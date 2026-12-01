@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=3";
+import { locale, translate } from "./language.js?v=4";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -802,6 +802,8 @@ function applyOperations(operations) {
         case "selection-ready": announce("selected", args[0]); break;
         case "generation": announce("generation", args[0]); break;
         case "puzzle-ready": announce("puzzle", args); break;
+        case "puzzle-solved": announce("solved", args[0]); break;
+        case "puzzle-assisted": announce("assistance", args[0]); break;
         case "chess-puzzle": widget.element.dataset.chessPuzzle = String(args[0]); break;
         case "pressed": widget.input.setAttribute("aria-pressed", String(args[0])); break;
         case "label":

@@ -195,9 +195,89 @@ def region_grid(puzzle):
     return image
 
 
+def spatial_board(puzzle):
+    from raetselkalender.spatial_ui import GALAXY_COLORS
+
+    view, solution = puzzle.view, puzzle.solution
+    size = view["size"]
+    mode = view["mode"]
+    owners = view.get("tanks", solution) if mode != "battleships" else {}
+    colors, groups = {}, {}
+    for key, value in solution.items():
+        if mode == "spiral-galaxien":
+            colors[key] = GALAXY_COLORS[value % len(GALAXY_COLORS)]
+        elif mode == "aquarium" and value:
+            colors[key] = "#acd9f6"
+        if key in owners:
+            groups.setdefault(owners[key], []).append(key)
+    inner, draw = diagram(2*MARGIN+size*STEP, 2*MARGIN+size*STEP)
+    grid(draw, size, size, {}, colors)
+    edges(draw, groups.values())
+    if mode == "spiral-galaxien":
+        for row, col in view["centers"]:
+            x, y = MARGIN+(col+1)*STEP/2, MARGIN+(row+1)*STEP/2
+            draw.ellipse((x-8, y-8, x+8, y+8), fill=PAPER, outline=INK, width=2)
+        return inner
+    if mode == "battleships":
+        seen = set()
+        for key, value in solution.items():
+            if not value or key in seen:
+                continue
+            r, c = cell_coords(key)
+            width, height = 1, 1
+            while solution.get(f"{r},{c+width}") == 1:
+                width += 1
+            while solution.get(f"{r+height},{c}") == 1:
+                height += 1
+            seen.update(f"{r+y},{c+x}" for y in range(height) for x in range(width))
+            x, y = x_y(r, c)
+            draw.rounded_rectangle((x+7, y+7, x+width*STEP-7, y+height*STEP-7), radius=16, fill="#223f70")
+    result, margin = diagram(inner.width+34, inner.height+34)
+    result.paste(inner, (34, 34))
+    for index, total in enumerate(view["row_totals"]):
+        margin.text((24, 34+MARGIN+(index+.5)*STEP), str(total), fill=INK, font=font(22), anchor="mm")
+    for index, total in enumerate(view["col_totals"]):
+        margin.text((34+MARGIN+(index+.5)*STEP, 24), str(total), fill=INK, font=font(22), anchor="mm")
+    return result
+
+
+def network_board(puzzle):
+    from raetselkalender.network_puzzles import edge_key
+
+    image, draw = diagram(520, 425)
+    view = puzzle.view
+    power = view["mode"] == "stromnetz"
+    for a, b in view["edges"]:
+        key = edge_key(a, b)
+        current = puzzle.solution[key]
+        capacity = view["capacities"][key] if power else 1
+        if not capacity:
+            continue
+        x1, y1 = view["positions"][a]
+        x2, y2 = view["positions"][b]
+        if current:
+            draw.line((x1, y1, x2, y2), fill="#48866f", width=6)
+        else:
+            for i in range(0, 20, 2):
+                start, end = i/20, (i+1)/20
+                draw.line((x1+(x2-x1)*start, y1+(y2-y1)*start,
+                           x1+(x2-x1)*end, y1+(y2-y1)*end), fill=GRID, width=3)
+        if power:
+            x, y = (x1*.63+x2*.37, y1*.63+y2*.37)
+            draw.rounded_rectangle((x-29, y-13, x+29, y+13), radius=7, fill=PAPER, outline=GRID)
+            draw.text((x, y), f"{current}/{capacity}", fill=INK, font=font(18), anchor="mm")
+    for name, (x, y) in view["positions"].items():
+        draw.ellipse((x-25, y-25, x+25, y+25), fill=MINT, outline="#468068", width=3)
+        draw.text((x, y), name, fill=INK, font=font(23), anchor="mm")
+    return image
+
+
+
 DIAGRAMS = dict.fromkeys(("killer-sudoku", "osternest-sudoku", "ripple-effect", "shikaku",
                            "strassen", "suguru", "tatami", "zehnergitter"), region_grid)
 DIAGRAMS.update({"kombinationsschloss": lock, "summe-produkt": sum_product})
+DIAGRAMS.update(dict.fromkeys(("spiral-galaxien", "aquarium", "battleships"), spatial_board))
+DIAGRAMS.update(dict.fromkeys(("netzwerktopologie", "stromnetz"), network_board))
 
 
 def render_diagram(type_id):

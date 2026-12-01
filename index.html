@@ -7,8 +7,8 @@
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=26">
-  <link rel="stylesheet" href="browser/atelier.css?v=4">
-  <script type="module" src="browser/atelier.js?v=4"></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=5">
+  <script type="module" src="browser/atelier.js?v=5"></script>
 </head>
 <body>
   <header class="site-header">
@@ -20,6 +20,9 @@
       <div class="header-actions">
         <button id="language-toggle" class="language-toggle" type="button" lang="en" aria-label="Switch to English">
           <span class="flag" aria-hidden="true"></span><span id="language-code">EN</span>
+        </button>
+        <button id="statistics-toggle" class="settings-toggle" type="button" data-label="statistics">
+          <span class="statistics-icon" aria-hidden="true"><i></i><i></i><i></i></span><span data-copy="statistics">Statistik</span>
         </button>
         <button id="settings-toggle" class="settings-toggle" type="button" data-label="settings">
           <span class="settings-icon" aria-hidden="true">⚙︎</span><span data-copy="settings">Einstellungen</span>
@@ -94,6 +97,26 @@
       <div id="setup-start"></div>
     </div>
     <p id="setup-loading" class="dialog-subtitle" role="status" hidden data-copy="generating">Das Rätsel wird vorbereitet …</p>
+  </dialog>
+
+  <dialog id="statistics-dialog" class="atelier-dialog statistics-dialog" aria-labelledby="statistics-title">
+    <div class="dialog-heading">
+      <h2 id="statistics-title" data-copy="statisticsTitle">Deine Rätselstatistik</h2>
+      <button id="statistics-close" type="button" class="dialog-close" data-label="close">×</button>
+    </div>
+    <dl class="stats-totals">
+      <div><dt data-copy="statsSolved">Gelöste Rätsel</dt><dd id="stats-solved"></dd></div>
+      <div><dt data-copy="statsTypes">Geschaffte Rätseltypen</dt><dd id="stats-types"></dd></div>
+      <div><dt data-copy="statsTried">Ausprobierte Rätseltypen</dt><dd id="stats-tried"></dd></div>
+      <div><dt data-copy="statsUnaided">Ohne Hilfe gelöst</dt><dd id="stats-unaided"></dd></div>
+      <div><dt data-copy="statsTime">Gesamte Spielzeit</dt><dd id="stats-time"></dd></div>
+    </dl>
+    <div class="stats-most-played">
+      <h3 data-copy="statsMostPlayed">Deine meistgespielten Rätseltypen</h3>
+      <ol id="stats-ranking"></ol>
+      <p id="stats-empty" data-copy="statsEmpty">Hier erscheinen deine Rätsel, sobald du spielst.</p>
+    </div>
+    <p class="stats-storage" data-copy="statsStorage">Dein Fortschritt wird in diesem Browser gespeichert.</p>
   </dialog>
 
   <dialog id="tutorial-dialog" class="atelier-dialog" aria-labelledby="tutorial-title">

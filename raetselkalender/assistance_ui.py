@@ -12,6 +12,7 @@ from .moving_games import PEG_CELLS, PEG_HOPS, water_search
 from .new_puzzles import distance_paths
 from .pouring import ACTIONS, LETTERS, shortest_graph
 from .solver import SearchLimit
+from .spatial_ui import BOARD_MODES
 from .word_games import display_word, normalize_word
 from .workshop_games import shift_board
 
@@ -101,6 +102,8 @@ class AssistanceUI:
         if mode == "einsteinraetsel":
             return {}  # The grid checks the player's pair marks directly.
         if kind == "activity":
+            if mode in BOARD_MODES:
+                return self.activity_state["placed"].copy()
             if mode not in MODEL_ACTIVITIES:
                 return {}
             values = self.workshop_entries()
@@ -159,6 +162,13 @@ class AssistanceUI:
             if isinstance(value, int) and value in self.puzzle.model.domains[key]:
                 box = (left+(value-1)*step, box[1], left+value*step, box[3])
             self.outline_assist(box, hint=hint)
+            return
+        if kind == "activity" and self.puzzle.view.get("mode") in BOARD_MODES:
+            edge = self.canvas.find_withtag(f"spatial-edge:{key}")
+            if edge:
+                self.outline_assist(self.canvas.coords(edge[0]), hint=hint, line=True)
+            else:
+                self.mark_hint_target("spatial-cell", key, hint=hint)
             return
         tags = [f"assist-field:{key}", *(f"{prefix}:{key}" for prefix in CELL_TAGS),
                 f"pipe-cell:{key}", f"circuit-input:{key}"]

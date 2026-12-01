@@ -36,6 +36,8 @@ from .new_puzzles import distance, sum_product, twiddle
 from .friedman import friedman
 from .fillomino import fillomino
 from .placement_puzzles import chess_placement, harakiri, water
+from .spatial_puzzles import SPATIAL_TITLES, aquarium, battleships, galaxies
+from .network_puzzles import NETWORK_TITLES, power_grid, topology
 from .picture_nonogram import PICTURE_TITLE, PICTURE_TYPE, picture_nonogram
 from .logic_lab import GENERATORS as LAB_GENERATORS, TITLES as LAB_TITLES
 
@@ -80,6 +82,11 @@ class PuzzleType:
 
 CATALOG = [
     *(PuzzleType(type_id, title, LAB_GENERATORS[type_id]) for type_id, title in LAB_TITLES.items()),
+    PuzzleType("spiral-galaxien", SPATIAL_TITLES["spiral-galaxien"], galaxies),
+    PuzzleType("aquarium", SPATIAL_TITLES["aquarium"], aquarium),
+    PuzzleType("battleships", SPATIAL_TITLES["battleships"], battleships),
+    PuzzleType("netzwerktopologie", NETWORK_TITLES["netzwerktopologie"], topology),
+    PuzzleType("stromnetz", NETWORK_TITLES["stromnetz"], power_grid),
     PuzzleType("distance", "Distanz", distance),
     PuzzleType("fillomino", "Fillomino", fillomino),
     PuzzleType("h2o", "H₂O", water),
