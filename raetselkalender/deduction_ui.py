@@ -49,12 +49,13 @@ class DeductionUI:
 
     def render_groups(self):
         self.group_feedback = ""
-        self.group_buttons = [
-            self.activity_button("", lambda index=index: self.pick_group_word(index),
-                                 73 + index % 4 * 104, 90 + index // 4 * 62, 96,
-                                 height=54, style="Deduction.TButton", tags=("group-tile",f"group-tile:{index}"))
-            for index in range(16)
-        ]
+        self.group_buttons = {
+            word: self.activity_button(word, lambda word=word: self.pick_group_word(word),
+                                       73 + index % 4 * 104, 90 + index // 4 * 62, 96,
+                                       height=54, style="Deduction.TButton",
+                                       tags=("group-tile", f"group-word:{word}"))
+            for index, word in enumerate(self.activity_state["words"])
+        }
         self.group_clear = self.activity_button("Auswahl leeren", self.clear_group, 95, 337, 140, height=48,
                                                tags=("group-actions",), style="TButton")
         self.group_shuffle = self.activity_button("Mischen", self.shuffle_group_words, 224, 337, 102, height=48,
@@ -69,13 +70,10 @@ class DeductionUI:
         found = range(4) if self.showing_solution else self.activity_state["found"]
         return {word: number for number, group in enumerate(found, 1) for word in self.puzzle.groups[group][1]}
 
-    def pick_group_word(self, index):
-        if self.busy or self.showing_solution or self.group_finished():
+    def pick_group_word(self, word):
+        if self.busy or self.showing_solution or self.group_finished() or word in self.group_owners():
             return
-        word = self.group_visible_words[index] if index < len(self.group_visible_words) else None
         selected = self.activity_state["selected"]
-        if word is None:
-            return
         if word in selected:
             selected.remove(word)
         elif len(selected) < 4:
@@ -132,16 +130,16 @@ class DeductionUI:
         owners = self.group_owners()
         disabled = self.busy or self.showing_solution or self.group_finished()
         found = list(range(4)) if self.showing_solution else state["found"]
-        self.group_visible_words = [word for word in state["words"] if word not in owners]
-        for index, button in enumerate(self.group_buttons):
-            tag = f"group-tile:{index}"
-            if index >= len(self.group_visible_words):
+        index = 0
+        for word in state["words"]:
+            tag = f"group-word:{word}"
+            if word in owners:
                 self.canvas.itemconfigure(tag, state="hidden")
                 continue
-            word = self.group_visible_words[index]
             self.canvas.coords(tag, 73+index%4*104, 90+(len(found)+index//4)*62)
             self.canvas.itemconfigure(tag, state="normal")
-            self.update_deduction_tile(button, word, selected=word in state["selected"], disabled=disabled)
+            self.update_deduction_tile(self.group_buttons[word], word, selected=word in state["selected"], disabled=disabled)
+            index += 1
         complete = self.showing_solution or self.group_finished()
         self.canvas.itemconfigure("group-actions", state="hidden" if complete else "normal")
         self.group_clear.configure(state="normal" if state["selected"] and not disabled else "disabled")

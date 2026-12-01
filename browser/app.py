@@ -141,7 +141,7 @@ class BrowserApp(gui.App):
     def render_deduction(self):
         super().render_deduction()
         if self.puzzle.view["mode"] == "gruppen":
-            for button in self.group_buttons:
+            for button in self.group_buttons.values():
                 tk.send("role", button.id, "group-tile")
         else:
             for button in self.case_people.values():
