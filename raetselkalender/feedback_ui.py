@@ -191,6 +191,9 @@ class FeedbackUI:
         return tuple(answers)
 
     def show_error_count(self,count):
+        if not count:
+            self.show_error_popup("Prüfe, welche Spielregel deine Eingaben noch verletzen.")
+            return
         text = "Es ist noch 1 Fehler vorhanden." if count == 1 else f"Es sind noch {count} Fehler vorhanden."
         self.show_error_popup(text, count)
 

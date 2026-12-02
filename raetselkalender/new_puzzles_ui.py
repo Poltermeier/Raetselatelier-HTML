@@ -165,11 +165,11 @@ class NewPuzzlesUI:
             sample = rotate_block(sample, view["size"], view["block"], action)
         else:
             action = inverse_turns(self.activity_state["moves"])[0]
-        r, c, direction = action
+        r, c, _ = action
         x, y = self.twiddle_center(r, c)
         radius = view["block"]*self.twiddle_cell_size/2
         self.outline_assist((x-radius, y-radius, x+radius, y+radius), hint=True)
-        return f"Drehe den markierten Block nach {'rechts' if direction == 1 else 'links'}."
+        return "Vergleiche beide Drehrichtungen für den markierten Block. Welche Zahl kannst du dadurch näher an ihren Platz bringen?"
 
     def paint_new_activity(self):
         if self.puzzle.view["mode"] == "friedman":

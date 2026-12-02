@@ -1,14 +1,13 @@
 """Hints and reversible visual checks for the current player inputs."""
-from ast import Add, BinOp, Constant, Div, Mult, Pow, Sub, parse, unparse, walk
 from itertools import combinations_with_replacement, product
 from tkinter import ttk
 
-from .assistance import (SPECIAL_HINTS, assistance_available, field_name, jump_distances,
+from .assistance import (HINT_ORIENTATION, SPECIAL_HINTS, assistance_available, field_name, grid_line, jump_distances,
                          model_hint, numbers, sum_product_step, wrong_answers)
 from .calendar_generators import lock_score
 from .card_code_matches import code_feedback
 from .hashi_ui import bridge_segments
-from .moving_games import PEG_CELLS, PEG_HOPS, water_search
+from .moving_games import PEG_HOPS, water_search
 from .new_puzzles import distance_paths
 from .pouring import ACTIONS, LETTERS, shortest_graph
 from .solver import SearchLimit
@@ -25,6 +24,7 @@ MODEL_ACTIVITIES = {"circuit", "pipes"}
 
 class AssistanceUI:
     def setup_assistance(self):
+        self.hint_stage = 0
         self.assist_review = False
         self.assist_fields = {}
         self.assist_marks = False
@@ -61,10 +61,13 @@ class AssistanceUI:
                                      text="Falsche ausblenden" if self.assist_review else "Falsche anzeigen")
 
     def clear_hint(self):
-        if self.hint_message.cget("text"):
+        if self.hint_stage:
+            self.hint_stage = 0
+            self.hint_button.configure(text="Tipp")
             self.hint_message.configure(text="")
             self.hint_message.pack_forget()
             self.canvas.delete(TIP)
+            self.case_tip = self.case_tip_person = None
 
     def clear_assist_marks(self):
         if self.assist_marks:
@@ -248,12 +251,18 @@ class AssistanceUI:
             return
         if self.finish_validation_before_assistance():
             return
-        self.clear_hint()
         p = self.puzzle
+        if self.hint_stage == 2:
+            self.clear_hint()
+            if p.type_id == "ermittlungsakte":
+                self.paint_activity()
+            return
+        self.canvas.delete(TIP)
         answers = self.assist_answers()
-        wrong = wrong_answers(p, answers) if p.analysis.get("unique") and (
-            p.view["kind"] != "logic-lab" or assistance_available(p)[1]) else {}
-        if wrong:
+        wrong = wrong_answers(p, answers)
+        if wrong and not self.hint_stage:
+            text = "Prüfe zuerst, ob eine deiner bisherigen Eingaben mit den Vorgaben in Konflikt gerät."
+        elif wrong:
             key = next(iter(wrong))
             if p.type_id == "kombinationsschloss":
                 self.assist_position("Code", hint=True)
@@ -261,17 +270,38 @@ class AssistanceUI:
             else:
                 self.assist_position(key, wrong[key], hint=True)
                 text = "Die markierte Eingabe widerspricht den Vorgaben. Prüfe oder entferne sie zuerst."
+        elif not self.hint_stage and p.type_id in HINT_ORIENTATION:
+            text = HINT_ORIENTATION[p.type_id]
         elif p.type_id in SPECIAL_HINTS:
             text = getattr(self, SPECIAL_HINTS[p.type_id])()
         elif set(p.editable) - answers.keys():
-            step = model_hint(p, answers)
-            text = self.display_hint_step(step)
+            text = self.deduction_hint(p, answers)
         else:
             text = "Alle Felder sind ausgefüllt und stimmen."
         if not text:
             text = "Für den aktuellen Stand habe ich gerade keinen begründeten nächsten Schritt."
-        self.hint_message.configure(text="Tipp · " + text)
+        self.hint_stage += 1
+        self.hint_button.configure(text="Tipp vertiefen" if self.hint_stage == 1 else "Tipp schließen")
+        self.hint_message.configure(text=f"Tipp {self.hint_stage} von 2 · {text}")
         self.hint_message.pack(anchor="w", pady=(4, 0))
+
+    def deduction_hint(self, puzzle, answers):
+        step = model_hint(puzzle, answers)
+        if step is None:
+            return None
+        if not self.hint_stage:
+            line = grid_line(step.scope) if self.is_nonogram() else None
+            if line:
+                axis, number = line.split()
+                tag = "nonogram-row-clue" if axis == "Zeile" else "nonogram-col-clue"
+                self.mark_hint_target(tag, int(number)-1)
+            else:
+                known = puzzle.givens | answers
+                context = [key for key in step.scope if key in known]
+                for key in context[:4]:
+                    self.assist_position(key, hint=True)
+            return step.orientation
+        return self.display_hint_step((step.key, step.reasoning))
 
     def display_hint_step(self, step):
         if step:
@@ -291,7 +321,7 @@ class AssistanceUI:
         next_step = next(target for target in p.targets(current)
                          if distances.get(target) == distances[current]-1)
         self.mark_hint_target("jump-cell", next_step)
-        return f"Springe zum markierten Feld. Von dort sind es noch {distances[next_step]} Sprünge bis zum Ziel."
+        return "Prüfe vom markierten Zielfeld aus die nächsten erlaubten Sprünge. Welche davon führen näher an den Ausgang?"
 
     def best_move_hint(self):
         p = self.puzzle
@@ -319,7 +349,8 @@ class AssistanceUI:
         while next_state != state:
             next_state, action = parents[next_state][0]
         source, destination = ACTIONS[action]
-        return f"Fülle als Nächstes von {LETTERS[source]} nach {LETTERS[destination]} um. Danach bleiben noch {distances[target]-1} Schritte."
+        return (f"Vergleiche die Füllstände von {LETTERS[source]} und {LETTERS[destination]}. "
+                "Welche neue Menge ergibt sich, wenn das eine Gefäß leer oder das andere voll wird?")
 
     def sum_product_hint(self):
         return self.display_hint_step(sum_product_step(self.puzzle, self.assist_answers()))
@@ -334,7 +365,7 @@ class AssistanceUI:
             if key not in known:
                 self.assist_position(key, hint=True)
                 if number == 1:
-                    return "Beginne die Kette am markierten Kreis. Vergleiche von dort zuerst die kürzeren Abstände zu noch freien Kreisen."
+                    return "Vergleiche vom markierten Kreis aus die kürzeren Abstände. Welche Startstrecken lassen für später noch längere übrig?"
                 if number == 2:
                     return "Prüfe den Abstand von Kreis 1 zum markierten Kreis für die 2. Alle folgenden Abstände müssen länger sein."
                 return (f"Vergleiche den Abstand vom Kreis {number-1} zum markierten Kreis mit der Strecke "
@@ -393,12 +424,15 @@ class AssistanceUI:
                 digits = {code[i] for code in candidates}
                 second = "".join(map(str, view["lock_clues"][1][0]))
                 first = "".join(map(str, guess))
+                if len(digits) <= 1:
+                    return (f"Teste {first} zusammen mit Ziffernsumme und Reihenfolge. "
+                            f"Welche Ziffer passt an Stelle {i+1}, wenn du danach auch {second} prüfst?")
                 return (f"Teste {first} zusammen mit Ziffernsumme und Reihenfolge. "
                         f"Für {key.lower()} bleiben {numbers(digits)}. Grenze sie mit {second} weiter ein.")
 
     def rectangle_hint(self):
         p = self.puzzle
-        invalid = self.borders - self.solution_borders()
+        invalid = self.borders - self.solution_borders() if p.analysis.get("unique") else set()
         if invalid:
             self.outline_assist(self.canvas.coords(self.border_items[min(invalid)]), hint=True, line=True)
             return "Entferne die markierte Grenze. Sie schneidet ein Rechteck, das eine zusammenhängende Parzelle bilden muss."
@@ -417,10 +451,7 @@ class AssistanceUI:
             count, r, c, value, candidates = min(open_clues)
             self.mark_hint_target("rectangle-clue", f"{r},{c}")
             if count == 1:
-                y, x, h, w = candidates[0]
-                top, left = 28 + y*52, 28 + x*52
-                self.outline_assist((left, top, left+w*52, top+h*52), hint=True)
-                return f"Für die markierte {value} passt nur das umrandete Rechteck mit {h} Zeilen und {w} Spalten."
+                return "Für die markierte Zahl passt nur eine Lage. Vergleiche die möglichen Rechteckgrößen mit Rand und eingezeichneten Grenzen."
             sizes = ", ".join(f"{h} × {w}" for h, w in sorted({(h, w) for _, _, h, w in candidates}))
             return f"Für die markierte {value} bleiben {count} Lagen ({sizes}, Höhe × Breite). Prüfe, welche Nachbarfelder allein damit abgedeckt werden können."
         return "Alle Parzellen sind bereits umrandet."
@@ -455,8 +486,10 @@ class AssistanceUI:
         index = next((i for i in group if i not in draft), None)
         if index is None:
             return "Die drei ausgewählten Karten bilden ein Set. Bestätige die Auswahl."
+        if len(draft) == 2:
+            return "Notiere für jedes Merkmal, ob die beiden Karten gleich sind. Suche dann eine dritte Karte, die alle vier Merkmale gleichzeitig ergänzt."
         self.mark_hint_target("set-card", index)
-        return "Die markierte Karte passt zu deiner Auswahl." if draft else "Beginne mit der markierten Karte. Vergleiche ihre vier Merkmale mit den übrigen Karten."
+        return "Vergleiche die markierte Karte mit deiner Auswahl. Welche Merkmale müsste eine dritte Karte ergänzen?" if draft else "Beginne mit der markierten Karte. Vergleiche ihre vier Merkmale mit den übrigen Karten."
 
     def ring_hint(self):
         p = self.puzzle
@@ -467,9 +500,10 @@ class AssistanceUI:
             return "Die bisherige Leserichtung oder der Startpunkt führt vom Themenwort weg. Setze die Auswahl zurück."
         if len(path) >= count:
             return "Alle Buchstaben sind in der passenden Reihenfolge gewählt."
-        self.mark_hint_target("ring-letter", indices[len(path)])
-        return ("Lies vom markierten Buchstaben aus in beide Richtungen. Welche ergibt einen Anfang zum Thema?"
-                if not path else "Der markierte Nachbar ist der nächste Buchstabe. Lies ab hier in derselben Richtung weiter.")
+        if not path:
+            self.mark_hint_target("ring-letter", indices[0])
+            return "Lies vom markierten Buchstaben aus in beide Richtungen. Welche ergibt einen Anfang zum Thema?"
+        return "Behalte die Leserichtung deiner ersten beiden Buchstaben bei. Prüfe, wie sich das Wort zum Thema fortsetzen lässt."
 
     def spelling_hint(self):
         p, state = self.puzzle, self.activity_state
@@ -486,6 +520,8 @@ class AssistanceUI:
         if word == draft:
             return "Die aktuelle Folge ergibt ein gültiges Wort. Bestätige die Eingabe."
         count = len(draft)+1 if draft else 2
+        if count >= len(word):
+            return "Mit einem weiteren Buchstaben kannst du die aktuelle Folge zu einem Wort ergänzen. Prüfe die noch verfügbaren Endbuchstaben."
         prefix = display_word(word[:count])
         return f"Ein noch offenes Wort mit {len(word)} Buchstaben beginnt mit „{prefix}“."
 
@@ -494,7 +530,7 @@ class AssistanceUI:
         if len(state["guesses"]) == p.view["attempt_limit"]:
             return "Alle Versuche sind verbraucht. Nimm einen Versuch zurück, um weiterzuspielen."
         if not state["guesses"]:
-            return "Teste zuerst Rot, Blau, Grün und Gelb. Die Rückmeldung verrät, wie viele dieser vier Farben im Code vorkommen."
+            return "Teste vier verschiedene Farben. Addiere die beiden Trefferzahlen, um zu erfahren, wie viele dieser Farben im Code vorkommen."
         feedback = [(guess, p.feedback(guess)) for guess in state["guesses"]]
         if feedback[-1][1] == (4, 0):
             return "Dein letzter Versuch hat den Code geknackt."
@@ -510,25 +546,32 @@ class AssistanceUI:
             choices = {code[position] for code in candidates}
             if len(choices) == 1 and color not in choices:
                 return f"Aus den bisherigen Rückmeldungen bleibt für Stelle {position+1} nur {names[next(iter(choices))]}."
-        guess = max(candidates, key=lambda code: sum(a == b for a, b in zip(code, draft)))
-        return "Ein Versuch passt zu allen bisherigen Rückmeldungen. Teste " + " – ".join(names[c] for c in guess) + "."
+        position = max(range(4), key=lambda i: len({code[i] for code in candidates}))
+        return f"Vergleiche die möglichen Farben an Stelle {position+1}. Ändere dort die Farbe und halte im Test möglichst viele andere Stellen gleich."
 
     def pentomino_hint(self):
         p = self.puzzle
         placed = self.activity_state["placements"]
-        if len(placed) == len(p.view["shapes"]):
+        used = {point for name, index in placed.items() for point in p.options[name][index]}
+        cols = p.view["cols"]
+        counts = {point: 0 for point in range(p.view["rows"] * cols) if point not in used}
+        if not counts:
             return "Alle Teile liegen auf dem Brett."
-        if any(p.solution[name] != index for name, index in placed.items()):
-            return "Für diese Belegung habe ich keinen geprüften Folgezug. Vergleiche zuerst die freie Fläche: Welches noch fehlende Teil passt in eine ihrer schmalsten Ecken?"
-        name = self.activity_selected
-        if name is None or name in placed:
-            name = next(piece for piece in p.solution if piece not in placed)
+        for name, options in p.options.items():
+            if name in placed:
+                continue
+            for shape in options:
+                if used.isdisjoint(shape):
+                    for point in shape:
+                        counts[point] += 1
+        point = min(counts, key=counts.get)
+        row, col = divmod(point, cols)
         left, top, step = self.workshop_geometry
-        for point in p.options[name][p.solution[name]]:
-            row, col = divmod(point, p.view["cols"])
-            x, y = left+col*step, top+row*step
-            self.outline_assist((x, y, x+step, y+step), hint=True)
-        return f"Drehe oder spiegle Teil {name}, bis es in die markierte Fläche passt. Von dort aus lässt sich die Belegung vervollständigen."
+        x, y = left+col*step, top+row*step
+        self.outline_assist((x, y, x+step, y+step), hint=True)
+        if counts[point] == 0:
+            return "Keines der übrigen Teile kann das markierte Feld abdecken. Prüfe, welche benachbarte Platzierung dort Platz schaffen kann."
+        return "Das markierte Feld lässt sich besonders selten abdecken. Welche freien Teile kannst du dort drehen oder spiegeln, ohne ein belegtes Feld zu berühren?"
 
     def expression_hint(self):
         p = self.puzzle
@@ -539,18 +582,9 @@ class AssistanceUI:
                 return "Dein Ausdruck stimmt. Bestätige ihn mit dem Prüfen-Knopf."
             if status == "invalid" and not any(symbol in draft for symbol in "+-−×*/÷^:"):
                 return feedback
-        expression = p.result.translate(str.maketrans("−×÷", "-*/")).replace("^", "**")
-        root = parse(expression, mode="eval").body
-        operation = {Add: "Addition", Sub: "Subtraktion", Mult: "Multiplikation", Div: "Division", Pow: "Potenz"}
-        sub = next((node for node in walk(root)
-                    if node is not root and isinstance(node, BinOp)
-                    and isinstance(node.left, Constant) and isinstance(node.right, Constant)), None)
-        if sub is None:
-            kind = operation.get(type(root.op), "Vorzeichenwechsel")
-            return f"Eine gültige Rechnung verwendet als letzten Rechenschritt {kind}. Überlege, welche zwei Teilergebnisse dafür zur Zielzahl führen."
-        operands = [unparse(sub.left), unparse(sub.right)]
-        symbol = {Add: "+", Sub: "−", Mult: "×", Div: "÷", Pow: "^"}[type(sub.op)]
-        return f"Beginne mit {operands[0]} {symbol} {operands[1]}. Verwende das Zwischenergebnis zusammen mit den übrigen Zahlen."
+        if p.type_id == "friedman-zahlen":
+            return "Wähle einen möglichen letzten Rechenschritt. Prüfe rückwärts, welche Zwischenergebnisse er braucht und welche Ziffern dafür übrig bleiben."
+        return "Halbiere oder drittle 24 gedanklich. Welche Teilrechnung könnte einen Faktor liefern? Prüfe auch, ob ein Bruch als Zwischenergebnis hilft."
 
     def replay_hint(self):
         p, state = self.puzzle, self.activity_state
@@ -573,21 +607,18 @@ class AssistanceUI:
         if board == states[-1]:
             return "Das Ziel ist erreicht."
         if board not in states:
-            return "Für diese Stellung habe ich keinen geprüften Weg. Nimm einen Zug zurück, um eine andere Fortsetzung zu versuchen."
+            return "Prüfe bei einem möglichen Zug, welche Freiräume er schafft und welche Fortsetzungen danach möglich bleiben."
         move = moves[states.index(board)]
         if mode == "solitaire":
-            source, _, destination = PEG_HOPS[move]
-            for index in (source, destination):
-                self.mark_hint_target("peg-hole", index)
-            squares = [f"{chr(65+PEG_CELLS[i][1])}{PEG_CELLS[i][0]+1}" for i in (source, destination)]
-            return f"Springe mit dem markierten Stein von {squares[0]} in das freie Loch {squares[1]}."
+            source, _, _ = PEG_HOPS[move]
+            self.mark_hint_target("peg-hole", source)
+            return "Prüfe die freien Löcher, die der markierte Stein erreichen kann. Welche Sprünge bleiben anschließend für seine Nachbarn möglich?"
         if mode == "row-shift":
             self.mark_hint_target("shift-cell", move)
-            return f"Schiebe den markierten Stein {board[move]} in die Lücke."
+            return "Vergleiche den markierten Stein mit seinem Zielplatz. Welche weiteren Steine kannst du erreichen, wenn du die Lücke an seine jetzige Stelle verschiebst?"
         if mode == "mahjong":
-            for index in move:
-                self.mark_hint_target("mahjong-tile", index)
-            return "Entferne das markierte freie Paar. Danach bleibt ein geprüfter Weg zum leeren Brett."
+            self.mark_hint_target("mahjong-tile", move[0])
+            return "Suche einen freien Partner für den markierten Stein. Welche weiteren Steine werden nach dem Entfernen dieses Paars zugänglich?"
         return self.freecell_hint(board, move)
 
     def water_sort_hint(self):
@@ -601,20 +632,18 @@ class AssistanceUI:
             return "Für diese Anordnung habe ich in der verfügbaren Suche keinen Weg gefunden. Probiere nach Rückgängig einen anderen Umfüllvorgang."
         if not route:
             return "Alle Farben sind fertig sortiert."
-        source, destination = route[0]
-        for index in (source, destination):
-            self.mark_hint_target("sort-vessel", index)
-        return f"Gieße die obere Farbschicht von Gefäß {source+1} nach Gefäß {destination+1}."
+        source, _ = route[0]
+        self.mark_hint_target("sort-vessel", source)
+        return "Vergleiche die oberste Farbschicht des markierten Gefäßes mit den anderen. Wo passt sie hinein und welche Farbe wird dadurch frei?"
 
     def freecell_hint(self, board, move):
         source, destination, length = move
-        for location, offset in ((source, length), (destination, 1)):
-            column = board.columns[location] if location < 8 else ()
-            if column:
-                self.mark_hint_target("freecell-card", f"{location}:{column[-offset]}")
-            else:
-                self.mark_hint_target("freecell-slot", location)
-        card = "die markierte Karte" if length == 1 else f"den Stapel mit {length} Karten ab der Markierung"
-        target = (f"Spalte {destination+1}" if destination < 8 else
-                  f"freie Zelle {destination-7}" if destination < 12 else "den markierten Zielstapel")
-        return f"Verschiebe {card} auf {target}."
+        if source < 8:
+            self.mark_hint_target("freecell-card", f"{source}:{board.columns[source][-length]}")
+        else:
+            self.mark_hint_target("freecell-slot", source)
+        if destination < 8:
+            return "Vergleiche die markierte Karte mit den offenen Karten der anderen Spalten. Wo passt der nächsthöhere Rang mit anderer Farbe?"
+        if destination < 12:
+            return "Welche Karte würde frei, wenn du die markierte Karte vorübergehend in eine freie Zelle legst?"
+        return "Vergleiche Farbe und Rang der markierten Karte mit den Zielstapeln. Auf welchem kannst du die Reihenfolge fortsetzen?"

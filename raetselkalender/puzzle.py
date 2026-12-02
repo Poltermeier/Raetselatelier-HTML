@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .solver import Model, deduce, solve
+from .solver import Contradiction, Model, deduce, solve
 
 
 class LogicalProofMissing(ValueError):
@@ -39,8 +39,20 @@ class Puzzle:
         values = self.givens | entries
         if any(k not in values for k in self.model.domains):
             return "incomplete", []
-        wrong = [k for k in self.editable if values[k] != self.solution[k]]
-        return ("wrong" if wrong else "correct"), wrong
+        if self.analysis.get("unique"):
+            wrong = [k for k in self.editable if values[k] != self.solution[k]]
+            return ("wrong" if wrong else "correct"), wrong
+        # A saved example is not an answer key. Rules without a model need a
+        # dedicated validator, such as the expression and move-sequence games.
+        if not self.model.constraints:
+            return "invalid", []
+        domains = {key: {value} for key, value in values.items()}
+        try:
+            for rule in self.model.constraints:
+                rule.reduce(domains)
+        except Contradiction:
+            return "wrong", []
+        return "correct", []
 
     def certify(self) -> None:
         self.logical_steps = []

@@ -1,4 +1,5 @@
 """Puzzle-specific deductions and the scope of the two assistance controls."""
+from dataclasses import dataclass
 from itertools import combinations
 from math import prod
 
@@ -39,6 +40,51 @@ SPECIAL_HINTS = {
     "minotaurus-labyrinth": "maze_hint", "spiegellabyrinth": "maze_hint",
 }
 
+HINT_ORIENTATION = {
+    "distance": "Vergleiche kurze und lange Abstände. Für den Schluss müssen längere Strecken übrig bleiben.",
+    "summe-produkt": "Suche eine Zeile oder Spalte, aus der sich die gemeinsame Summe oder das gemeinsame Produkt ableiten lässt.",
+    "fillomino": "Zähle die Felder gleich großer Gruppen. Welche Gruppen sind vollständig und welche müssen noch wachsen?",
+    "kombinationsschloss": "Kombiniere die Ziffernsumme und die Reihenfolge mit den Rückmeldungen der Testcodes.",
+    **dict.fromkeys(("breite-plus-hoehe", "shikaku"),
+                   "Beginne bei einer Zahl mit wenig Platz. Welche Rechtecke passen zwischen Rand, Grenzen und andere Zahlen?"),
+    "h2o": "Suche ein H mit wenigen freien Nachbarfeldern. An welchem möglichen O gäbe es noch ein zweites H?",
+    "schachaufstellung": "Beginne bei Zahlenfeldern mit null offenen Angriffen. Welche Richtungen sind für die übrigen Figuren ausgeschlossen?",
+    "twiddle": "Vergleiche die Lage einer Zahl mit ihrem Zielfeld. Welcher Drehblock bringt sie näher ans Ziel?",
+    **dict.fromkeys(("jump-puzzle", "pfeil-labyrinth", "schach-labyrinth"),
+                   "Verfolge mehrere mögliche Sprünge. Welche Zielfelder öffnen einen kürzeren Weg zum Ausgang?"),
+    "schachraetsel": "Prüfe zuerst Schachs, Schlagzüge und Drohungen. Rechne jeweils die stärkste Antwort des Gegners.",
+    "optimal-umgefuellt": "Beim Umfüllen wird entweder das Quellgefäß leer oder das Zielgefäß voll. Welche neuen Füllstände erreichst du dadurch?",
+    "gruppen": "Prüfe für ein Wort mehrere Bedeutungen. Suche ein Thema, das zu vier der übrigen Wörter passt.",
+    "solitaer": "Achte auf leere Ziellöcher und vereinzelte Steine. Welche Sprünge halten möglichst viele Steine verbunden?",
+    "water-sort": "Vergleiche die obersten Farben und die freien Plätze. Welches Umfüllen legt eine verdeckte Farbe frei oder bündelt gleiche Farben?",
+    "row-shift": "Nutze die Lücke, um einen Stein näher an seinen Zielplatz zu bringen. Halte fertige Reihen möglichst zusammen.",
+    "mahjong": "Suche unter den freien Paaren nach einem, das andere Steine freilegt. Berücksichtige die Seiten und die obere Ebene.",
+    "freecell": "Welche Karte möchtest du freilegen? Prüfe, ob ein Zielstapel, eine freie Zelle oder eine passende Spalte dabei hilft.",
+    "sets": "Prüfe jedes Merkmal einzeln. Bei zwei Karten entscheidet Gleichheit oder Verschiedenheit, was die dritte Karte braucht.",
+    "wortring": "Lies den Ring von verschiedenen Startpunkten in beide Richtungen. Welche Buchstabenfolge passt zum Thema?",
+    "friedman-zahlen": "Zerlege die Zielzahl in einfache Teilrechnungen. Welche Ziffern kannst du für die Teilergebnisse verwenden?",
+    "vier-zahlen-ein-ziel": "Zerlege 24 in Faktoren oder Summanden. Kannst du die vier Zahlen in zwei passende Teilrechnungen aufteilen?",
+    "buchstabenwerkstatt": "Beginne mit dem Pflichtbuchstaben und versuche geläufige Wortanfänge oder Endungen.",
+    "pentomino-puzzle": "Beginne bei freien Ecken und engen Lücken. Welche unbenutzten Teile passen dort gedreht oder gespiegelt hinein?",
+    "superhirn": "Trenne richtige Farben von richtigen Positionen. Vergleiche zwei Versuche, die sich möglichst wenig unterscheiden.",
+    "minotaurus-labyrinth": "Rechne erst deinen Schritt, dann beide Schritte des Minotaurus. Wo blockiert eine Mauer seinen bevorzugten Weg?",
+    "spiegellabyrinth": "Verfolge beide Figuren gleichzeitig. Eine Mauer kann eine Figur anhalten, während die andere weiterzieht.",
+    "einsteinraetsel": "Beginne bei einem Hinweis, der zwei Merkmale direkt verbindet. Nutze das Raster, um andere Paarungen derselben Zeile oder Spalte auszuschließen.",
+    "zeitliniendetektiv": "Vergleiche feste Termine und Zeitabstände. Welches Ereignis hat dadurch am wenigsten mögliche Zeitfenster?",
+    "luegnerdorf": "Vergleiche bei einer Person die Aussagen in ihrer Reihenfolge. Prüfe für jede Rolle, welches Muster aus Wahrheit und Lüge möglich ist.",
+    "unbekannte-maschine": "Wähle Eingaben, bei denen die noch möglichen Regeln verschiedene Ergebnisse vorhersagen.",
+    "mustervervollstaendigung": "Vergleiche in einer vollständigen Zeile und Spalte jeweils nur ein Merkmal. Form und Position können unterschiedlichen Regeln folgen.",
+    "wuerfelnetz": "Finde zwei Flächen, die sich beim Falten gegenüberliegen. Solche Paare können nie an derselben Ecke sichtbar sein.",
+    "balkenwaage": "Suche zwei Waagen mit denselben Symbolgruppen und unterschiedlichen Referenzgewichten.",
+    "zahlenaussage": "Gehe von der Ergebniszahl aus rückwärts. Welcher Rechenschritt kam zuletzt und wie kannst du ihn rückgängig machen?",
+    "fehlende-zahl": "Jede Lücke steht für dieselbe Zahl. Schreibe dafür überall x und vereinfache zunächst beide Seiten.",
+    "gemeinsamer-teiler": "Beginne mit zwei der sechs Zahlen. Ein gemeinsamer Teiler muss bei beiden ohne Rest aufgehen.",
+    "spiral-galaxien": "Beginne bei einem Mittelpunkt nahe am Rand. Prüfe zu jedem Kandidatenfeld, wo sein Gegenstück nach einer halben Drehung liegt.",
+    "aquarium": "Beginne bei einer Randzahl mit wenig Spielraum. Wasser füllt im selben Becken auf gleicher Höhe alle Felder und auch die Ebenen darunter.",
+    "battleships": "Vergleiche Randzahlen, freie Felder und übrige Schiffslängen. Die Diagonalen eines Schiffsfeldes bleiben frei.",
+    "netzwerktopologie": "Beginne bei einer Bedingung zu direkten Nachbarn. Vergleiche sie mit den festen und den noch schaltbaren Leitungen.",
+}
+
 REVIEW_TYPES = (MODEL_HINTS - {"bild-nonogramm"}) | SPATIAL_TITLES.keys() | NETWORK_TITLES.keys() | {
     "distance", "summe-produkt", "fillomino", "h2o", "schachaufstellung",
     "kombinationsschloss", "breite-plus-hoehe", "shikaku",
@@ -58,6 +104,8 @@ def assistance_available(puzzle):
 
 
 def wrong_answers(puzzle, answers):
+    if not assistance_available(puzzle)[1]:
+        return {}
     return {key: value for key, value in answers.items()
             if key in puzzle.solution and key not in puzzle.givens and value != puzzle.solution[key]}
 
@@ -255,37 +303,31 @@ def table_clue(puzzle, keys, key, domains, line):
     }.get(type_id)
 
 
-def hint_result(puzzle, key, before, after):
-    if len(after) > 1:
-        if len(after) <= 4:
-            return f"Für die markierte Stelle bleiben damit {numbers(after)} als Kandidaten."
-        return f"Für die markierte Stelle kannst du {numbers(before - after)} streichen."
-    value = next(iter(after))
-    kind, type_id = puzzle.view["kind"], puzzle.type_id
-    if type_id in {"nonogramm", "bild-nonogramm"}:
-        return "In allen erlaubten Mustern ist das markierte Feld " + ("gefüllt." if value else "leer. Setze dort ein Kreuz.")
-    if type_id == "kistenguck":
-        return "Auf das markierte Feld gehört eine Kiste." if value else "Auf dem markierten Feld steht keine Kiste."
+@dataclass(frozen=True)
+class Deduction:
+    key: str
+    orientation: str
+    reasoning: str
+    scope: tuple[str, ...] = ()
+
+
+def deduction_orientation(puzzle, rule, key):
+    if isinstance(rule, FlowBalance):
+        names = ", ".join(rule.nodes)
+        return f"Betrachte die Bilanz bei {names}. Welche Leitungen können dort Strom hinein- oder hinausführen?"
+    if puzzle.type_id == "harakiri":
+        return "Vergleiche, welche Zahlen in einem Ring und auf einem Durchmesser bereits vorkommen."
+    line = grid_line(rule.keys)
+    if line:
+        return f"Betrachte {line}. Welche Spielregel schränkt dort die Möglichkeiten ein?"
+    if isinstance(rule, AllDifferent):
+        return f"Betrachte die Gruppe bei {field_name(key)}. Welche Werte sind dort bereits vergeben?"
+    kind = puzzle.view["kind"]
     if kind == "routes":
-        return "Die markierte Kante " + ("gehört zum Weg." if value else "muss frei bleiben.")
+        return "Verfolge offene Wegenden. Welche Fortsetzungen halten den Weg mit den Vorgaben vereinbar?"
     if kind == "hashi":
-        return f"Setze genau {value} Brücken zwischen die markierten Inseln." if value else "Lass die markierte Verbindung frei."
-    if kind == "mines":
-        return "Das markierte Feld enthält eine Mine." if value else "Das markierte Feld ist minenfrei."
-    if type_id == "camping":
-        return "Auf das markierte Feld gehört ein Zelt." if value else "Auf dem markierten Feld steht kein Zelt."
-    if type_id == "osternest-sudoku":
-        return "Im markierten Nest liegt ein Ei." if value else "Das markierte Nest bleibt leer."
-    if type_id == "kaesekaestchen":
-        return "Auf das markierte Feld gehört Käse." if value else "Das markierte Feld bleibt ohne Käse."
-    if type_id == "leo-laternenmann":
-        return "Auf das markierte Feld gehört eine Laterne." if value else "Das markierte Feld bleibt ohne Laterne."
-    if type_id == "hitori":
-        return "Das markierte Zahlenfeld wird " + ("gestrichen." if value else "weiß gelassen.")
-    if type_id == "pipes":
-        exits = [direction for bit, direction in enumerate(("oben", "rechts", "unten", "links")) if value & (1 << bit)]
-        return "Richte die Anschlüsse nach " + " und ".join(exits) + " aus."
-    return f"Für die markierte Stelle bleibt damit nur {value}."
+        return "Vergleiche die Zahlen der Inseln mit den Nachbarn, die noch über freie Brücken erreichbar sind."
+    return f"Vergleiche die Vorgaben nahe {field_name(key)}. Welche davon schränken sich gegenseitig ein?"
 
 
 def windrose_step(puzzle, known, open_keys):
@@ -305,13 +347,14 @@ def windrose_step(puzzle, known, open_keys):
     for key, clues in options.items():
         for equation, values in clues:
             if len(values) == 1:
-                return key, (f"Prüfe „{equation}“ für {key}. Wenn du bereits vergebene Zahlen ausschließt, "
-                             f"bleibt nur {numbers(values)}.")
+                return Deduction(key, f"Betrachte die Gleichung „{equation}“.",
+                                 f"Prüfe „{equation}“ für {key}. Schließe dabei die bereits vergebenen Zahlen aus.")
     for key, clues in options.items():
         for (left, a), (right, b) in combinations(clues, 2):
             if len(a & b) == 1 and max(len(a), len(b)) <= 6:
-                return key, (f"Aus „{left}“ kommen für {key} die Werte {numbers(a)} infrage. "
-                             f"Aus „{right}“ bleiben {numbers(b)}. Beide Gleichungen erlauben nur {numbers(a & b)}.")
+                return Deduction(key, f"Vergleiche die Gleichungen „{left}“ und „{right}“.",
+                                 f"Aus „{left}“ kommen für {key} die Werte {numbers(a)} infrage. "
+                                 f"Aus „{right}“ bleiben {numbers(b)}. Welche Zahl kommt in beiden Listen vor?")
     return None
 
 
@@ -348,9 +391,9 @@ def model_hint(puzzle, answers):
             equation = clue.startswith("Prüfe „")
             score = (equation, len(remaining) == 1, -len(remaining), len(domains[key])-len(remaining))
             if best is None or score > best[0]:
-                best = score, key, clue + " " + hint_result(puzzle, key, domains[key], remaining)
+                best = score, Deduction(key, deduction_orientation(puzzle, rule, key), clue, rule.keys)
     if best:
-        return best[1], best[2]
+        return best[1]
     # Some path constraints first narrow an internal route before any edge changes.
     proof = deduce(model, known, seconds=.5)
     if proof.status in {"solved", "stalled"}:
@@ -362,7 +405,7 @@ def model_hint(puzzle, answers):
                 if key in open_keys:
                     clue = constraint_clue(puzzle, index, rule, key, domains, remaining)
                     if clue:
-                        return key, clue + " " + hint_result(puzzle, key, domains[key], remaining)
+                        return Deduction(key, deduction_orientation(puzzle, rule, key), clue, rule.keys)
                 domains[key] = remaining
     return None
 

@@ -1,7 +1,7 @@
 """Radial grid and board controls for the geometry and placement puzzles."""
 from math import cos, pi, sin
 
-from .placement_puzzles import PIECE_NAMES, adjacency, water_options
+from .placement_puzzles import PIECE_NAMES, adjacency, valid_chess_placement, valid_water_placement, water_options
 
 PLACEMENT_MODES = {"h2o", "schachaufstellung"}
 INK, ACCENT, MUTED = "#233a32", "#27644c", "#63736a"
@@ -158,27 +158,35 @@ class PlacementUI:
         self.paint_activity()
         placed = self.activity_state["placed"]
         puzzle = self.puzzle
-        if placed == puzzle.solution:
+        view = puzzle.view
+        water = view["mode"] == "h2o"
+        solved = (valid_water_placement(view["size"], view["hydrogen"], placed) if water
+                  else valid_chess_placement(view["size"], view["clues"], placed))
+        if solved:
             self.show_success()
             return
         self.hide_success(reset=True)
         self.dismiss_error(reset=True)
-        if puzzle.view["mode"] == "h2o":
-            progress = f"{len(placed)} von {len(puzzle.view['hydrogen'])//2} Molekülen verbunden."
+        if water:
+            total = len(view["hydrogen"])//2
+            progress = f"{len(placed)} von {total} Molekülen verbunden."
             if self.activity_selected:
                 progress = "Wähle " + ("das erste" if self.activity_selected[1] is None else "das zweite") + " benachbarte H."
         else:
-            progress = f"{len(placed)} von 5 Figuren platziert."
+            total = len(PIECE_NAMES)
+            progress = f"{len(placed)} von {total} Figuren platziert."
             if self.activity_selected:
                 progress = f"{PIECE_NAMES[self.activity_selected]} ausgewählt · tippe auf ein Feld."
-        if len(placed) == len(puzzle.solution):
-            self.show_error_count(sum(puzzle.solution.get(key) != value for key, value in placed.items()))
+        if len(placed) == total:
+            count = sum(puzzle.solution.get(key) != value for key, value in placed.items()) if puzzle.analysis.get("unique") else 0
+            self.show_error_count(count)
         self.status.configure(text=progress, foreground=INK)
 
     def placement_hint(self):
         view = self.puzzle.view
         placed = self.activity_state["placed"]
-        bad = next(((key, value) for key, value in placed.items() if self.puzzle.solution.get(key) != value), None)
+        bad = (next(((key, value) for key, value in placed.items() if self.puzzle.solution.get(key) != value), None)
+               if self.puzzle.analysis.get("unique") else None)
         if bad:
             key, value = bad
             cell = key if view["mode"] == "h2o" else value
@@ -195,10 +203,7 @@ class PlacementUI:
         choices = [triple for triple in candidates if atom in triple[1:]]
         self.mark_hint_target("placement-cell", atom)
         if len(choices) == 1:
-            center, a, b = choices[0]
-            for cell in (center, b if a == atom else a):
-                self.mark_hint_target("placement-cell", cell)
-            return "Die markierten H lassen sich nur über das markierte freie Feld verbinden. Setze dort O."
+            return "Das markierte H hat nur eine mögliche Verbindung. Prüfe, an welches freie Nachbarfeld noch ein zweites unverbundenes H grenzt."
         return f"Für das markierte H bleiben {len(choices)} mögliche Verbindungen. Prüfe, welche davon dem zweiten H seine einzige Verbindung nimmt."
 
     def chess_placement_hint(self):
@@ -223,11 +228,11 @@ class PlacementUI:
         if not options:
             return "Alle fünf Figuren sind richtig platziert."
         piece, choices = min(options.items(), key=lambda item: len(item[1]))
-        for cell in choices:
-            self.mark_hint_target("placement-cell", cell)
         name = PIECE_NAMES[piece]
         if len(choices) == 1:
-            return f"Für {name} bleibt genau das markierte Feld. Alle anderen Felder greifen eine Figur oder ein bereits erfülltes Zahlenfeld an, werden angegriffen oder sind belegt."
+            return f"Für {name} bleibt ein Feld. Streiche belegte Felder und solche, die eine Figur oder ein schon erfülltes Zahlenfeld angreifen."
+        for cell in choices:
+            self.mark_hint_target("placement-cell", cell)
         return f"Für {name} bleiben {len(choices)} markierte Felder. Vergleiche, welche noch offenen Zahlenfelder die Figur von dort aus erreicht."
 
     def paint_placement(self):

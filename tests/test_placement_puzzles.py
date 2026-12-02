@@ -2,7 +2,9 @@ import unittest
 
 from raetselkalender.catalog import generate
 from raetselkalender.fillomino import fillomino_solutions
-from raetselkalender.placement_puzzles import PIECES, adjacency, chess_attacks, placement_solutions, water_solutions
+from raetselkalender.placement_puzzles import (
+    PIECES, adjacency, chess_attacks, placement_solutions, valid_chess_placement, valid_water_placement, water_solutions,
+)
 
 
 class PlacementPuzzleTests(unittest.TestCase):
@@ -20,6 +22,7 @@ class PlacementPuzzleTests(unittest.TestCase):
                 puzzle = generate("h2o", seed, level)
                 size, hydrogen = puzzle.view["size"], puzzle.view["hydrogen"]
                 layout = tuple(sorted((int(o), *pair) for o, pair in puzzle.solution.items()))
+                self.assertTrue(valid_water_placement(size, hydrogen, puzzle.solution))
                 self.assertEqual(water_solutions(size, hydrogen), [layout])
                 self.assertEqual(sorted(atom for _, a, b in layout for atom in (a, b)), hydrogen)
                 for center, a, b in layout:
@@ -31,6 +34,7 @@ class PlacementPuzzleTests(unittest.TestCase):
         for level in ("mittel", "schwer"):
             puzzle = generate("schachaufstellung", 42, level)
             size, clues = puzzle.view["size"], puzzle.view["clues"]
+            self.assertTrue(valid_chess_placement(size, clues, puzzle.solution))
             self.assertEqual(set(puzzle.solution), set(PIECES))
             self.assertEqual(len(set(puzzle.solution.values())), len(PIECES))
             self.assertFalse(set(puzzle.solution.values()).intersection(clues))
@@ -39,6 +43,16 @@ class PlacementPuzzleTests(unittest.TestCase):
                     if piece != other:
                         self.assertFalse(chess_attacks(size)[piece][origin] & 1 << target)
             self.assertEqual(placement_solutions(size, clues), [puzzle.solution])
+
+    def test_placement_validation_accepts_distinct_layouts_with_the_same_clues(self):
+        self.assertTrue(valid_water_placement(3, (1, 3), {"0": (1, 3)}))
+        self.assertTrue(valid_water_placement(3, (1, 3), {"4": (3, 1)}))
+        self.assertFalse(valid_water_placement(3, (1, 3), {"8": (1, 3)}))
+        first, second = placement_solutions(6, {})
+        self.assertNotEqual(first, second)
+        self.assertTrue(valid_chess_placement(6, {}, first))
+        self.assertTrue(valid_chess_placement(6, {}, second))
+        self.assertFalse(valid_chess_placement(6, {second["K"]: 0}, second))
 
     def test_fillomino_has_one_cover_including_possible_unclued_groups(self):
         for level in ("mittel", "schwer"):

@@ -356,10 +356,9 @@ class SpatialUI:
         mode = puzzle.view["mode"]
         values = self.spatial_values()
         if mode == "stromnetz":
-            from .assistance import model_hint
             if self.puzzle.check(self.spatial_progress())[0] == "correct":
                 return "Alle Felder sind ausgefüllt und stimmen."
-            return self.display_hint_step(model_hint(puzzle, values))
+            return self.deduction_hint(puzzle, values)
         open_keys = [key for key in puzzle.editable if key not in values]
         if mode != "spiral-galaxien":
             open_keys = [key for key in open_keys if puzzle.solution[key] != 0] or open_keys

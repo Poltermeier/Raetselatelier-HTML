@@ -236,7 +236,9 @@ class PairedMazeUI:
             return "Das Ziel ist erreicht."
         action = route[0]
         self.outline_assist(self.canvas.bbox(f"maze-control:{action}"), hint=True)
-        return "Warte einen Zug." if action == WAIT else f"Ziehe nach {MOVE_NAMES[action].lower()}."
+        if self.maze_game.variant == MINOTAUR:
+            return "Spiele den markierten Zug gedanklich durch. Wohin kann der Minotaurus bei seinen zwei Schritten gelangen?"
+        return "Spiele den markierten Zug gedanklich durch. Welche Figur läuft gegen eine Mauer und welche bewegt sich weiter?"
 
     def toggle_maze_solution(self):
         if self.busy or self.maze_frames:

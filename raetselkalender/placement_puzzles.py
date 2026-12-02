@@ -65,6 +65,17 @@ def water_options(size, hydrogen):
             for a, b in combinations(sorted(n for n in neighbors[center] if n in pool), 2)]
 
 
+def valid_water_placement(size, hydrogen, placed):
+    allowed = set(water_options(size, hydrogen))
+    remaining = set(hydrogen)
+    for center, pair in placed.items():
+        a, b = sorted(pair)
+        if (int(center), a, b) not in allowed or a not in remaining or b not in remaining:
+            return False
+        remaining.difference_update((a, b))
+    return not remaining
+
+
 def water_solutions(size, hydrogen, limit=2):
     options = {cell: [] for cell in hydrogen}
     for center, a, b in water_options(size, hydrogen):
@@ -138,6 +149,18 @@ def chess_attacks(size):
                              if 0 <= r+dr*i < size and 0 <= c+dc*i < size))
         result[piece] = tuple(masks)
     return result
+
+
+def valid_chess_placement(size, clues, placed):
+    cells = set(placed.values())
+    if (placed.keys() != PIECE_NAMES.keys() or len(cells) != len(PIECE_NAMES)
+            or cells.intersection(clues) or any(not 0 <= cell < size*size for cell in cells)):
+        return False
+    attacks = chess_attacks(size)
+    masks = [attacks[piece][cell] for piece, cell in placed.items()]
+    occupied = sum(1 << cell for cell in cells)
+    return all(not mask & occupied for mask in masks) and all(
+        sum(bool(mask & (1 << cell)) for mask in masks) == count for cell, count in clues.items())
 
 
 def placement_solutions(size, clues, limit=2):

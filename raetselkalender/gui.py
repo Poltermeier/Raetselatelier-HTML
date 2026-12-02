@@ -1094,7 +1094,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             return
         state,wrong = self.puzzle.check(values)
         if complete and invalid:
-            wrong = [k for k in self.vars if values.get(k) != self.puzzle.solution[k]]
+            wrong = invalid
             state = "wrong"
         pending = self.pending_answer(wrong) if complete else None
         if not complete:
@@ -1106,10 +1106,10 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.dismiss_error(reset=True)
             self.error_count = None
             self.status.configure(text="Letzte Eingabe vervollständigen …",foreground=MUTED)
-        elif wrong:
-            self.show_error_count(len(wrong))
-        else:
+        elif state == "correct":
             self.show_success()
+        else:
+            self.show_error_count(len(wrong))
 
     def toggle_solution(self):
         self.close_assistance()

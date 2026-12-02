@@ -1,9 +1,11 @@
 import unittest
 from types import SimpleNamespace
 
-from raetselkalender.assistance import (MODEL_HINTS, SPECIAL_HINTS, assistance_available,
+from raetselkalender.assistance import (HINT_ORIENTATION, MODEL_HINTS, SPECIAL_HINTS, assistance_available,
                                       jump_distances, model_hint, sum_product_step, wrong_answers)
 from raetselkalender.catalog import CATALOG, generate
+from raetselkalender.puzzle import Puzzle
+from raetselkalender.solver import AllDifferent, Model
 
 
 class AssistanceTests(unittest.TestCase):
@@ -21,15 +23,18 @@ class AssistanceTests(unittest.TestCase):
         answers = {filled: puzzle.solution[filled]}
         snapshot = answers.copy()
 
-        key, explanation = model_hint(puzzle, answers)
+        step = model_hint(puzzle, answers)
 
-        self.assertIn(key, puzzle.editable[1:])
-        self.assertTrue(explanation)
+        self.assertIn(step.key, puzzle.editable[1:])
+        self.assertIn(step.key, step.scope)
+        self.assertNotEqual(step.orientation, step.reasoning)
+        self.assertNotIn("bleibt damit nur", step.reasoning)
         self.assertEqual(answers, snapshot)
 
     def test_catalog_only_offers_contextual_assistance(self):
         unaided = {"hearts", "kryptogramm", "schatzkisten-logik", "streichholzraetsel", "wortspur"}
         self.assertEqual({entry.id for entry in CATALOG} - MODEL_HINTS - SPECIAL_HINTS.keys(), unaided)
+        self.assertEqual(SPECIAL_HINTS.keys() - HINT_ORIENTATION.keys(), {"ermittlungsakte", "stromnetz"})
         for type_id, actions in {
                 "windrose": (True, True), "bild-nonogramm": (True, False),
                 "twiddle": (True, False), "spiegellabyrinth": (True, False),
@@ -46,7 +51,8 @@ class AssistanceTests(unittest.TestCase):
         for seed in (0, 8, 42, 77):
             with self.subTest(seed=seed):
                 puzzle = generate("windrose", seed, "mittel")
-                key, text = model_hint(puzzle, {})
+                step = model_hint(puzzle, {})
+                key, text = step.key, step.reasoning
                 equation = text.split("„")[1].split("“")[0]
                 self.assertIn(equation, puzzle.view["equations"])
                 i = puzzle.view["constraint_equations"].index(equation) + 1
@@ -60,7 +66,18 @@ class AssistanceTests(unittest.TestCase):
                 self.assertLess(domains[key], before)
                 self.assertIn(puzzle.solution[key], domains[key])
                 if seed == 8:
-                    self.assertIn("Beide Gleichungen erlauben nur", text)
+                    self.assertIn("Welche Zahl kommt in beiden Listen vor?", text)
+
+    def test_multiple_solutions_use_rules_without_marking_different_answers(self):
+        keys = ("0,0", "0,1")
+        puzzle = Puzzle("mini-sudoku", "", "", Model({key: {1, 2} for key in keys}, [AllDifferent(keys)]),
+                        dict(zip(keys, (1, 2))), {}, {"kind": "grid"}, 0, "mittel")
+        alternative = dict(zip(keys, (2, 1)))
+        self.assertEqual(puzzle.check(alternative), ("correct", []))
+        self.assertEqual(puzzle.check(dict.fromkeys(keys, 1)), ("wrong", []))
+        self.assertEqual(puzzle.check({keys[0]: 2}), ("incomplete", []))
+        self.assertFalse(assistance_available(puzzle)[1])
+        self.assertEqual(wrong_answers(puzzle, alternative), {})
 
     def test_sum_product_works_before_a_row_or_column_is_complete(self):
         puzzle = generate("summe-produkt", 42, "mittel")

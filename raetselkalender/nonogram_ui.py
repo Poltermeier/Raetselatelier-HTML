@@ -169,7 +169,8 @@ class NonogramUI:
                         self.canvas.create_rectangle(x-8, y-7, x+8, y+7, fill="#d5e9f2",
                                                      outline="", tags=("nonogram-clues",))
                     self.canvas.create_text(x, y, text=str(hint), fill="#52665f" if i in done else INK,
-                                            font=("Helvetica", 10, "bold"), tags=("nonogram-clues",))
+                                            font=("Helvetica", 10, "bold"),
+                                            tags=("nonogram-clues", f"nonogram-{axis}-clue:{index}"))
                     if i in done:
                         span = 7 if hint > 9 else 5
                         self.canvas.create_line(x-span, y, x+span, y, fill="#52665f", width=1.5,

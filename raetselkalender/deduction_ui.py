@@ -91,6 +91,7 @@ class DeductionUI:
         self.update_group_selection()
 
     def update_group_selection(self):
+        self.clear_hint()
         self.paint_activity()
         self.refresh_assist_review()
         self.status.configure(text=f'{len(self.activity_state["selected"])} von 4 Wörtern ausgewählt.', foreground=INK)
@@ -236,10 +237,10 @@ class DeductionUI:
             self.open_case_clue(indices[0])
             self.paint_activity()
             if indices == (0,):
-                return "Prüfe die Startspur. Drücke Tipp erneut, um die Person zu sehen."
+                return "Prüfe zuerst die Startspur."
             numbers = ", ".join(str(i+1) for i in indices)
             label = "die Spur" if len(indices) == 1 else "die Spuren"
-            return f"Prüfe {label} {numbers}. Drücke Tipp erneut, um die Person zu sehen."
+            return f"Prüfe zuerst {label} {numbers}."
         person, _ = self.case_tip
         self.case_tip_person = person
         self.paint_activity()

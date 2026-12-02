@@ -793,17 +793,16 @@ class LogicLabUI:
         _,_,i,key,remaining = min(candidates,key=lambda item:item[:4])
         self.position_logic_lab(key)
         if v["mode"]=="luegnerdorf":
-            choices = [v["roles"][n] for n in sorted(remaining)]
             speaker = v["people"][i]
             self.lab_person = speaker
             self.paint_lab()
-            return f"Gehe die Aussagen von {speaker} der Reihe nach durch. Für {key} kommt infrage: " + ", ".join(choices) + "."
-        labels = v.get("columns",v.get("times"))
+            return (f"Gehe die Aussagen von {speaker} der Reihe nach durch. "
+                    f"Welche Rollen für {key} vertragen sich mit der Reihenfolge von Wahrheit und Lüge?")
         first = v["first_clue_rule"]
         clue = v["clues"][i-first] if i>=first else "Jede Position wird innerhalb derselben Gruppe einmal vergeben."
         if i>=first:
             self.navigate_lab_clue(i-first)
-        return f"{clue} Für {key} bleibt: " + ", ".join(labels[n] for n in sorted(remaining)) + "."
+        return f"{clue} Welche Möglichkeiten scheiden damit für „{key}“ aus?"
 
     def cube_hint(self):
         v = self.puzzle.view

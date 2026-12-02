@@ -137,6 +137,82 @@ Rätsel als JSON speichern|Export puzzle as JSON
 Alle eigenen Eingaben und Notizen dieses Rätsels leeren?|Clear all your entries and notes for this puzzle?
 Zurücksetzen|Reset
 Tipp|Hint
+Tipp vertiefen|More detail
+Tipp schließen|Close hint
+Prüfe zuerst die Startspur.|Start with the opening clue.
+Prüfe zuerst, ob eine deiner bisherigen Eingaben mit den Vorgaben in Konflikt gerät.|First check whether one of your entries conflicts with the clues.
+Prüfe, welche Spielregel deine Eingaben noch verletzen.|Check which rule your entries still break.
+Verfolge offene Wegenden. Welche Fortsetzungen halten den Weg mit den Vorgaben vereinbar?|Trace the open ends of the path. Which extensions still fit the clues?
+Vergleiche die Zahlen der Inseln mit den Nachbarn, die noch über freie Brücken erreichbar sind.|Compare island numbers with the neighbors still reachable by bridges.
+Vergleiche, welche Zahlen in einem Ring und auf einem Durchmesser bereits vorkommen.|Compare the numbers already used in a ring and along a diameter.
+Welche Zahl kommt in beiden Listen vor?|Which number appears in both lists?
+Schließe dabei die bereits vergebenen Zahlen aus.|Rule out the numbers already used.
+Prüfe vom markierten Zielfeld aus die nächsten erlaubten Sprünge. Welche davon führen näher an den Ausgang?|From the highlighted landing square, check the next legal jumps. Which ones lead closer to the exit?
+Welche neue Menge ergibt sich, wenn das eine Gefäß leer oder das andere voll wird?|What amount results if one vessel empties or the other fills?
+Für die markierte Zahl passt nur eine Lage. Vergleiche die möglichen Rechteckgrößen mit Rand und eingezeichneten Grenzen.|Only one placement fits the highlighted clue. Compare possible rectangle sizes with the outer edge and the borders you drew.
+Notiere für jedes Merkmal, ob die beiden Karten gleich sind. Suche dann eine dritte Karte, die alle vier Merkmale gleichzeitig ergänzt.|For each feature, note whether both cards match. Then find a third card that completes all four features.
+Vergleiche die markierte Karte mit deiner Auswahl. Welche Merkmale müsste eine dritte Karte ergänzen?|Compare the highlighted card with your selection. What features would a third card need?
+Behalte die Leserichtung deiner ersten beiden Buchstaben bei. Prüfe, wie sich das Wort zum Thema fortsetzen lässt.|Keep reading in the direction set by your first two letters. Check how you can continue the word to fit the theme.
+Mit einem weiteren Buchstaben kannst du die aktuelle Folge zu einem Wort ergänzen. Prüfe die noch verfügbaren Endbuchstaben.|One more letter can turn this sequence into a word. Check the possible final letters.
+Teste vier verschiedene Farben. Addiere die beiden Trefferzahlen, um zu erfahren, wie viele dieser Farben im Code vorkommen.|Try four different colors. Add both hit counts to find how many occur in the code.
+Ändere dort die Farbe und halte im Test möglichst viele andere Stellen gleich.|Change the color there and keep as many other positions the same as possible in your test.
+Keines der übrigen Teile kann das markierte Feld abdecken. Prüfe, welche benachbarte Platzierung dort Platz schaffen kann.|None of the remaining pieces can cover the highlighted cell. Check which neighboring piece could move to make room.
+Das markierte Feld lässt sich besonders selten abdecken. Welche freien Teile kannst du dort drehen oder spiegeln, ohne ein belegtes Feld zu berühren?|Few placements cover the highlighted cell. Which unused pieces could you rotate or flip into that space without overlapping another piece?
+Wähle einen möglichen letzten Rechenschritt. Prüfe rückwärts, welche Zwischenergebnisse er braucht und welche Ziffern dafür übrig bleiben.|Choose a possible final operation. Work backwards to see what intermediate values you need and which digits are still available.
+Halbiere oder drittle 24 gedanklich. Welche Teilrechnung könnte einen Faktor liefern? Prüfe auch, ob ein Bruch als Zwischenergebnis hilft.|Halve 24 or divide it by three. Which subexpression could give you a factor? Consider a fraction as an intermediate result.
+Das markierte H hat nur eine mögliche Verbindung. Prüfe, an welches freie Nachbarfeld noch ein zweites unverbundenes H grenzt.|The highlighted H has only one possible connection. Check which empty neighboring cell also touches a second unconnected H.
+Spiele den markierten Zug gedanklich durch. Wohin kann der Minotaurus bei seinen zwei Schritten gelangen?|Think through the highlighted move. Where can the Minotaur go in its two steps?
+Spiele den markierten Zug gedanklich durch. Welche Figur läuft gegen eine Mauer und welche bewegt sich weiter?|Think through the highlighted move. Which figure hits a wall and which keeps moving?
+Vergleiche beide Drehrichtungen für den markierten Block. Welche Zahl kannst du dadurch näher an ihren Platz bringen?|Compare both directions of rotation for the highlighted block. Which number could you move closer to its place?
+Vergleiche vom markierten Kreis aus die kürzeren Abstände. Welche Startstrecken lassen für später noch längere übrig?|Compare the shorter distances from the highlighted circle. Which starting stretches leave longer ones for later?
+Prüfe bei einem möglichen Zug, welche Freiräume er schafft und welche Fortsetzungen danach möglich bleiben.|For a possible move, check what it frees and which moves remain available afterward.
+Prüfe die freien Löcher, die der markierte Stein erreichen kann. Welche Sprünge bleiben anschließend für seine Nachbarn möglich?|Check the holes the highlighted peg can reach. What jumps would still be possible for its neighbors afterward?
+Vergleiche den markierten Stein mit seinem Zielplatz. Welche weiteren Steine kannst du erreichen, wenn du die Lücke an seine jetzige Stelle verschiebst?|Compare the highlighted tile with its target position. What other tiles can you reach if you move the gap to its current position?
+Suche einen freien Partner für den markierten Stein. Welche weiteren Steine werden nach dem Entfernen dieses Paars zugänglich?|Find a free match for the highlighted tile. Which other tiles become accessible when you remove that pair?
+Vergleiche die oberste Farbschicht des markierten Gefäßes mit den anderen. Wo passt sie hinein und welche Farbe wird dadurch frei?|Compare the top layer of the highlighted tube with the others. Where could it go and which color would that expose?
+Vergleiche die markierte Karte mit den offenen Karten der anderen Spalten. Wo passt der nächsthöhere Rang mit anderer Farbe?|Compare the highlighted card with the exposed cards in the other columns. Where is the next higher rank in the opposite color?
+Welche Karte würde frei, wenn du die markierte Karte vorübergehend in eine freie Zelle legst?|Which card would be exposed if you moved the highlighted card to a free cell for now?
+Vergleiche Farbe und Rang der markierten Karte mit den Zielstapeln. Auf welchem kannst du die Reihenfolge fortsetzen?|Compare the highlighted card's suit and rank with the foundations. Which foundation can it continue?
+Vergleiche kurze und lange Abstände. Für den Schluss müssen längere Strecken übrig bleiben.|Compare short and long distances. Save longer stretches for the end.
+Suche eine Zeile oder Spalte, aus der sich die gemeinsame Summe oder das gemeinsame Produkt ableiten lässt.|Look for a row or column that reveals the common sum or product.
+Zähle die Felder gleich großer Gruppen. Welche Gruppen sind vollständig und welche müssen noch wachsen?|Count the cells in groups with the same number. Which groups are complete and which need to grow?
+Kombiniere die Ziffernsumme und die Reihenfolge mit den Rückmeldungen der Testcodes.|Combine the digit sum and order with the feedback from the trial codes.
+Beginne bei einer Zahl mit wenig Platz. Welche Rechtecke passen zwischen Rand, Grenzen und andere Zahlen?|Start with a number that has little room. Which rectangles fit between the edge, borders and other numbers?
+Suche ein H mit wenigen freien Nachbarfeldern. An welchem möglichen O gäbe es noch ein zweites H?|Find an H with few empty neighbors. Which possible O also touches a second H?
+Beginne bei Zahlenfeldern mit null offenen Angriffen. Welche Richtungen sind für die übrigen Figuren ausgeschlossen?|Start with numbered squares that need no more attacks. Which directions does that rule out for the remaining pieces?
+Vergleiche die Lage einer Zahl mit ihrem Zielfeld. Welcher Drehblock bringt sie näher ans Ziel?|Compare a number's position with its target. Which block could rotate it closer?
+Verfolge mehrere mögliche Sprünge. Welche Zielfelder öffnen einen kürzeren Weg zum Ausgang?|Trace several legal jumps. Which landing squares open a shorter route to the exit?
+Prüfe zuerst Schachs, Schlagzüge und Drohungen. Rechne jeweils die stärkste Antwort des Gegners.|Start with checks, captures and threats. Calculate the opponent's strongest reply to each.
+Beim Umfüllen wird entweder das Quellgefäß leer oder das Zielgefäß voll. Welche neuen Füllstände erreichst du dadurch?|A pour either empties the source or fills the destination. Which new levels can you reach this way?
+Prüfe für ein Wort mehrere Bedeutungen. Suche ein Thema, das zu vier der übrigen Wörter passt.|Consider several meanings of one word. Look for a theme shared by four remaining words.
+Achte auf leere Ziellöcher und vereinzelte Steine. Welche Sprünge halten möglichst viele Steine verbunden?|Look for empty landing holes and isolated pegs. Which jumps keep the pegs connected?
+Vergleiche die obersten Farben und die freien Plätze. Welches Umfüllen legt eine verdeckte Farbe frei oder bündelt gleiche Farben?|Compare the top colors and free space. Which pour exposes a hidden color or brings matching colors together?
+Nutze die Lücke, um einen Stein näher an seinen Zielplatz zu bringen. Halte fertige Reihen möglichst zusammen.|Use the gap to move a tile closer to its target. Keep completed rows together where possible.
+Suche unter den freien Paaren nach einem, das andere Steine freilegt. Berücksichtige die Seiten und die obere Ebene.|Find a free pair whose removal opens other tiles. Check both the sides and the upper layer.
+Welche Karte möchtest du freilegen? Prüfe, ob ein Zielstapel, eine freie Zelle oder eine passende Spalte dabei hilft.|Which card do you want to free? Check whether a foundation, free cell or matching column can help.
+Prüfe jedes Merkmal einzeln. Bei zwei Karten entscheidet Gleichheit oder Verschiedenheit, was die dritte Karte braucht.|Check each feature separately. The first two cards determine whether the third needs the same value or a different one.
+Lies den Ring von verschiedenen Startpunkten in beide Richtungen. Welche Buchstabenfolge passt zum Thema?|Read the ring from different starting points in both directions. Which sequence fits the theme?
+Zerlege die Zielzahl in einfache Teilrechnungen. Welche Ziffern kannst du für die Teilergebnisse verwenden?|Break the target into simple subexpressions. Which digits can you use to make their results?
+Zerlege 24 in Faktoren oder Summanden. Kannst du die vier Zahlen in zwei passende Teilrechnungen aufteilen?|Break 24 into factors or summands. Can you split the four numbers into two expressions that fit?
+Beginne mit dem Pflichtbuchstaben und versuche geläufige Wortanfänge oder Endungen.|Start with the required letter and try common beginnings or endings of words.
+Beginne bei freien Ecken und engen Lücken. Welche unbenutzten Teile passen dort gedreht oder gespiegelt hinein?|Start with uncovered corners and narrow gaps. Which unused pieces fit after rotating or flipping them?
+Trenne richtige Farben von richtigen Positionen. Vergleiche zwei Versuche, die sich möglichst wenig unterscheiden.|Distinguish correct colors from correct positions. Compare two guesses that differ as little as possible.
+Rechne erst deinen Schritt, dann beide Schritte des Minotaurus. Wo blockiert eine Mauer seinen bevorzugten Weg?|Work out your step and then both steps of the Minotaur. Where does a wall block its preferred route?
+Verfolge beide Figuren gleichzeitig. Eine Mauer kann eine Figur anhalten, während die andere weiterzieht.|Trace both figures at once. A wall can stop one figure while the other moves.
+Beginne bei einem Hinweis, der zwei Merkmale direkt verbindet. Nutze das Raster, um andere Paarungen derselben Zeile oder Spalte auszuschließen.|Start with a clue that links two attributes directly. Use the grid to rule out other pairings in the same row or column.
+Vergleiche feste Termine und Zeitabstände. Welches Ereignis hat dadurch am wenigsten mögliche Zeitfenster?|Compare fixed appointments and time intervals. Which event has the fewest possible time slots?
+Vergleiche bei einer Person die Aussagen in ihrer Reihenfolge. Prüfe für jede Rolle, welches Muster aus Wahrheit und Lüge möglich ist.|Read one person's statements in order. For each role, check which pattern of truths and lies is possible.
+Wähle Eingaben, bei denen die noch möglichen Regeln verschiedene Ergebnisse vorhersagen.|Choose inputs for which the remaining rules predict different outputs.
+Vergleiche in einer vollständigen Zeile und Spalte jeweils nur ein Merkmal. Form und Position können unterschiedlichen Regeln folgen.|Compare one feature at a time in a complete row and column. Shape and position can follow different rules.
+Finde zwei Flächen, die sich beim Falten gegenüberliegen. Solche Paare können nie an derselben Ecke sichtbar sein.|Find two faces that become opposite when folded. They can never both be visible at the same corner.
+Suche zwei Waagen mit denselben Symbolgruppen und unterschiedlichen Referenzgewichten.|Look for two scales with the same groups of symbols and different reference weights.
+Gehe von der Ergebniszahl aus rückwärts. Welcher Rechenschritt kam zuletzt und wie kannst du ihn rückgängig machen?|Work backwards from the result. Which operation came last and how can you undo it?
+Jede Lücke steht für dieselbe Zahl. Schreibe dafür überall x und vereinfache zunächst beide Seiten.|Every blank stands for the same number. Write x in each blank, then simplify both sides.
+Beginne mit zwei der sechs Zahlen. Ein gemeinsamer Teiler muss bei beiden ohne Rest aufgehen.|Start with two of the six numbers. A common divisor must divide both without a remainder.
+Beginne bei einem Mittelpunkt nahe am Rand. Prüfe zu jedem Kandidatenfeld, wo sein Gegenstück nach einer halben Drehung liegt.|Start with a center near an edge. For each possible cell, find its counterpart after a half turn.
+Beginne bei einer Randzahl mit wenig Spielraum. Wasser füllt im selben Becken auf gleicher Höhe alle Felder und auch die Ebenen darunter.|Start with a margin clue with few options. Water fills every cell on the same level in a tank and all levels below.
+Vergleiche Randzahlen, freie Felder und übrige Schiffslängen. Die Diagonalen eines Schiffsfeldes bleiben frei.|Compare margin clues, free cells and the lengths of remaining ships. The diagonals of a ship cell stay empty.
+Beginne bei einer Bedingung zu direkten Nachbarn. Vergleiche sie mit den festen und den noch schaltbaren Leitungen.|Start with a clue about direct neighbors. Compare it with the fixed and switchable connections.
 Falsche anzeigen|Show mistakes
 Falsche ausblenden|Hide mistakes
 Erzeuge Rätsel und prüfe die Lösbarkeit …|Generating and checking the puzzle …
@@ -510,10 +586,26 @@ const dynamic = [
     [/^Für die markierte Stelle bleiben damit (.+) als Kandidaten\.$/, "The highlighted cell still has these candidates: $1."],
     [/^Für die markierte Stelle kannst du (.+) streichen\.$/, "Eliminate $1 from the highlighted cell."],
     [/^Für die markierte Stelle bleibt damit nur (.+)\.$/, "Only $1 fits the highlighted cell."],
-    [/^Am Knoten ([A-Z]) muss Abfluss minus Zufluss (-?\d+) ergeben\. (.+)$/,
-        (_, node, total, next) => `At node ${node}, outflow minus inflow must equal ${total}. ${translate(next)}`],
-    [/^Fasse die Knoten (.+) zusammen\. Über ihre äußeren Leitungen fließen (\d+) Einheiten mehr hinaus als hinein\. (.+)$/,
-        (_, nodes, total, next) => `Group nodes ${nodes}. Across their boundary, ${total} more units must flow out than in. ${translate(next)}`],
+    [/^Am Knoten ([A-Z]) muss Abfluss minus Zufluss (-?\d+) ergeben\.$/, "At node $1, outflow minus inflow must equal $2."],
+    [/^Fasse die Knoten (.+) zusammen\. Über ihre äußeren Leitungen fließen (\d+) Einheiten mehr hinaus als hinein\.$/,
+        "Group nodes $1. Across their boundary, $2 more units must flow out than in."],
+    [/^Tipp ([12]) von 2 · (.+)$/s, (_, stage, hint) => `Hint ${stage} of 2 · ${translate(hint)}`],
+    [/^Betrachte (Zeile|Spalte) (\d+)\. Welche Spielregel schränkt dort die Möglichkeiten ein\.$/,
+        (_, axis, index) => `Look at ${axis === "Zeile" ? "row" : "column"} ${index}. Which rule limits the possibilities there?`],
+    [/^Betrachte die Bilanz bei (.+)\. Welche Leitungen können dort Strom hinein- oder hinausführen\?$/,
+        "Look at the balance at $1. Which lines can carry power in or out?"],
+    [/^Betrachte die Gruppe bei (.+)\. Welche Werte sind dort bereits vergeben\?$/,
+        (_, area) => `Look at the group near ${translate(area)}. Which values are already used?`],
+    [/^Vergleiche die Vorgaben nahe (.+)\. Welche davon schränken sich gegenseitig ein\?$/,
+        (_, area) => `Compare the clues near ${translate(area)}. Which ones constrain each other?`],
+    [/^Betrachte die Gleichung „(.+)“\.$/, "Look at the equation “$1”."],
+    [/^Vergleiche die Gleichungen „(.+)“ und „(.+)“\.$/, "Compare the equations “$1” and “$2”."],
+    [/^Prüfe zuerst die (Spur|Spuren) (.+)\.$/,
+        (_, label, clues) => `Start with ${label === "Spur" ? "clue" : "clues"} ${clues}.`],
+    [/^Vergleiche die Füllstände von ([A-Z]) und ([A-Z])\.$/, "Compare the levels in $1 and $2."],
+    [/^Vergleiche die möglichen Farben an Stelle (\d+)\.$/, "Compare the possible colors at position $1."],
+    [/^Welche Möglichkeiten scheiden damit für „(.+)“ aus\?$/, (_, key) => `Which possibilities does this rule out for “${translate(key)}”?`],
+    [/^Welche Ziffer passt an Stelle (\d+), wenn du danach auch (\d+) prüfst\?$/, "Which digit fits position $1 when you also check $2?"],
     [/^Setze genau (\d+) Brücken zwischen die markierten Inseln\.$/, "Place $1 bridges between the highlighted islands."],
     [/^Prüfe die Spur(?:en)? (.+)\. Drücke Tipp erneut, um die Person zu sehen\.$/, "Check clue $1. Ask for another hint to highlight the person."],
     [/^Die markierte Person (.+) lässt sich mit diesen Spuren eindeutig zuordnen\.$/, "These clues determine the role of the highlighted person, $1."],
