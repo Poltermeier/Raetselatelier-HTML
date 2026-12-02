@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=4";
+import puzzles from "./catalog-data.js?v=5";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=3";
 
@@ -431,6 +431,15 @@ Stockfish geprüft|Verified with Stockfish
 Matt & Stockfish geprüft|Mate verified with Stockfish
 Partie gegen die Engine|Game against the engine
 Scrollmodus|Scroll mode
+Das Spielfeld geht weiter|The board continues
+Du bist noch nicht fertig. Scroll nach rechts, um die übrigen Felder zu sehen.|You are not done yet. Scroll right to see the remaining cells.
+Du bist noch nicht fertig. Scroll nach links, um die übrigen Felder zu sehen.|You are not done yet. Scroll left to see the remaining cells.
+Vergleiche erst ein auffälliges Paar benachbarter Farben.|Start by comparing a distinctive pair of neighboring colors.
+Vergleiche Außenkanten und Einbuchtungen von Silhouette und Teilen.|Compare the edges and notches of the silhouette and pieces.
+Suche ein Rechteck mit vielen Nachbarn und prüfe seine Kanten.|Find a rectangle with many neighbors and examine its edges.
+Eine Regel muss sowohl vor als auch nach der gesuchten Stelle gelten.|A rule must apply both before and after the target position.
+Vergleiche Nachbarzahlen mit dem nächsten Teiler in der Folge.|Compare neighboring numbers with the next divisor in the cycle.
+Vergleiche, wie oft du bei gleichen Bedingungen gewinnst oder verlierst.|Compare how often you win or lose under the same conditions.
 Wische, um den Rest des Spielfelds zu sehen.|Swipe to see the rest of the board.
 Wische über das Spielfeld. Tippe erneut auf Scrollmodus, um weiterzuspielen.|Swipe on the board. Tap Scroll mode again to continue playing.
 Schalte zum Wischen den Scrollmodus ein.|Turn on Scroll mode to swipe the board.
@@ -670,7 +679,12 @@ const dynamic = [
 ];
 
 export function translate(text) {
-    if (language === "de" || typeof text !== "string" || !text) return text ?? "";
+    if (typeof text !== "string" || !text) return text ?? "";
+    if (text.startsWith("␞")) return pick(text.slice(1).split("␟"));
+    if (language === "de") {
+        const embedded = text.indexOf("␞");
+        return embedded === -1 ? text : text.slice(0, embedded) + translate(text.slice(embedded));
+    }
     const direct = exact.get(text.trim());
     if (direct) return direct;
     if (text.startsWith("Tipp · ")) return "Hint · " + translate(text.slice("Tipp · ".length));

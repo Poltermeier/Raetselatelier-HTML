@@ -1,12 +1,12 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **109 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **115 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
 - Suche, Kategorien, Spielzeitfilter, Vorschaubilder und ein Zufallsrätsel.
 - Auf der Startseite stehen das zuletzt pausierte Spiel, eigene Favoriten und die neueste Ergänzung. Favoriten, Spielstatistik und unterstützte Spielstände bleiben lokal im Browser gespeichert. Laufende Botpartien, zeitbasierte Spiele, die beiden längeren Labyrinthe und FreeCell lassen sich im selben Tab fortsetzen.
-- Am Spielfeld stehen je nach Rätsel Notizen, Rückgängig und zweistufige Tipps zur Verfügung. Auf kleinen Bildschirmen lässt sich die Werkzeugleiste unter **Mehr** fixieren. Die Anzeige falscher Eingaben ist für geeignete eindeutige Rätsel verfügbar.
+- Am Spielfeld stehen je nach Rätsel Notizen, Rückgängig und zweistufige Tipps zur Verfügung. Auf kleinen Bildschirmen lässt sich die Werkzeugleiste unter **Mehr** fixieren. Die Anzeige falscher Eingaben ist für geeignete eindeutige Rätsel verfügbar. Auf breiten Spielfeldern weist ein Hinweis auf seitlich verbleibende Felder hin, sobald der sichtbare Bereich bearbeitet ist.
 - Tutorials bieten eine Regelfrage, eine geführte Spielfeldübung oder ein komplettes Mini-Rätsel. Du kannst sie überspringen und im Hilfemenü erneut öffnen. Die Auswahlfragen variieren die Antwortreihenfolge.
 - Unter **Mehr → Rätseldaten** stehen die technischen Informationen. Ein mathematischer Eindeutigkeitsnachweis und ein vollständiger didaktischer Lösungsweg werden getrennt ausgewiesen, soweit die jeweilige Prüfung vorliegt. Ein Seed ermöglicht die Wiederholung unterstützter Aufgaben. JSON-Export, Lösungsansicht und Schwierigkeitswahl sind je nach Rätsel verfügbar.
 - Die Statistik erfasst gelöste Rätsel, gespielte Typen, Spielzeit und Lösungen ohne Hilfe.
@@ -26,6 +26,7 @@ Webport des Rätselkalender-Generators mit **109 spielbaren Rätsel- und Spielty
 - **Crossie** · Setze 1 bis 5 je einmal in jede Zeile, Spalte und in das graue Kreuz in der Mitte.
 - **Einsteinrätsel** · Ordne die Merkmale mit den Hinweisen eindeutig zu.
 - **Ermittlungsakte** · Stufe Personen anhand freigeschalteter Hinweise als schuldig oder unschuldig ein.
+- **Farbenkarte** · Färbe benachbarte Rechtecke mit möglichst wenigen Farben.
 - **Fillomino** · Fülle jede Zelle mit der Größe ihres zusammenhängenden Gebiets.
 - **Harakiri** · Trage jede Zahl genau einmal pro Ring und pro Gerade durch den Mittelpunkt ein.
 - **Hidato** · Bilde eine durchgehende Zahlenkette.
@@ -48,10 +49,12 @@ Webport des Rätselkalender-Generators mit **109 spielbaren Rätsel- und Spielty
 - **Minesweeper** · Finde die Minen.
 - **Netzwerktopologie** · Schalte Verbindungen in Gitternetzen, Clustern, Ringen mit Querverbindungen und hierarchischen Netzen.
 - **Nonogramm - Motiv** · Male die Bildfelder anhand der Blocklängen aus.
+- **Musterwiedererkennung** · Finde alle gedrehten Vorkommen einer farbigen Vorlage im Raster.
 - **Numberlink** · Verbinde gleiche Zahlen durch orthogonale Pfade.
 - **Pfeil-Labyrinth** · Ziehe beliebig weit in Richtung des Pfeils auf deinem aktuellen Feld.
 - **Pipes** · Drehe Rohre, um alle Verbindungen herzustellen.
 - **Pontifex Hashikake** · Verbinde jede Insel mit so vielen Brücken, wie ihre Zahl angibt.
+- **Rekonstruktion** · Wähle die drehbaren Teile, die eine Silhouette lückenlos füllen.
 - **Ripple Effect** · Trage in eine Region der Größe n die Zahlen von 1 bis n ein.
 - **Schach-Labyrinth** · Ziehe wie die Figur auf deinem Feld und lande auf einer Figur der anderen Farbe.
 - **Schachaufstellung** · Setze die geforderten Figuren auf leere Felder.
@@ -88,8 +91,11 @@ Webport des Rätselkalender-Generators mit **109 spielbaren Rätsel- und Spielty
 - **Summe Produkt** · Verwende verschiedene positive ganze Zahlen.
 - **Vier Zahlen – ein Ziel** · Kombiniere die vier vorgegebenen Zahlen zu einem Ausdruck mit dem Zielwert und benutze jede Zahl genau einmal.
 - **Von 1 bis 9** · Setze die Ziffern von 1 bis 9 einmal ein und gleiche sie mit den vorgegebenen Rechnungen ab.
+- **Wettlogik** · Bewerte fiktive Wetten anhand der Wahrscheinlichkeiten und ihres Erwartungswerts.
 - **Windrose** · Trage je eine Zahl in jedes Außenfeld ein.
 - **Zahl gesucht** · Übersetze die Aussage in eine Gleichung und mache die Rechenschritte in umgekehrter Reihenfolge rückgängig.
+- **Zahlenfolge** · Ergänze eine fehlende Zahl oder finde die Zahl, die der Reihenregel widerspricht.
+- **Zahlenlabyrinth** · Finde einen Weg von oben nach unten, der einer Folge von Teilern folgt.
 - **Zehnergitter** · Verwende 0–9 je einmal pro Zeile und erfülle die Spaltensummen.
 
 ### Wörter

@@ -1,5 +1,6 @@
 """Run the original atelier UI and generators in a browser worker."""
 import asyncio
+from collections import Counter
 from concurrent.futures import Future
 import json
 import secrets
@@ -8,6 +9,7 @@ from js import atelierSound, atelierSave, atelierPreferences, atelierReducedMoti
 import tkinter as tk
 
 from raetselkalender import catalog, gui, settings_ui
+from raetselkalender.generators import runs
 from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.chess_annotations import ANNOTATED_CHESS_TYPES
 from raetselkalender.preferences import normalize_preferences
@@ -72,6 +74,17 @@ class BrowserApp(gui.App):
     animate_hearts_cards = animate_popout_coin = not atelierReducedMotion()
 
     sudoku_diagonal_color = "#367db859"  # 35% opacity.
+
+    @staticmethod
+    def discovery_text(german, english):
+        return f"␞{german}␟{english}" if german or english else ""
+
+    def discovery_pressed(self, button, pressed):
+        super().discovery_pressed(button, pressed)
+        tk.send("pressed", button.id, pressed)
+
+    def label_sequence_entry(self, entry):
+        tk.send("label", entry.id, self.discovery_text("Fehlende Zahl", "Missing number"))
 
     def select_for_browser(self, type_id, clear_seed):
         if self.busy or type_id not in self.puzzle_options and type_id not in self.long_options:
@@ -263,10 +276,87 @@ class BrowserApp(gui.App):
             self.save_progress()
 
     def on_change(self, edited_key=None):
+        previous = self.history_state
         super().on_change(edited_key)
+        if (self.history_state is not previous and self.statistics_key is not None
+                and not (self.busy or self.updating or self.note_mode or self.history_restoring
+                         or self.showing_solution or self.statistics_complete or self.error_visible)):
+            self.report_unfinished_board()
         if self.history_restoring or (self.is_nonogram()
                                       and self.nonogram_lives != getattr(self, "checkpoint_lives", None)):
             self.save_progress()
+
+    def report_unfinished_board(self):
+        view = self.puzzle.view
+        zoom = self.canvas.zoom
+        if self.is_nonogram():
+            if self.nonogram_lives == 0:
+                return
+            left, _, step, _, _ = self.nonogram_geometry
+            columns = [
+                (left + (i + .5)*step,
+                 tuple(runs(self.vars[k].get() == "1" for k in self.nonogram_line_keys("col", i))) == tuple(clues))
+                for i, clues in enumerate(view["col_hints"])
+            ]
+        elif view["kind"] == "rectangles":
+            columns = [(28+(c+.5)*52, bool(self.vars[key].get())) for key, _, c, _ in view["clues"]]
+        elif view["kind"] == "routes":
+            columns = self.route_scroll_progress()
+        elif view.get("mode") == "pentomino":
+            left, _, step = self.workshop_geometry
+            occupied = {cell for name, index in self.activity_state["placements"].items()
+                        for cell in self.puzzle.options[name][index]}
+            columns = [(left+(i % view["cols"]+.5)*step, i in occupied)
+                       for i in range(view["rows"]*view["cols"])]
+            columns += [((x+xx)/2, name in self.activity_state["placements"])
+                        for x, _, xx, _, (kind, name) in self.workshop_hitboxes if kind == "piece"]
+        elif self.entries and self.entries.keys() == self.vars.keys():
+            keys = {entry: key for key, entry in self.entries.items()}
+            columns = []
+            for _, kind, coords, options in self.canvas.items.values():
+                if kind != "window" or options["window"] not in keys or options.get("state") == "hidden":
+                    continue
+                key = keys[options["window"]]
+                value = self.vars[key].get().strip()
+                filled = value.lstrip("-").isdigit() and int(value) in self.puzzle.model.domains[key]
+                columns.append((coords[0] / zoom, filled))
+        else:
+            return
+        if columns and not all(filled for _, filled in columns):
+            tk.send("board-unfinished", self.canvas.id, [(x*zoom, filled) for x, filled in columns])
+
+    def route_scroll_progress(self):
+        view = self.puzzle.view
+        left, _, step = self.route_geometry
+        mode = view["mode"]
+        values = self.puzzle.givens | {k: int(var.get() or 0) for k, var in self.vars.items()}
+        selected = [(a, b) for k, a, b in view["edges"] if values[k]]
+        degree = Counter(node for pair in selected for node in pair)
+        if mode == "slitherlink":
+            edges = {frozenset(pair) for pair in selected}
+            columns = []
+            for key, target in view["labels"].items():
+                r, c = map(int, key.split(","))
+                corners = [f"{r},{c}", f"{r},{c+1}", f"{r+1},{c+1}", f"{r+1},{c}"]
+                used = sum(frozenset((a, b)) in edges for a, b in zip(corners, corners[1:]+corners[:1]))
+                columns.append((left+(c+.5)*step, used == int(target)))
+            return columns
+        if mode == "country-road":
+            columns = []
+            for i, region in enumerate(view["regions"]):
+                boundary = sum((a in region) != (b in region) for a, b in selected)
+                used = sum(degree[k] == 2 for k in region)
+                complete = boundary == 2 and used == view["region_clues"].get(i, used)
+                columns.extend((left+(int(k.split(",")[1])+.5)*step, complete) for k in region)
+            return columns
+        terminals = view["labels"].keys() | set(view.get("plates", ()))
+        columns = []
+        for r in range(view["rows"]):
+            for c in range(view["cols"]):
+                key = f"{r},{c}"
+                complete = degree[key] > 0 if mode == "lichtstrahl" else degree[key] == (1 if key in terminals else 2)
+                columns.append((left+(c+.5)*step, complete))
+        return columns
 
     def test_machine(self, a, b):
         super().test_machine(a, b)

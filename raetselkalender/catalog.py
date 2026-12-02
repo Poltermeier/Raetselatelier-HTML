@@ -39,6 +39,7 @@ from .placement_puzzles import chess_placement, harakiri, water
 from .spatial_puzzles import SPATIAL_TITLES, aquarium, battleships, galaxies
 from .network_puzzles import NETWORK_TITLES, TOPOLOGY_FAMILIES, power_grid, topology
 from .switch_matrix import switch_matrix
+from .discovery_puzzles import GENERATORS as DISCOVERY_GENERATORS, TITLES as DISCOVERY_TITLES
 from .picture_nonogram import PICTURE_TITLE, PICTURE_TYPE, picture_nonogram
 from .logic_lab import DIVISOR_LEVELS, GENERATORS as LAB_GENERATORS, TITLES as LAB_TITLES
 
@@ -82,6 +83,7 @@ class PuzzleType:
 
 
 CATALOG = [
+    *(PuzzleType(type_id, title, DISCOVERY_GENERATORS[type_id]) for type_id, title in DISCOVERY_TITLES.items()),
     *(PuzzleType(type_id, title, LAB_GENERATORS[type_id]) for type_id, title in LAB_TITLES.items()),
     PuzzleType("spiral-galaxien", SPATIAL_TITLES["spiral-galaxien"], galaxies),
     PuzzleType("aquarium", SPATIAL_TITLES["aquarium"], aquarium),
@@ -189,7 +191,7 @@ def puzzle_levels(type_id):
     item = BY_ID.get(type_id)
     if item and item.id == "gemeinsamer-teiler":
         return DIVISOR_LEVELS
-    return CLASSIC_LEVELS if type_id == "random" or item and item.id in GRADED_TYPES else STANDARD_LEVELS
+    return CLASSIC_LEVELS if type_id == "random" or item and item.id in GRADED_TYPES | DISCOVERY_TITLES.keys() else STANDARD_LEVELS
 
 
 def random_puzzle_type(seed, difficulty):

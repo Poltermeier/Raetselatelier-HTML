@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=11";
+import { locale, translate } from "./language.js?v=12";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -433,6 +433,28 @@ function updateBoardScrollControls(widget) {
     if (hint.textContent !== translate(message)) hint.textContent = translate(message);
 }
 
+function remindAboutHiddenFields(widget, columns) {
+    const { element } = widget;
+    const left = element.scrollLeft - widget.content.offsetLeft;
+    const right = left + element.clientWidth;
+    if (!widget.scrollControls || widget.scrollReminderShown || currentDialog ||
+        element.scrollWidth - element.clientWidth < 2) return;
+
+    const visible = columns.filter(([x]) => x >= left && x < right);
+    if (!visible.length || visible.some(([, filled]) => !filled)) return;
+    const pending = columns.filter(([, filled]) => !filled);
+    const message = pending.some(([x]) => x >= right)
+        ? "Du bist noch nicht fertig. Scroll nach rechts, um die übrigen Felder zu sehen."
+        : pending.some(([x]) => x < left)
+            ? "Du bist noch nicht fertig. Scroll nach links, um die übrigen Felder zu sehen."
+            : "";
+    if (message) {
+        widget.scrollReminderShown = true;
+        dialogs.push(["Das Spielfeld geht weiter", message, false]);
+        showNextDialog();
+    }
+}
+
 function selection(widget) {
     return [widget.input?.selectionStart ?? 0, widget.input?.selectionEnd ?? 0];
 }
@@ -816,7 +838,13 @@ function applyOperations(operations) {
         case "role": role(widget, args[0]); break;
         case "selection-ready": announce("selected", args[0]); break;
         case "generation": announce("generation", args[0]); break;
-        case "puzzle-ready": announce("puzzle", args); break;
+        case "puzzle-ready":
+            for (const board of widgets.values()) {
+                if (board.scrollControls) board.scrollReminderShown = false;
+            }
+            announce("puzzle", args);
+            break;
+        case "board-unfinished": remindAboutHiddenFields(widget, args[0]); break;
         case "puzzle-progress": announce("progress", args); break;
         case "resume-failed": announce("resume-failed", args[0]); break;
         case "puzzle-solved": announce("solved", args[0]); break;

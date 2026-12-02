@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from itertools import combinations
 from math import prod
 
+from .discovery_puzzles import TITLES as DISCOVERY_TITLES
 from .jump_puzzle import shortest_path_graph
 from .logic_lab import TITLES as LAB_TITLES
 from .network_puzzles import FlowBalance, NETWORK_TITLES, TopologyRule
@@ -22,6 +23,7 @@ MODEL_HINTS = frozenset("""
 """.split())
 
 SPECIAL_HINTS = {
+    **dict.fromkeys(DISCOVERY_TITLES, "discovery_hint"),
     **dict.fromkeys(LAB_TITLES, "logic_lab_hint"),
     **dict.fromkeys(SPATIAL_TITLES.keys() | NETWORK_TITLES.keys(), "spatial_hint"),
     "distance": "distance_hint", "summe-produkt": "sum_product_hint",
@@ -42,6 +44,13 @@ SPECIAL_HINTS = {
 }
 
 HINT_ORIENTATION = {
+    "musterwiedererkennung": "Vergleiche erst ein auffälliges Paar benachbarter Farben.",
+    "rekonstruktion": "Vergleiche Außenkanten und Einbuchtungen von Silhouette und Teilen.",
+    "farbenkarte": "Suche ein Rechteck mit vielen Nachbarn und prüfe seine Kanten.",
+    "zahlenfolge": "Eine Regel muss sowohl vor als auch nach der gesuchten Stelle gelten.",
+    "zahlenlabyrinth": "Vergleiche Nachbarzahlen mit dem nächsten Teiler in der Folge.",
+    "wettlogik": "Vergleiche, wie oft du bei gleichen Bedingungen gewinnst oder verlierst.",
+
     "schaltmatrix": "Zwei Betätigungen desselben Schalters heben sich auf. Überlege für jede Lampe, wie oft sie insgesamt kippen soll.",
     "distance": "Vergleiche kurze und lange Abstände. Für den Schluss müssen längere Strecken übrig bleiben.",
     "summe-produkt": "Suche eine Zeile oder Spalte, aus der sich die gemeinsame Summe oder das gemeinsame Produkt ableiten lässt.",

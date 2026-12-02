@@ -1,8 +1,24 @@
-import { copy, pick } from "./language.js?v=11";
+import { copy, pick } from "./language.js?v=12";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
 const examples = {
+    musterwiedererkennung: {
+        rows: ["◆ ◆ ·", "▲ ● ·", "● ▲ ·"],
+        targets: [3, 5], correct: 5,
+        prompt: ["Die Vorlage ist eine Zweierreihe ● ▲ mit ● als Klickfeld. In welcher Zeile kannst du sie in der gezeigten Drehung markieren?",
+                 "The template is a two-cell row ● ▲ with ● as its anchor. Which row fits the current orientation?"],
+        why: ["Unten liegt ▲ direkt rechts von ●. In der Mitte müsstest du die Vorlage erst um 180° drehen.",
+              "The bottom row has ▲ immediately to the right of ●. The middle row would require a half-turn."],
+    },
+    zahlenlabyrinth: {
+        rows: ["25 17 20", "24 36 42", "31 35 33"],
+        region: [0], targets: [1, 3], correct: 3,
+        prompt: ["Du startest bei 25. Als Nächstes muss die Zahl durch 6 teilbar sein. Auf welches Nachbarfeld gehst du?",
+                 "You start on 25. The next number must be divisible by 6. Which neighboring cell can you enter?"],
+        why: ["24 ist direkt unter 25 und durch 6 teilbar. Bei 17 bleibt beim Teilen ein Rest.",
+              "24 is directly below 25 and divisible by 6. Dividing 17 leaves a remainder."],
+    },
     "spiral-galaxien": {
         rows: ["· · · ·", "■ ○ ? ·", "· ? · ·"], targets: [6, 9], correct: 6,
         prompt: ["Tippe auf das Feld, das bei einer Halbdrehung auf das grüne Feld fällt.", "Tap the cell that rotates onto the green cell in a half-turn."],
