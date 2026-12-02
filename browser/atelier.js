@@ -1,10 +1,10 @@
 import puzzles from "./catalog-data.js?v=5";
-import { preview } from "./previews.js?v=4";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=12";
-import { englishRules } from "./game-rules.js?v=12";
-import { openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=57";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=9";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=9";
+import { preview } from "./previews.js?v=5";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=13";
+import { englishRules } from "./game-rules.js?v=13";
+import { openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=58";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=10";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=10";
 
 
 const $ = (id) => document.getElementById(id);
@@ -431,7 +431,21 @@ function makeGameToolbar(main) {
     });
     more.lastElementChild.append(pin);
     more.lastElementChild.append(technical);
-    toolbar.append(help, more);
+    const details = document.createElement("button");
+    details.id = "game-details-toggle";
+    details.type = "button";
+    details.setAttribute("aria-controls", "game-title game-rules-text");
+    details.setAttribute("aria-pressed", "true");
+    const info = document.createElement("span");
+    info.className = "game-details-icon";
+    info.setAttribute("aria-hidden", "true");
+    info.textContent = "i";
+    const detailsText = document.createElement("span");
+    detailsText.dataset.copy = "puzzleDetails";
+    detailsText.textContent = copy("puzzleDetails");
+    details.append(info, detailsText);
+    details.addEventListener("click", () => setGameDetailsVisible(game.dataset.detailsHidden === "true"));
+    toolbar.append(help, details, more);
     main.querySelector(".tk-role-board-holder").before(toolbar);
     toolbar.addEventListener("click", (event) => {
         if (event.target.closest(".tk-button")) {
@@ -441,7 +455,30 @@ function makeGameToolbar(main) {
     });
 }
 
+function gameDetailsToggleLabel() {
+    const button = $("game-details-toggle");
+    button.setAttribute("aria-label", copy("puzzleDetails"));
+    button.title = copy(game.dataset.detailsHidden === "true" ? "showPuzzleDetails" : "hidePuzzleDetails");
+}
+
+function setGameDetailsVisible(visible) {
+    if (!visible) {
+        const height = ["game-title", "game-rules-text"].reduce((total, id) => {
+            const element = $(id);
+            const style = getComputedStyle(element);
+            return total + element.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
+        }, 0);
+        game.style.setProperty("--puzzle-details-space", `${Math.ceil(height)}px`);
+    } else {
+        game.style.removeProperty("--puzzle-details-space");
+    }
+    game.dataset.detailsHidden = String(!visible);
+    $("game-details-toggle").setAttribute("aria-pressed", String(visible));
+    gameDetailsToggleLabel();
+}
+
 function updateGameDetails() {
+    gameDetailsToggleLabel();
     const { puzzle, meta, rules, kind } = current;
     $("game-tech-text").textContent = translate(meta);
     $("game-rules-text").textContent = locale() === "en" ? englishRules(puzzle, rules) : rules || puzzle.rules[0];
@@ -455,7 +492,10 @@ function updateGameDetails() {
 
 document.addEventListener("atelier:role", ({ detail: { widget, name } }) => {
     if (name === "board-holder") makeGameToolbar(widget.parent.element);
-    if (name === "title") widget.element.tabIndex = -1;
+    if (name === "title") {
+        widget.element.id = "game-title";
+        widget.element.tabIndex = -1;
+    }
     if (name === "rules") widget.element.id = "game-rules-text";
     if (name === "settings") addLanguageSettings(widget.element);
     if (name === "restart-random") widget.onClick = randomPuzzle;
@@ -501,6 +541,7 @@ document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, me
     $("resume-puzzle").disabled = false;
     $("resume-feedback").hidden = true;
     rememberTutorial(puzzle);
+    setGameDetailsVisible(true);
     updateGameDetails();
     if (setup.open) setup.close();
     showGame();

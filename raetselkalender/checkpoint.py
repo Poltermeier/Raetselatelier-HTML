@@ -31,6 +31,8 @@ def decode(value):
 
 def pack_checkpoint(puzzle, state, undo, extras):
     options = {"size": puzzle.view["size"]} if puzzle.type_id in ("katzensuche", "pipes") else {}
+    if puzzle.type_id == "wettlogik":
+        options["wager_version"] = 2 if "scenario_id" in puzzle.view else 1
     if puzzle.view.get("requested_family"):
         options["family"] = puzzle.view["requested_family"]
     return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, options, encode((state, undo, extras))],
@@ -43,4 +45,6 @@ def unpack_checkpoint(payload):
     version, key, seed, level, options, progress = json.loads(payload)
     if version != 1:
         raise ValueError("Unsupported checkpoint version")
+    if key == "wettlogik":
+        options.setdefault("wager_version", 1)
     return key, seed, level, options, decode(progress)

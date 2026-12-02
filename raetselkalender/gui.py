@@ -42,6 +42,7 @@ from .route_ui import RouteUI
 from .strategy_ui import StrategyUI
 from .spring_ui import SpringUI
 from .activity_ui import ActivityUI
+from .deduction_ui import CASE_COLORS
 from .assistance_ui import AssistanceUI
 from .diagonal_ui import DiagonalUI,DIAGONAL_COLOR,WINDOW_COLOR
 from .preferences import load_preferences,VictorySound,save_preferences
@@ -126,6 +127,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         ):
             style.configure(f"{name}.TButton", font=("Helvetica", 9, "bold"), padding=(3, 2),
                             background=background, foreground=foreground, justify="center")
+        for color, (_, fill, border) in CASE_COLORS.items():
+            for selected in ("", "Active"):
+                name = f"Case{color.title()}{selected}.TButton"
+                style.configure(name, background=border if selected else fill,
+                                foreground="white" if selected else INK, padding=(3, 2),
+                                font=("Helvetica", 9, "bold"), justify="center")
         style.configure("Accent.TButton", background=ACCENT, foreground="white")
         style.map("Accent.TButton", background=[("active", "#34775d")])
         style.configure("NotesOn.TButton", background=ACCENT, foreground="white")
@@ -267,6 +274,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.meta.pack(anchor="w", pady=(4, 8))
         self.rules = ttk.Label(self.main, text="", wraplength=730, justify="left", font=("Helvetica",12))
         self.rules.pack(anchor="w", pady=(0, 12))
+        self.details_visible = True
+        self.details_button = ttk.Button(sidebar, text="Titel und Regeln ausblenden", command=self.toggle_puzzle_details)
+        self.details_button.pack(fill="x", pady=(8, 0))
         self.setup_assistance()
         self.setup_picture_nonogram_toolbar()
         self.board_holder = ttk.Frame(self.main)
@@ -740,6 +750,17 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             next(iter(self.entries.values())).focus_set()
         else:
             self.canvas.bind('<Button-1>',lambda event:self.canvas.focus_set(),add='+')
+
+    def toggle_puzzle_details(self):
+        self.details_visible = not self.details_visible
+        if not self.details_visible:
+            self.title.pack_forget()
+            self.rules.pack_forget()
+            self.details_button.configure(text="Titel und Regeln einblenden")
+        else:
+            self.title.pack(anchor="w", before=self.meta)
+            self.rules.pack(anchor="w", pady=(0, 12), after=self.meta)
+            self.details_button.configure(text="Titel und Regeln ausblenden")
 
     def resize_rules(self, event):
         width = max(250,event.width-12)
@@ -1221,6 +1242,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         if self.puzzle.view['kind']=='activity':
             self.cancel_pour_animation()
             self.activity_state=self.initial_activity_state();self.activity_selected=None
+            if self.puzzle.view.get("mode") == "ermittlungsakte":
+                self.case_paint = None
             self.on_change();return
         if self.puzzle.view['kind'] == 'pouring':
             self.set_pour_rows([('', '')])

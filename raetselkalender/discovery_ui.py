@@ -1,4 +1,5 @@
 """Boards and controls for the discovery puzzles."""
+from fractions import Fraction
 import tkinter as tk
 
 from .board_canvas import BoardEntry
@@ -292,19 +293,23 @@ class DiscoveryUI:
         view = self.puzzle.view
         state = self.activity_state
         self.tile((12, 12, 352, 296), "#edf1ea")
-        self.discovery_label(24, 26, *view["scenario"], size=13, width=314)
+        title = view.get("scenario_title")
+        if title:
+            self.discovery_label(24, 23, *title, size=15, bold=True, width=314)
+        self.discovery_label(24, 57 if title else 26, *view["scenario"], size=13, width=314)
         profit, stake = view["profit"], view["stake"]
         self.discovery_label(24, 221, f"Bei Gewinn · +{profit} Punkte", f"If you win · +{profit} points", bold=True)
         self.discovery_label(24, 252, f"Bei Verlust · −{stake} Punkte", f"If you lose · −{stake} points", bold=True)
         if state["submitted"]:
-            wins, total = view["wins"], view["total"]
+            win = Fraction(view["wins"], view["total"])
+            loss = 1-win
             a, b = view["expectation"]
             result = f"{a}/{b}" if b != 1 else str(a)
             correct = state["entries"] == self.puzzle.solution
             headline = ("Richtig entschieden", "Good decision") if correct else ("Anders entscheiden", "Choose differently")
             self.discovery_label(15, 379, *headline, bold=True)
-            math = f"({wins}/{total}) × {profit} − ({total-wins}/{total}) × {stake} = {result}"
-            self.discovery_label(15, 407, f"Gewinnchance · {wins} von {total}", f"Chance to win · {wins} out of {total}", size=11)
+            math = f"({win}) × {profit} − ({loss}) × {stake} = {result}"
+            self.discovery_label(15, 407, f"Gewinnwahrscheinlichkeit · {win}", f"Chance to win · {win}", size=11)
             self.word_text(15, 434, math, size=11, width=334)
             argument = view["argument"]
             self.discovery_label(15, 463, *argument, size=11, width=334)

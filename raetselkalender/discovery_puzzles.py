@@ -8,6 +8,7 @@ import random
 from .difficulty import CLASSIC_LEVELS
 from .puzzle import LogicalProofMissing, Puzzle
 from .solver import Model
+from .wager_scenarios import WAGER_SCENARIOS
 
 
 TITLES = {
@@ -465,7 +466,7 @@ def number_maze(seed, difficulty):
 
 # Independently authored scenarios based on standard probability examples.
 # Return the exact event probability, its sample space, and the counting argument.
-def wager_event(rng, level):
+def legacy_wager_event(rng, level):
     if level == 0:
         face = rng.randint(2, 5)
         return ((f"Du wirfst einen fairen Würfel. Du gewinnst bei {face} oder höher.",
@@ -508,10 +509,17 @@ def wager_event(rng, level):
                    "Your first choice is wrong with probability 2/3. In those cases, switching always wins."))
 
 
-def betting_logic(seed, difficulty):
+def betting_logic(seed, difficulty, *, wager_version=2):
     rng = random.Random(seed)
     level = stage(difficulty)
-    scenario, wins, total, argument = wager_event(rng, level)
+    if wager_version == 1:
+        scenario, wins, total, argument = legacy_wager_event(rng, level)
+        details = {}
+    else:
+        selected = rng.choice(WAGER_SCENARIOS[level])
+        scenario, argument = selected.prompt, selected.explanation
+        wins, total = selected.chances
+        details = {"scenario_id": selected.key, "scenario_title": selected.title}
     probability = Fraction(wins, total)
     profit = rng.randint(2, (9, 14, 20, 32)[level])
     threshold = probability*profit/(1-probability)
@@ -526,7 +534,7 @@ def betting_logic(seed, difficulty):
     expectation = probability*profit - (1-probability)*stake
     return make_puzzle("wettlogik", seed, difficulty,
                        dict(scenario=scenario, argument=argument, wins=wins, total=total, profit=profit, stake=stake,
-                            expectation=(expectation.numerator, expectation.denominator)),
+                            expectation=(expectation.numerator, expectation.denominator), **details),
                        {"answer": int(expectation > 0)}, unique=True)
 
 

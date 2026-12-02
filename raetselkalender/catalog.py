@@ -199,7 +199,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -219,6 +219,10 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
     if family is not None and (item.id != "netzwerktopologie" or type(family) is not str or family not in TOPOLOGY_FAMILIES):
         raise ValueError("Unbekannte Netzform")
     options = {}
+    if wager_version is not None:
+        if item.id != "wettlogik" or type(wager_version) is not int or wager_version not in (1, 2):
+            raise ValueError("Unbekannte Wettlogik-Version")
+        options["wager_version"] = wager_version
     if size is not None:
         options["size"] = size
     if family is not None:

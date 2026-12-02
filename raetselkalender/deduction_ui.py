@@ -12,6 +12,12 @@ BOARD_WIDTH = 458
 INK, MUTED, ERROR = "#233a32", "#63736a", "#94412d"
 GROUP_COLORS = ("#d5e8df", "#e7edd1", "#e0e9f1", "#ecdff0")
 CASE_FILTERS = ("Alle Spuren", "Ungelesen", "Markiert")
+CASE_COLORS = {
+    "red": ("Rot", "#f7d8d5", "#9d3e42"),
+    "yellow": ("Gelb", "#f8eabd", "#84620f"),
+    "blue": ("Blau", "#d9e8f7", "#2a6293"),
+    "green": ("Grün", "#d5eddb", "#1b7048"),
+}
 CASE_TERMS = (
     "Orientierung\nSpalten A bis D laufen senkrecht, Reihen 1 bis 5 waagerecht. Links und rechts beziehen sich auf dieselbe Reihe, "
     "darüber und darunter auf dieselbe Spalte. „Direkt“ meint das nächste Feld.\n\n"
@@ -27,7 +33,7 @@ class DeductionUI:
     def initial_deduction_state(self):
         if self.puzzle.view["mode"] == GROUPS:
             return dict(words=list(self.puzzle.view["words"]), selected=[], found=[])
-        return dict(entries={})
+        return dict(entries={}, colors={})
 
     def render_deduction(self):
         if self.puzzle.view["mode"] == GROUPS:
@@ -161,6 +167,7 @@ class DeductionUI:
 
     def render_case(self):
         self.case_clue_index = 0
+        self.case_paint = None
         self.case_read = set()
         self.case_bookmarks = set()
         self.case_expanded = False
@@ -199,17 +206,26 @@ class DeductionUI:
                                  height=48, style="TButton")
             for value, role in enumerate(ROLES)
         ]
+        self.case_palette = {
+            None: self.activity_button("Person wählen", lambda: self.choose_case_color(None),
+                                       82, 357, 114, height=39, tags=("case-actions",), style="TButton"),
+        }
+        for i, (color, (label, _, _)) in enumerate(CASE_COLORS.items()):
+            self.case_palette[color] = self.activity_button(
+                label, lambda color=color: self.choose_case_color(color), 175+69*i, 357, 63,
+                height=39, tags=("case-actions",), style="TButton",
+            )
         self.case_people = {}
         self.case_coordinates = []
         view = self.puzzle.view
         stride = 390 / len(COLUMNS)
-        left, first_y, row_height = 38, 391, 63
+        left, first_y, row_height = 38, 438, 63
         for column, letter in enumerate(COLUMNS):
             label = tk.Label(self.canvas, text=letter, justify="center", font=("Helvetica", 11, "bold"),
                              background="#eef3ec", foreground=INK)
             self.extra_widgets.append(label)
             self.case_coordinates.append(label)
-            self.canvas.create_window(left + (column + .5) * stride, 346, window=label, width=stride - 5, height=22)
+            self.canvas.create_window(left + (column + .5) * stride, 394, window=label, width=stride - 5, height=22)
         for row, people in enumerate(view["people"]):
             y = first_y + row * row_height
             label = tk.Label(self.canvas, text=str(row+1), anchor="center", font=("Helvetica", 11, "bold"),
@@ -300,8 +316,29 @@ class DeductionUI:
         setattr(self, index_attr, visible[next_position])
         self.paint_activity()
 
+    def choose_case_color(self, color):
+        if self.busy or self.showing_solution:
+            return
+        self.case_paint = None if self.case_paint == color else color
+        self.paint_activity()
+
+    def set_case_color(self, button, color, *, palette=False, pressed=False):
+        if color is not None:
+            button.configure(style=f"Case{color.title()}{'Active' if pressed else ''}.TButton")
+        elif palette:
+            button.configure(style="Accent.TButton" if pressed else "TButton")
+
     def select_case_person(self, name):
         if self.busy or self.showing_solution:
+            return
+        if self.case_paint is not None:
+            colors = self.activity_state.setdefault("colors", {})
+            if colors.get(name) == self.case_paint:
+                del colors[name]
+            else:
+                colors[name] = self.case_paint
+            self.record_history()
+            self.paint_activity()
             return
         had_feedback = bool(self.case_feedback)
         self.case_feedback = ""
@@ -317,7 +354,7 @@ class DeductionUI:
 
     def mark_case_person(self, value):
         name = self.activity_selected
-        if self.busy or self.showing_solution or name is None:
+        if self.busy or self.showing_solution or name is None or self.case_paint is not None:
             return
         entries = self.activity_state["entries"]
         result = self.puzzle.classify(name, value, entries)
@@ -369,6 +406,7 @@ class DeductionUI:
         references = set(clue.anchors) if visible and not collapsed else set()
         if not self.showing_solution and self.case_tip_person:
             references.add(self.case_tip_person)
+        colors = {} if self.showing_solution else self.activity_state.get("colors", {})
         for name, button in self.case_people.items():
             known = name in entries
             role = ROLES[entries[name]] if known else "Offen"
@@ -376,18 +414,25 @@ class DeductionUI:
                 button, f"{name}\n{self.puzzle.view['jobs'][name]}\n{role}", selected=self.activity_selected == name,
                 related=name in references, resolved=known, disabled=self.busy or self.showing_solution,
             )
+            self.set_case_color(button, colors.get(name))
         self.canvas.itemconfigure("case-actions", state="hidden" if self.showing_solution else "normal")
-        editing = not self.busy and not self.showing_solution and self.activity_selected is not None
+        editing = not self.busy and not self.showing_solution and self.activity_selected is not None and self.case_paint is None
+        for color, button in self.case_palette.items():
+            button.configure(state="disabled" if self.busy or self.showing_solution else "normal")
+            self.set_case_color(button, color, palette=True, pressed=self.case_paint == color)
         for button in self.case_roles:
             button.configure(state="normal" if editing else "disabled")
         if not self.showing_solution:
             done, total = len(entries), len(self.case_people)
-            if self.activity_selected:
+            if self.case_paint is not None:
+                prompt = f"{CASE_COLORS[self.case_paint][0]} · Feld antippen, erneut zum Löschen."
+            elif self.activity_selected:
                 prompt = f"Gewählt: {self.activity_selected}"
             else:
                 prompt = "Akte abgeschlossen." if done == total else f"{done}/{total} geklärt · wähle eine Person."
-            self.case_prompt.configure(text=self.case_feedback or prompt, foreground=ERROR if self.case_feedback else INK)
-        self.canvas.configure(scrollregion=(0, 0, 440, 692))
+            feedback = self.case_feedback if self.case_paint is None else ""
+            self.case_prompt.configure(text=feedback or prompt, foreground=ERROR if feedback else INK)
+        self.canvas.configure(scrollregion=(0, 0, 440, 738))
 
     def paint_deduction(self):
         if self.puzzle.view["mode"] == GROUPS:

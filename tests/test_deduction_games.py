@@ -1,8 +1,10 @@
 from collections import Counter
 import unittest
+from unittest.mock import Mock
 
 from raetselkalender.catalog import generate
 from raetselkalender.case_clues import adjacent_run, position_clues
+from raetselkalender.deduction_ui import DeductionUI
 from raetselkalender.gruppen import partition_bank, partition_count, theme_bank
 from raetselkalender.solver import Model, solve
 
@@ -51,6 +53,25 @@ class GruppenTests(unittest.TestCase):
 
 
 class ErmittlungsakteTests(unittest.TestCase):
+    def test_color_marks_are_separate_from_roles_and_support_older_states(self):
+        ui = DeductionUI()
+        ui.busy = ui.showing_solution = False
+        ui.activity_state = {"entries": {"Ada": 0}}
+        ui.activity_selected = "Bea"
+        ui.case_paint = "red"
+        ui.record_history = Mock()
+        ui.paint_activity = Mock()
+
+        ui.select_case_person("Ada")
+        self.assertEqual(ui.activity_state, {"entries": {"Ada": 0}, "colors": {"Ada": "red"}})
+        ui.choose_case_color("blue")
+        ui.select_case_person("Ada")
+        self.assertEqual(ui.activity_state["colors"], {"Ada": "blue"})
+        ui.select_case_person("Ada")
+        self.assertEqual(ui.activity_state, {"entries": {"Ada": 0}, "colors": {}})
+        self.assertEqual(ui.activity_selected, "Bea")
+        self.assertEqual(ui.record_history.call_count, 3)
+
     def test_certified_progression_reveals_one_statement_per_person(self):
         for difficulty in ("mittel", "schwer"):
             for seed in range(20):

@@ -128,6 +128,21 @@ input[type="text"] { background: var(--paper); border: 1px solid #aebdb2; border
   overflow-wrap: normal;
   font: 600 clamp(9px, 13cqw, 15px)/1.1 system-ui, sans-serif !important;
 }
+.tk-canvas-windows .case-color-mark, .tk-canvas-windows .case-color-choice:not([aria-pressed="true"]) {
+  background: var(--case-color, #faf9f3);
+  border-color: var(--case-color-edge, #aebdb2);
+  color: #233a32;
+}
+.tk-canvas-windows .case-color-choice {
+  padding: 1px 3px;
+  font: 650 clamp(10px, 3vw, 13px)/1.1 system-ui, sans-serif;
+}
+.tk-canvas-windows .case-color-choice[aria-pressed="true"] {
+  background: var(--case-color-edge, #27644c);
+  color: white;
+}
+.tk-canvas-windows .case-color-mark.accent { box-shadow: inset 0 0 0 2px #233a32; }
+.tk-canvas-windows .case-color-mark.deduction-linked { border-color: #49402a; }
 .case-name { font-weight: 800; font-size: 1.12em; }
 .case-job { font-size: .92em; }
 .case-status { padding: 1px 3px; border-radius: 4px; font-size: .84em; color: #50645a; background: #e4ebe3; }

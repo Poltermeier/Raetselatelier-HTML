@@ -6,7 +6,7 @@ Webport des Rätselkalender-Generators mit **115 spielbaren Rätsel- und Spielty
 
 - Suche, Kategorien, Spielzeitfilter, Vorschaubilder und ein Zufallsrätsel.
 - Auf der Startseite stehen das zuletzt pausierte Spiel, eigene Favoriten und die neueste Ergänzung. Favoriten, Spielstatistik und unterstützte Spielstände bleiben lokal im Browser gespeichert. Laufende Botpartien, zeitbasierte Spiele, die beiden längeren Labyrinthe und FreeCell lassen sich im selben Tab fortsetzen.
-- Am Spielfeld stehen je nach Rätsel Notizen, Rückgängig und zweistufige Tipps zur Verfügung. Auf kleinen Bildschirmen lässt sich die Werkzeugleiste unter **Mehr** fixieren. Die Anzeige falscher Eingaben ist für geeignete eindeutige Rätsel verfügbar. Auf breiten Spielfeldern weist ein Hinweis auf seitlich verbleibende Felder hin, sobald der sichtbare Bereich bearbeitet ist.
+- Am Spielfeld stehen je nach Rätsel Notizen, Rückgängig und zweistufige Tipps zur Verfügung. **Titel und Regeln** lassen sich für mehr Spielfeldfläche aus- und wieder einblenden. Auf kleinen Bildschirmen lässt sich die Werkzeugleiste unter **Mehr** fixieren. Die Anzeige falscher Eingaben ist für geeignete eindeutige Rätsel verfügbar. Auf breiten Spielfeldern weist ein Hinweis auf seitlich verbleibende Felder hin, sobald der sichtbare Bereich bearbeitet ist.
 - Tutorials bieten eine Regelfrage, eine geführte Spielfeldübung oder ein komplettes Mini-Rätsel. Du kannst sie überspringen und im Hilfemenü erneut öffnen. Die Auswahlfragen variieren die Antwortreihenfolge.
 - Unter **Mehr → Rätseldaten** stehen die technischen Informationen. Ein mathematischer Eindeutigkeitsnachweis und ein vollständiger didaktischer Lösungsweg werden getrennt ausgewiesen, soweit die jeweilige Prüfung vorliegt. Ein Seed ermöglicht die Wiederholung unterstützter Aufgaben. JSON-Export, Lösungsansicht und Schwierigkeitswahl sind je nach Rätsel verfügbar.
 - Die Statistik erfasst gelöste Rätsel, gespielte Typen, Spielzeit und Lösungen ohne Hilfe.
@@ -25,7 +25,7 @@ Webport des Rätselkalender-Generators mit **115 spielbaren Rätsel- und Spielty
 - **Country Road** · Zeichne eine einzige Schleife, die jede Region genau einmal besucht.
 - **Crossie** · Setze 1 bis 5 je einmal in jede Zeile, Spalte und in das graue Kreuz in der Mitte.
 - **Einsteinrätsel** · Ordne die Merkmale mit den Hinweisen eindeutig zu.
-- **Ermittlungsakte** · Stufe Personen anhand freigeschalteter Hinweise als schuldig oder unschuldig ein.
+- **Ermittlungsakte** · Stufe Personen anhand freigeschalteter Hinweise als schuldig oder unschuldig ein. Du kannst Personenfelder mit vier Farben markieren.
 - **Farbenkarte** · Färbe benachbarte Rechtecke mit möglichst wenigen Farben.
 - **Fillomino** · Fülle jede Zelle mit der Größe ihres zusammenhängenden Gebiets.
 - **Harakiri** · Trage jede Zahl genau einmal pro Ring und pro Gerade durch den Mittelpunkt ein.
@@ -91,7 +91,7 @@ Webport des Rätselkalender-Generators mit **115 spielbaren Rätsel- und Spielty
 - **Summe Produkt** · Verwende verschiedene positive ganze Zahlen.
 - **Vier Zahlen – ein Ziel** · Kombiniere die vier vorgegebenen Zahlen zu einem Ausdruck mit dem Zielwert und benutze jede Zahl genau einmal.
 - **Von 1 bis 9** · Setze die Ziffern von 1 bis 9 einmal ein und gleiche sie mit den vorgegebenen Rechnungen ab.
-- **Wettlogik** · Bewerte fiktive Wetten anhand der Wahrscheinlichkeiten und ihres Erwartungswerts.
+- **Wettlogik** · Bewerte fiktive Wetten anhand der Wahrscheinlichkeiten und ihres Erwartungswerts. Es gibt 28 Szenarien vom Busfahrplan bis zum Geburtstagsproblem.
 - **Windrose** · Trage je eine Zahl in jedes Außenfeld ein.
 - **Zahl gesucht** · Übersetze die Aussage in eine Gleichung und mache die Rechenschritte in umgekehrter Reihenfolge rückgängig.
 - **Zahlenfolge** · Ergänze eine fehlende Zahl oder finde die Zahl, die der Reihenregel widerspricht.

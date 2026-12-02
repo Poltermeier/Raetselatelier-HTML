@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=12";
+import { translate } from "./language.js?v=13";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -103,7 +103,7 @@ wortspur|Guess the {letters}-letter German word in {guesses} attempts. The feedb
 buchstabenwerkstatt|Find {words} different German words of at least {length} letters. Use the nine given letters. Every word has to contain the center letter. Each letter tile can be used once per word.
 wortring|Use the theme to find the German word. Start anywhere on the ring and read clockwise or counterclockwise, using every position once. Type the word or select the letters in order.
 gruppen|Sort the German words into four groups of four. Select four words and check whether they belong together. Each word belongs to one group. On Hard, some words may seem to fit several themes before the complete grouping is clear.
-ermittlungsakte|Nordhafen Special Investigations · {caseStory} Everyone is telling the truth. Classify a person only when the revealed clues prove their role. Each confirmed classification reveals a new clue. Diagonally adjacent people also count as neighbors.
+ermittlungsakte|Nordhafen Special Investigations · {caseStory} Everyone is telling the truth. Classify a person only when the revealed clues prove their role. Each confirmed classification reveals a new clue. Diagonally adjacent people also count as neighbors. Use the color palette to mark a person's tile for your own notes.
 schach|Play a regular game of chess against Stockfish. Pick your side and the engine's Elo before starting. After the game, choose Analyze game to review the moves, evaluations and Stockfish's suggested lines. Use Draw arrows to mark the board.
 vier-gewinnt-klassisch|Connect four of your discs horizontally, vertically or diagonally. A coin toss decides who starts. Tap a column or an empty cell to drop a disc to the lowest free space. You play orange and the engine plays blue.
 vier-gewinnt|Connect four of your discs horizontally, vertically or diagonally. A coin toss decides who starts. Tap a column or an empty cell to drop a disc, or tap one of your own bottom discs to remove it. If both sides connect four on the same turn, the player who made the move wins. The third occurrence of the same position with the same side to move is a draw.

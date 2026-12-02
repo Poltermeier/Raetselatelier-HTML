@@ -38,6 +38,9 @@ export const homeText = {
     time: ["Spielzeit", "Play time"],
     anyTime: ["Beliebig", "Any duration"],
     short: ["Bis 10 Min.", "Up to 10 min"],
+    puzzleDetails: ["Titel und Regeln", "Title and rules"],
+    showPuzzleDetails: ["Titel und Regeln einblenden", "Show title and rules"],
+    hidePuzzleDetails: ["Titel und Regeln ausblenden", "Hide title and rules"],
     medium: ["10–25 Min.", "10–25 min"],
     longTime: ["Ab 25 Min.", "25 min and up"],
     allPuzzles: ["Alle Rätsel", "All puzzles"],
@@ -374,6 +377,8 @@ Blau|Blue
 Grün|Green
 Rot|Red
 Gelb|Yellow
+Person wählen|Select person
+Feld antippen, erneut zum Löschen.|Tap a cell. Tap again to clear.
 Orange|Orange
 Rosa|Pink
 Türkis|Teal

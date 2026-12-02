@@ -210,7 +210,8 @@ def ermittlungsakte(seed, difficulty):
     model = Model({name: {0, 1} for name in keys}, [opening.rule, *(clue.rule for clue in statements.values())])
     rules = (f"Sonderkommission Nordhafen · {case_name}. {story} "
              "Alle Aussagen sind wahr. Ordne eine Person erst zu, wenn ihre Rolle aus den offenen Spuren feststeht. "
-             "Jede bestätigte Zuordnung öffnet eine neue Aussage. Nachbarn zählen auch diagonal.")
+             "Jede bestätigte Zuordnung öffnet eine neue Aussage. Nachbarn zählen auch diagonal. "
+             "Mit der Farbpalette kannst du Personenfelder als persönliche Notiz markieren.")
     puzzle = CasePuzzle(MODE, "Ermittlungsakte", rules, model, solution, {},
                         dict(kind="activity", mode=MODE, case_name=case_name, people=areas, jobs=jobs, clues=[opening.export()]),
                         seed, difficulty, opening=opening, statements=statements)

@@ -1,8 +1,12 @@
 from fractions import Fraction
+from itertools import permutations, product
+import json
 import unittest
 
 from raetselkalender.catalog import generate, puzzle_levels
+from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.difficulty import CLASSIC_LEVELS
+from raetselkalender.wager_scenarios import WAGER_SCENARIOS
 from raetselkalender.discovery_puzzles import TITLES, make_puzzle, normalize, pattern_at, reconstruct, variants
 
 
@@ -83,6 +87,34 @@ class DiscoveryPuzzleTests(unittest.TestCase):
             self.assertTrue(puzzle.view["intruder"])
             self.assertTrue(all(term.endswith("i") for term in puzzle.view["terms"]))
             self.assertEqual(puzzle.check(puzzle.solution)[0], "correct")
+
+    def test_each_wager_scenario_is_available_at_its_level(self):
+        for level, pool in zip(CLASSIC_LEVELS, WAGER_SCENARIOS, strict=True):
+            puzzles = [generate("wettlogik", seed, level) for seed in range(140)]
+            self.assertEqual(len(pool), 7)
+            self.assertEqual({p.view["scenario_id"] for p in puzzles}, {entry.key for entry in pool})
+            for entry in pool:
+                self.assertEqual({p.solution["answer"] for p in puzzles if p.view["scenario_id"] == entry.key}, {0, 1})
+
+    def test_combinatorial_probabilities_match_enumeration(self):
+        chances = {entry.key: Fraction(*entry.chances) for pool in WAGER_SCENARIOS for entry in pool}
+        months = list(product(range(12), repeat=4))
+        self.assertEqual(chances["birthday"], Fraction(sum(len(set(m)) < 4 for m in months), len(months)))
+        letters = list(permutations(range(4)))
+        self.assertEqual(chances["envelopes"], Fraction(sum(all(i != v for i, v in enumerate(order)) for order in letters), len(letters)))
+        dice = list(product((2, 2, 4, 4, 9, 9), (1, 1, 6, 6, 8, 8)))
+        self.assertEqual(chances["nontransitive_dice"], Fraction(sum(a > b for a, b in dice), len(dice)))
+
+    def test_old_wager_checkpoints_keep_the_original_scenario(self):
+        expected = generate("wettlogik", 42, "mittel", wager_version=1)
+        payload = json.loads(pack_checkpoint(expected, {}, [], {}))
+        payload[4].clear()  # Version was implicit in existing browser checkpoints.
+        key, seed, level, options, _ = unpack_checkpoint(json.dumps(payload))
+        self.assertEqual(generate(key, seed, level, **options).export(True), expected.export(True))
+        current = generate(key, seed, level)
+        self.assertIn("scenario_id", current.view)
+        _, _, _, options, _ = unpack_checkpoint(pack_checkpoint(current, {}, [], {}))
+        self.assertEqual(generate(key, seed, level, **options).export(True), current.export(True))
 
     def test_bets_have_positive_or_negative_exact_expected_value(self):
         for level in CLASSIC_LEVELS:

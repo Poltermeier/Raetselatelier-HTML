@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=12";
+import { locale, translate } from "./language.js?v=13";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -48,6 +48,7 @@ export function refreshLanguage() {
         }
         if (options.values) setOptions(widget, { values: options.values });
         if (widget.rawName) (input || element).setAttribute("aria-label", translate(widget.rawName));
+        if (widget.caseColor !== undefined) updateCaseColorLabel(widget);
         if (widget.heading && widget.rawTitle) widget.heading.textContent = translate(widget.rawTitle);
         if (widget.scrollControls) {
             widget.scrollControls.toggle.textContent = translate("Scrollmodus");
@@ -211,6 +212,7 @@ function setOptions(widget, changed) {
                     input.append(line);
                 });
                 input.dataset.caseStatus = parts[2] || "";
+                if (widget.caseColor !== undefined) updateCaseColorLabel(widget);
             } else if (cardFace) {
                 const corner = document.createElement("span");
                 corner.className = "hearts-card-index";
@@ -511,6 +513,16 @@ function queueDraw(widget) {
         for (const next of pendingDraw) if (widgets.has(next.id)) paint(next);
         pendingDraw.clear();
     });
+}
+
+function updateCaseColorLabel(widget) {
+    const { input, options, caseColor } = widget;
+    if (caseColor) {
+        const name = options.text.split("\n").map(translate).join(", ");
+        input.setAttribute("aria-label", `${name} · ${translate(caseColor)}`);
+    } else {
+        input.removeAttribute("aria-label");
+    }
 }
 
 function registerImage(id, imageData) {
@@ -851,6 +863,19 @@ function applyOperations(operations) {
         case "puzzle-assisted": announce("assistance", args[0]); break;
         case "chess-puzzle": widget.element.dataset.chessPuzzle = String(args[0]); break;
         case "pressed": widget.input.setAttribute("aria-pressed", String(args[0])); break;
+        case "case-color": {
+            const [label, fill, border, palette] = args;
+            const { input } = widget;
+            input.classList.toggle("case-color-choice", palette);
+            input.classList.toggle("case-color-mark", !palette && Boolean(label));
+            input.style.setProperty("--case-color", fill);
+            input.style.setProperty("--case-color-edge", border);
+            if (!palette) {
+                widget.caseColor = label;
+                updateCaseColorLabel(widget);
+            }
+            break;
+        }
         case "label":
             widget.accessibleName = args[0];
             widget.rawName = args[0];

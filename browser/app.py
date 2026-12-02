@@ -18,6 +18,7 @@ from raetselkalender.sequence_ui import PADS
 from raetselkalender.switch_matrix import SWITCH_GLYPHS
 from raetselkalender.word_games import display_word
 from raetselkalender.placement_puzzles import PIECE_NAMES
+from raetselkalender.deduction_ui import CASE_COLORS
 
 # The browser has a bundled UCI engine accessed by the chess adapter.
 catalog.stockfish_path = lambda: "browser-stockfish"
@@ -166,6 +167,12 @@ class BrowserApp(gui.App):
             tk.send("role", self.case_heading.id, "case-heading")
             tk.send("role", self.case_clue.id, "case-clue")
             tk.send("role", self.case_prompt.id, "case-prompt")
+
+    def set_case_color(self, button, color, *, palette=False, pressed=False):
+        if palette:
+            tk.send("pressed", button.id, pressed)
+        label, fill, border = CASE_COLORS[color] if color is not None else ("", "", "")
+        tk.send("case-color", button.id, label, fill, border, palette)
 
     def register_diagonal_entry(self, key):
         # Transparent inputs keep the board's diagonal visible through the cell.
@@ -426,6 +433,8 @@ class BrowserApp(gui.App):
                 level = "mittel"
             else:
                 form = puzzle.view["numbers"]
+        if puzzle.type_id == "wettlogik":
+            form = puzzle.view.get("scenario_id")
         self.statistics_key = None
         self.statistics_complete = False
         super().load_puzzle(puzzle)

@@ -324,7 +324,12 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
 #atelier .tk-role-body { margin-top: 8px !important; gap: 0; }
 #atelier .tk-role-main { min-height: 0; }
 #atelier .tk-role-title { font-family: Georgia, serif !important; font-size: clamp(23px, 4.7vw, 33px) !important; }
-#atelier .tk-role-board { height: clamp(390px, calc(100dvh - 255px), 790px); min-height: 0; }
+#atelier .tk-role-board {
+    --board-height: clamp(390px, calc(100dvh - 255px), 790px);
+    height: calc(var(--board-height) + var(--puzzle-details-space, 0px));
+    min-height: 0;
+}
+#game-page[data-details-hidden="true"] :is(#game-title, #game-rules-text) { display: none; }
 @media (min-width: 761px) and (min-height: 601px), (min-width: 761px) and (pointer: fine) {
     body:has(#game-page:not([hidden])) {
         display: flex;
@@ -370,6 +375,17 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
     margin: 6px 0 8px;
 }
 .game-toolbar button, .game-toolbar summary { min-height: 40px; }
+#game-details-toggle { display: inline-flex; gap: 7px; align-items: center; justify-content: center; padding-inline: 8px; }
+#game-details-toggle[aria-pressed="false"] { background: #e2eee4; border-color: #698f7c; }
+.game-details-icon {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font: 700 13px/1 Georgia, serif;
+}
 .game-toolbar .tk-widget { margin: 0 !important; align-self: stretch !important; }
 .game-toolbar .game-menu { margin-left: 0; }
 .game-toolbar .game-menu:first-of-type { margin-left: auto; }
@@ -511,10 +527,11 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
     .puzzle-art { aspect-ratio: 5 / 4; }
     .card-body { gap: 6px; padding: 9px; }
     .card-meta { font-size: 11px; flex-wrap: wrap; gap: 4px 6px; }
-    #atelier .tk-role-board { height: clamp(245px, 68svh, 560px); }
-    #atelier .tk-role-board:has(.tk-role-symbol-tile) { height: clamp(400px, calc(220vw - 65px), 820px); }
-    #atelier .tk-role-board:has(.tk-role-sequence-pad) { height: clamp(375px, calc(134vw - 34px), 620px); }
-    #atelier .tk-role-board:has(.maze-direction-dual) { height: clamp(370px, 84svh, 640px); }
+    #game-details-toggle { min-width: 40px; }
+    #game-details-toggle span:last-child { display: none; }
+    #atelier .tk-role-board:has(.tk-role-symbol-tile) { --board-height: clamp(400px, calc(220vw - 65px), 820px); }
+    #atelier .tk-role-board:has(.tk-role-sequence-pad) { --board-height: clamp(375px, calc(134vw - 34px), 620px); }
+    #atelier .tk-role-board:has(.maze-direction-dual) { --board-height: clamp(370px, 84svh, 640px); }
 }
 @media (max-width: 365px) {
     .results-heading h2 { font-size: 22px; }
@@ -528,8 +545,8 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 .game-toolbar #game-tool-notes:has(button:disabled) { display: none; }
 .category-list button { flex: 0 0 auto; }
 @media (max-width: 640px) {
-    #atelier .tk-role-board { height: clamp(245px, 64svh, 510px); }
-    #game-page[data-puzzle="mini-sudoku"] .tk-role-board { height: min(400px, calc(100vw - 2 * var(--site-margin))); }
+    #atelier .tk-role-board { --board-height: clamp(245px, 64svh, 510px); }
+    #game-page[data-puzzle="mini-sudoku"] .tk-role-board { --board-height: min(400px, calc(100vw - 2 * var(--site-margin))); }
 }
 .tutorial-paint {
     display: flex;
