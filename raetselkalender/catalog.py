@@ -37,7 +37,8 @@ from .friedman import friedman
 from .fillomino import fillomino
 from .placement_puzzles import chess_placement, harakiri, water
 from .spatial_puzzles import SPATIAL_TITLES, aquarium, battleships, galaxies
-from .network_puzzles import NETWORK_TITLES, power_grid, topology
+from .network_puzzles import NETWORK_TITLES, TOPOLOGY_FAMILIES, power_grid, topology
+from .switch_matrix import switch_matrix
 from .picture_nonogram import PICTURE_TITLE, PICTURE_TYPE, picture_nonogram
 from .logic_lab import DIVISOR_LEVELS, GENERATORS as LAB_GENERATORS, TITLES as LAB_TITLES
 
@@ -87,6 +88,7 @@ CATALOG = [
     PuzzleType("battleships", SPATIAL_TITLES["battleships"], battleships),
     PuzzleType("netzwerktopologie", NETWORK_TITLES["netzwerktopologie"], topology),
     PuzzleType("stromnetz", NETWORK_TITLES["stromnetz"], power_grid),
+    PuzzleType("schaltmatrix", "Schaltmatrix", switch_matrix),
     PuzzleType("distance", "Distanz", distance),
     PuzzleType("fillomino", "Fillomino", fillomino),
     PuzzleType("h2o", "H₂O", water),
@@ -195,7 +197,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -212,6 +214,13 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None):
     if size is not None:
         valid=type(size) is int and (item.id=='katzensuche' and 4<=size<=10 or item.id=='pipes' and size in PIPE_SIZES)
         if not valid:raise ValueError('Größenauswahl: Katzensuche 4–10; Pipes 4, 5, 7, 10, 12, 15 oder 20')
+    if family is not None and (item.id != "netzwerktopologie" or type(family) is not str or family not in TOPOLOGY_FAMILIES):
+        raise ValueError("Unbekannte Netzform")
+    options = {}
+    if size is not None:
+        options["size"] = size
+    if family is not None:
+        options["family"] = family
     if not item.available:
         raise ValueError(item.unavailable_reason)
     retries = random.Random(seed)
@@ -220,7 +229,7 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None):
         candidate_seed = seed if attempt == 0 else retries.getrandbits(48)
         try:
             generator_level = "schwer" if item.id in GRADED_TYPES else difficulty
-            puzzle = item.generator(candidate_seed, generator_level, size=size) if size is not None else item.generator(candidate_seed, generator_level)
+            puzzle = item.generator(candidate_seed, generator_level, **options)
             if item.id in GRADED_TYPES:
                 tune_difficulty(puzzle, difficulty, deadline=min(deadline, time.monotonic()+1.5))
         except LogicalProofMissing:

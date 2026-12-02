@@ -7,7 +7,7 @@ from random import Random
 
 from .generators import finish
 from .puzzle import LogicalProofMissing
-from .solver import Model, Sum, Table
+from .solver import Contradiction, Model, Sum, restrict
 
 NETWORK_TITLES = {"netzwerktopologie": "Netzwerktopologie", "stromnetz": "Stromnetz"}
 
@@ -52,19 +52,83 @@ def topology_facts(graph, edges):
     return facts
 
 
-def topology(seed, difficulty):
+def topology_layout(family, hard):
+    if family == "grid":
+        width = 4 if hard else 3
+        nodes = "ABCDEFGH"[:2*width]
+        positions = {node: (72+376*(i%width)/(width-1), 110+205*(i//width))
+                     for i, node in enumerate(nodes)}
+        edges = [(nodes[i], nodes[i+1]) for i in range(2*width) if i%width != width-1]
+        edges += [(nodes[i], nodes[i+width]) for i in range(width)]
+        edges += [(nodes[i], nodes[i+width+1]) for i in range(width-1)]
+    elif family == "clusters":
+        nodes = "ABCDEFGH" if hard else "ABCDEF"
+        half = len(nodes)//2
+        cluster = [(75, 96), (70, 315), (197, 200), (152, 370)][:half]
+        positions = {node: (x if i < half else 520-x, y)
+                     for i, node in enumerate(nodes) for x, y in (cluster[i%half],)}
+        edges = [(nodes[i], nodes[j]) for i in range(len(nodes)) for j in range(i+1, len(nodes))
+                 if i//half == j//half]
+        edges += [(nodes[i], nodes[i+half]) for i in range(3)]
+    elif family == "hierarchy":
+        positions = dict(zip("ABCDEFG", ((260, 64), (125, 195), (395, 195), (63, 346),
+                                         (185, 346), (335, 346), (457, 346))))
+        nodes = "".join(positions)
+        edges = [tuple(edge) for edge in ("AB", "AC", "BC", "BD", "BE", "CF", "CG", "DE", "EF", "FG")]
+        if hard:
+            edges.extend((("B", "F"), ("C", "E")))
+    else:
+        nodes = "ABCDEFGH" if hard else "ABCDEF"
+        positions = {a: (260+179*cos(angle), 210+149*sin(angle))
+                     for i, a in enumerate(nodes) for angle in (-pi/2+2*pi*i/len(nodes),)}
+        edges = [(a, nodes[(i+1) % len(nodes)]) for i, a in enumerate(nodes)]
+        edges += [(nodes[i], nodes[i+2]) for i in range(len(nodes)-2)]
+    return nodes, positions, edges
+
+
+TOPOLOGY_FAMILIES = {
+    "grid": "Gitternetz", "clusters": "Vermaschte Cluster",
+    "ring": "Ring mit Querverbindungen", "hierarchy": "Hierarchisches Netz",
+}
+
+
+@dataclass(frozen=True)
+class TopologyRule:
+    keys: tuple[str, ...]
+    nodes: str
+    edges: tuple[tuple[str, str], ...]
+    fact: tuple
+    total: int = 0
+
+    def feasible(self, present, possible):
+        if self.fact[0] == "resilience":
+            return resilient(graph_neighbors(self.nodes, possible), possible)
+        _, a, b = self.fact
+        return (graph_distances(graph_neighbors(self.nodes, possible), a).get(b, float("inf"))
+                <= self.total <= graph_distances(graph_neighbors(self.nodes, present), a).get(b, float("inf")))
+
+    def reduce(self, domains):
+        present = [edge for key, edge in zip(self.keys, self.edges) if domains[key] == {1}]
+        possible = [edge for key, edge in zip(self.keys, self.edges) if 1 in domains[key]]
+        if not self.feasible(present, possible):
+            raise Contradiction
+        for key, edge in zip(self.keys, self.edges):
+            if len(domains[key]) != 2:
+                continue
+            if not self.feasible(present, [other for other in possible if other != edge]):
+                restrict(domains, key, {1})
+            elif self.fact[0] == "distance" and not self.feasible([*present, edge], possible):
+                restrict(domains, key, {0})
+
+
+def topology(seed, difficulty, *, family=None):
     rng = Random(seed)
-    rim = "ABCDE" if difficulty == "mittel" else "ABCDEFG"
-    hub = chr(ord(rim[-1])+1)
-    nodes = rim + hub
-    possible = [(a, rim[(i+1) % len(rim)]) for i, a in enumerate(rim)] + [(a, hub) for a in rim]
+    requested = family
+    random_family = rng.choice(tuple(TOPOLOGY_FAMILIES))
+    family = requested or random_family
+    nodes, positions, possible = topology_layout(family, difficulty == "schwer")
     keys = tuple(edge_key(a, b) for a, b in possible)
-    positions = {a: (260+169*cos(angle), 214+146*sin(angle))
-                 for i, a in enumerate(rim) for angle in (-pi/2+2*pi*i/len(rim),)}
-    positions[hub] = (260, 214)
-    rim_required = 3 if difficulty == "mittel" else 4
-    fixed = set(rng.sample(range(len(rim)), rim_required))
-    fixed.add(rng.randrange(len(rim), len(possible)))
+    fixed = set(rng.sample(range(len(possible)), 3 if difficulty == "mittel" else 4))
     editable = [i for i in range(len(possible)) if i not in fixed]
     candidates = []
     for bits in product((0, 1), repeat=len(editable)):
@@ -102,20 +166,24 @@ def topology(seed, difficulty):
 
     clues = [text(fact) for fact in selected]
     clues.append("Auch beim Ausfall einer beliebigen Verbindung bleibt das ganze Netz verbunden.")
-    # Keep one constraint per condition so the proof can identify which test eliminates an edge.
-    constraints = [Table(keys, tuple(row for row, _ in candidates))]
-    constraints.extend(Table(keys, tuple(row for row, facts in candidates if facts[fact] == target[fact]))
-                       for fact in selected)
-    # One table projects the intersection of the displayed conditions during deduction.
-    constraints.append(Table(keys, tuple(row for row, _ in remaining)))
+    givens = {keys[i]: 1 for i in fixed}
+    constraints = [TopologyRule(keys, nodes, tuple(possible), ("resilience",))]
+    for fact in selected:
+        value = target[fact]
+        if fact[0] == "distance":
+            constraints.append(TopologyRule(keys, nodes, tuple(possible), fact, value))
+        else:
+            affected = keys if fact[0] == "count" else tuple(key for key, edge in zip(keys, possible) if fact[1] in edge)
+            constraints.append(Sum(affected, value))
     return finish("netzwerktopologie", NETWORK_TITLES["netzwerktopologie"],
                   "Schalte die gestrichelten Verbindungen ein oder aus. Die dicken Verbindungen sind fest. "
                   "Alle Bedingungen müssen gleichzeitig gelten. Ein kürzester Weg zählt die Kanten und die Ausfallsicherheit "
                   "prüft jede aktive Verbindung einzeln.",
                   Model(dict.fromkeys(keys, {0, 1}), constraints), dict(zip(keys, solution)),
-                  {keys[i]: 1 for i in fixed},
-                  dict(kind="activity", mode="netzwerktopologie", positions=positions, edges=possible, clues=clues),
-                  seed, difficulty)
+                  givens,
+                  dict(kind="activity", mode="netzwerktopologie", positions=positions, edges=possible,
+                       clues=clues, family=family, family_name=TOPOLOGY_FAMILIES[family], requested_family=requested),
+                  seed, difficulty, require_logic=False)
 
 
 @dataclass(frozen=True)

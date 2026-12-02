@@ -1,0 +1,46 @@
+"""Lossless JSON for the values, notes and moves in a puzzle checkpoint."""
+import json
+
+
+def encode(value):
+    kind = type(value)
+    if kind is dict:
+        return {"map": [[encode(key), encode(item)] for key, item in value.items()]}
+    if kind is list:
+        return [encode(item) for item in value]
+    if kind is tuple or kind is set:
+        return {kind.__name__: [encode(item) for item in value]}
+    if value is None or kind in (str, bool, int):
+        return value
+    raise TypeError("Unsupported checkpoint state")
+
+
+def decode(value):
+    if isinstance(value, dict):
+        if value.keys() == {"map"}:
+            return {decode(key): decode(item) for key, item in value["map"]}
+        if value.keys() == {"tuple"}:
+            return tuple(map(decode, value["tuple"]))
+        if value.keys() == {"set"}:
+            return set(map(decode, value["set"]))
+        raise ValueError("Invalid checkpoint state")
+    if isinstance(value, list):
+        return list(map(decode, value))
+    return value
+
+
+def pack_checkpoint(puzzle, state, undo, extras):
+    options = {"size": puzzle.view["size"]} if puzzle.type_id in ("katzensuche", "pipes") else {}
+    if puzzle.view.get("requested_family"):
+        options["family"] = puzzle.view["requested_family"]
+    return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, options, encode((state, undo, extras))],
+                      ensure_ascii=False, separators=(",", ":"))
+
+
+def unpack_checkpoint(payload):
+    if len(payload) > 250_000:
+        raise ValueError("Checkpoint is too large")
+    version, key, seed, level, options, progress = json.loads(payload)
+    if version != 1:
+        raise ValueError("Unsupported checkpoint version")
+    return key, seed, level, options, decode(progress)

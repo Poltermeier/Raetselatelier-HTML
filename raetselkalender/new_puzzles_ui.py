@@ -5,8 +5,9 @@ import tkinter as tk
 from .friedman import evaluate_friedman
 
 from .new_puzzles import inverse_turns, rotate_block
+from .switch_matrix import SWITCH_GLYPHS
 
-NEW_ACTIVITY_MODES = {"friedman", "twiddle"}
+NEW_ACTIVITY_MODES = {"friedman", "twiddle", "schaltmatrix"}
 INK, MUTED, ACCENT = "#233a32", "#63736a", "#27644c"
 TWIDDLE_START = 28
 
@@ -32,6 +33,9 @@ class NewPuzzlesUI:
         return {"board": self.puzzle.view["initial"], "moves": []}
 
     def render_new_activity(self):
+        if self.puzzle.view["mode"] == "schaltmatrix":
+            self.render_switch_matrix()
+            return
         if self.puzzle.view["mode"] == "friedman":
             self.workshop_entries_ui = {}
             self.friedman_variable = tk.StringVar()
@@ -136,7 +140,9 @@ class NewPuzzlesUI:
         self.on_change()
 
     def prepare_new_activity_solution(self):
-        if self.puzzle.view["mode"] == "friedman":
+        if self.puzzle.view["mode"] == "schaltmatrix":
+            self.activity_state = {"board": 0, "moves": []}
+        elif self.puzzle.view["mode"] == "friedman":
             self.activity_state = {"expression": self.puzzle.result}
         else:
             view = self.puzzle.view
@@ -172,6 +178,9 @@ class NewPuzzlesUI:
         return "Vergleiche beide Drehrichtungen für den markierten Block. Welche Zahl kannst du dadurch näher an ihren Platz bringen?"
 
     def paint_new_activity(self):
+        if self.puzzle.view["mode"] == "schaltmatrix":
+            self.paint_switch_matrix()
+            return
         if self.puzzle.view["mode"] == "friedman":
             expression = self.activity_state["expression"]
             if self.friedman_variable.get() != expression:
@@ -232,7 +241,10 @@ class NewPuzzlesUI:
 
     def on_new_activity_change(self):
         self.paint_activity()
-        if self.puzzle.view["mode"] == "friedman":
+        if self.puzzle.view["mode"] == "schaltmatrix":
+            solved = not self.activity_state["board"]
+            text = self.switch_status()
+        elif self.puzzle.view["mode"] == "friedman":
             solved = self.puzzle.check_expression(self.activity_state["expression"])[0] == "correct"
             text = "Setze die Ziffern in der vorgegebenen Reihenfolge ein."
         else:
@@ -244,6 +256,59 @@ class NewPuzzlesUI:
             self.hide_success(reset=True)
             self.dismiss_error(reset=True)
             self.status.configure(text=text, foreground=INK)
+
+    def render_switch_matrix(self):
+        size = self.puzzle.view["size"]
+        self.switch_buttons = {}
+        for index in range(size*size):
+            row, col = divmod(index, size)
+            self.switch_buttons[index] = self.activity_button(
+                "", lambda i=index: self.flip_switch(i), 62+72*col, 62+72*row, 62, height=62,
+                tags=(f"switch-tile:{index}",), style="TButton")
+        self.paint_switch_matrix()
+
+    def flip_switch(self, index):
+        if self.busy or self.showing_solution or not self.activity_state["board"]:
+            return
+        self.activity_state["board"] ^= self.puzzle.view["masks"][index]
+        self.activity_state["moves"].append(index)
+        self.on_change()
+
+    def switch_status(self):
+        lights = self.activity_state["board"].bit_count()
+        return f"{len(self.activity_state['moves'])} Züge · {lights} Lampen an"
+
+    def paint_switch_matrix(self):
+        view = self.puzzle.view
+        for index, button in self.switch_buttons.items():
+            lit = bool(self.activity_state["board"] & (1 << index))
+            mark = SWITCH_GLYPHS[view["switches"][index]]
+            button.configure(text=f"{'●' if lit else '○'}  {mark}", style="LightOn.TButton" if lit else "LightOff.TButton")
+            self.label_switch(button, index, lit)
+        end = 51+72*view["size"]
+        if self.showing_solution:
+            presses = " · ".join(f"{chr(65+int(i)%view['size'])}{1+int(i)//view['size']}"
+                                 for i, pressed in self.puzzle.solution.items() if pressed)
+            self.word_text(29, end-13, f"Ein möglicher Lösungsweg: {presses}", size=12, width=end-55)
+        self.canvas.configure(scrollregion=(0, 0, end, end+40))
+        self.update_activity_controls()
+        if not self.activity_state["board"]:
+            for button in self.switch_buttons.values():
+                button.configure(state="disabled")
+
+    def label_switch(self, button, index, lit):
+        pass
+
+    def switch_hint(self):
+        board = self.activity_state["board"]
+        if not board:
+            return "Alle Lampen sind aus."
+        masks = self.puzzle.view["masks"]
+        bulbs = [index for index in range(len(masks)) if board & (1 << index)]
+        target = min(bulbs, key=lambda index: sum(bool(mask & (1 << index)) for mask in masks))
+        self.mark_hint_target("switch-tile", target)
+        options = sum(bool(mask & (1 << target)) for mask in masks)
+        return f"{options} Schalter erreichen die markierte Lampe. Welche Auswahl kippt sie ungerade oft?"
 
 
 def formula_preview(expression):

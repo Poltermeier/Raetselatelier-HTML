@@ -1,10 +1,10 @@
-import puzzles from "./catalog-data.js?v=3";
-import { preview } from "./previews.js?v=3";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=10";
-import { englishRules } from "./game-rules.js?v=10";
-import { openSettings, refreshLanguage, selectPuzzle, startEngine } from "./interface.js?v=54";
-import { practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=7";
-import { recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=7";
+import puzzles from "./catalog-data.js?v=4";
+import { preview } from "./previews.js?v=4";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=11";
+import { englishRules } from "./game-rules.js?v=11";
+import { openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=55";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=8";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=8";
 
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +28,24 @@ let engineIsReady = false;
 let selectionRequested = null;
 let lesson;
 let catalogScroll = 0;
+const settingsPrefix = "simons-raetselatelier.";
+
+function stored(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(settingsPrefix + key)) ?? fallback; }
+    catch { return fallback; }
+}
+
+function store(key, value) {
+    try { localStorage.setItem(settingsPrefix + key, JSON.stringify(value)); }
+    catch { /* The current session still works. */ }
+}
+
+const favoriteIds = stored("favorites", []);
+const favorites = new Set(Array.isArray(favoriteIds) ? favoriteIds.filter((id) => byId.has(id)) : []);
+let checkpoint = stored("checkpoint", null);
+if (!byId.has(checkpoint?.id) || typeof checkpoint.snapshot !== "string") checkpoint = null;
+let restoring = false;
+game.dataset.pinToolbar = String(stored("pin-toolbar", false) === true);
 
 const images = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
@@ -124,9 +142,84 @@ function renderCatalog() {
         body.append(title, meta);
         button.append(art, body);
         images.observe(art);
-        return button;
+        return withFavorite(button, puzzle);
     });
     $("puzzle-cards").replaceChildren(...cards);
+}
+
+function favoriteLabel(button, puzzle) {
+    const active = favorites.has(puzzle.id);
+    button.textContent = active ? "♥" : "♡";
+    button.setAttribute("aria-pressed", String(active));
+    button.setAttribute("aria-label", `${copy(active ? "unfavorite" : "favorite")} · ${pick(puzzle.title)}`);
+}
+
+function withFavorite(entry, puzzle) {
+    const card = document.createElement("div");
+    card.className = "catalog-card";
+    const favorite = document.createElement("button");
+    favorite.className = "favorite-toggle";
+    favorite.type = "button";
+    favorite.dataset.favorite = puzzle.id;
+    favoriteLabel(favorite, puzzle);
+    favorite.addEventListener("click", () => {
+        if (favorites.has(puzzle.id)) favorites.delete(puzzle.id);
+        else favorites.add(puzzle.id);
+        store("favorites", [...favorites]);
+        renderPersonal();
+        for (const button of catalog.querySelectorAll(`[data-favorite="${puzzle.id}"]`)) favoriteLabel(button, puzzle);
+        if (!favorite.isConnected) catalog.querySelector(`[data-favorite="${puzzle.id}"]`)?.focus();
+    });
+    card.append(entry, favorite);
+    return card;
+}
+
+function fillPersonalEntry(button, puzzle, label, details = "") {
+    const copyBlock = document.createElement("span");
+    if (label) {
+        const eyebrow = document.createElement("small");
+        eyebrow.textContent = label;
+        copyBlock.append(eyebrow);
+    }
+    const title = document.createElement("strong");
+    title.textContent = pick(puzzle.title);
+    copyBlock.append(title);
+    if (details) {
+        const subtitle = document.createElement("small");
+        subtitle.textContent = details;
+        copyBlock.append(subtitle);
+    }
+    button.replaceChildren(preview(puzzle, locale()), copyBlock);
+}
+
+function personalPuzzle(puzzle) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "personal-entry";
+    fillPersonalEntry(button, puzzle);
+    button.addEventListener("click", () => choosePuzzle(puzzle));
+    return button;
+}
+
+function renderPersonal() {
+    const resume = $("resume-puzzle");
+    const live = current && !current.completed;
+    const puzzle = live ? current.puzzle : byId.get(checkpoint?.id);
+    resume.hidden = !puzzle;
+    if (puzzle) {
+        const difficulty = (live ? current.difficulty : checkpoint.difficulty) || "";
+        const played = live ? currentPlayProgress()?.played : checkpoint.played;
+        const minutes = Math.floor((played || 0) / 60000);
+        const details = [translate(difficulty.charAt(0).toUpperCase()+difficulty.slice(1)),
+                         minutes > 0 ? pick([`${minutes} Min. gespielt`, `${minutes} min played`]) : ""].filter(Boolean).join(" · ");
+        fillPersonalEntry(resume, puzzle, copy("resume"), details);
+    }
+    $("favorites-section").hidden = !favorites.size;
+    $("favorite-puzzles").replaceChildren(...[...favorites].map((id) => {
+        const entry = byId.get(id);
+        return withFavorite(personalPuzzle(entry), entry);
+    }));
+    $("latest-puzzle").replaceChildren(personalPuzzle(byId.get("schaltmatrix")));
 }
 
 function applyLocale() {
@@ -143,6 +236,7 @@ function applyLocale() {
     $("language-toggle").setAttribute("aria-label", pick(["Switch to English", "Auf Deutsch umstellen"]));
     renderFilters();
     renderCatalog();
+    renderPersonal();
     refreshLanguage();
     for (const label of settingsLanguages) {
         if (label.isConnected) {
@@ -212,7 +306,7 @@ function updateSetupTitle() {
 }
 
 function choosePuzzle(puzzle, { random = false } = {}) {
-    if (generationPending || !puzzle) return;
+    if (generationPending || restoring || !puzzle) return;
     if (game.hidden) catalogScroll = window.scrollY;
     chosen = puzzle;
     selectionRequested = puzzle.id;
@@ -251,7 +345,11 @@ function showCatalog() {
     game.hidden = true;
     catalog.hidden = false;
     updatePlayClock({ save: true });
-    $("resume-puzzle").hidden = !current;
+    if (checkpoint && current && !current.completed) {
+        checkpoint = { ...checkpoint, ...currentPlayProgress() };
+        store("checkpoint", checkpoint);
+    }
+    renderPersonal();
     window.scrollTo(0, catalogScroll);
     if (current) document.querySelector(`[data-puzzle="${current.puzzle.id}"]`)?.focus({ preventScroll: true });
 }
@@ -319,6 +417,19 @@ function makeGameToolbar(main) {
     technicalText.id = "game-tech-text";
     technicalText.className = "game-tech";
     technical.append(technicalTitle, technicalText);
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "mobile-pin-toolbar";
+    pin.dataset.copy = "pinToolbar";
+    pin.textContent = copy("pinToolbar");
+    pin.setAttribute("aria-pressed", game.dataset.pinToolbar);
+    pin.addEventListener("click", () => {
+        const enabled = game.dataset.pinToolbar !== "true";
+        game.dataset.pinToolbar = String(enabled);
+        pin.setAttribute("aria-pressed", String(enabled));
+        store("pin-toolbar", enabled);
+    });
+    more.lastElementChild.append(pin);
     more.lastElementChild.append(technical);
     toolbar.append(help, more);
     main.querySelector(".tk-role-board-holder").before(toolbar);
@@ -376,27 +487,64 @@ document.addEventListener("atelier:generation", ({ detail: busy }) => {
     $("setup-tutorial").disabled = busy;
     $("setup-random").disabled = busy;
 });
-document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key] }) => {
+document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key, restored] }) => {
     const puzzle = byId.get(id);
     if (!puzzle) return;
-    current = { puzzle, difficulty, kind, meta, rules };
-    startPuzzleStatistics(id, key);
+    const previous = restored ? checkpoint : null;
+    current = { puzzle, difficulty, kind, meta, rules, key, completed: false };
+    startPuzzleStatistics(id, key, previous);
+    if (!restored) {
+        checkpoint = null;
+        store("checkpoint", null);
+    }
+    restoring = false;
+    $("resume-puzzle").disabled = false;
+    $("resume-feedback").hidden = true;
     rememberTutorial(puzzle);
     updateGameDetails();
     if (setup.open) setup.close();
     showGame();
 });
 
-document.addEventListener("atelier:assistance", ({ detail }) => useAssistance(detail));
-document.addEventListener("atelier:solved", ({ detail }) => recordPuzzleSolved(detail));
+document.addEventListener("atelier:assistance", ({ detail }) => {
+    useAssistance(detail);
+    if (checkpoint && current?.key === detail) {
+        checkpoint = { ...checkpoint, ...currentPlayProgress() };
+        store("checkpoint", checkpoint);
+    }
+});
+document.addEventListener("atelier:progress", ({ detail: [id, difficulty, snapshot] }) => {
+    if (current?.puzzle.id !== id || current.completed) return;
+    checkpoint = { id, difficulty, snapshot, ...currentPlayProgress() };
+    store("checkpoint", checkpoint);
+});
+document.addEventListener("atelier:resume-failed", ({ detail }) => {
+    restoring = false;
+    $("resume-puzzle").disabled = false;
+    $("resume-feedback").hidden = false;
+    $("resume-feedback").textContent = translate(detail);
+});
+document.addEventListener("atelier:solved", ({ detail }) => {
+    recordPuzzleSolved(detail);
+    if (current?.key === detail) {
+        current.completed = true;
+        checkpoint = null;
+        store("checkpoint", null);
+    }
+});
 $("statistics-toggle").addEventListener("click", () => {
     $("statistics-dialog").showModal();
     renderStatistics(puzzles);
 });
 setup.addEventListener("close", () => updatePlayClock({ action: true }));
 
+function newLesson(puzzle) {
+    return { puzzle, step: 0, solved: false, wrong: false, bridges: 0, filled: new Set(), answer: "",
+             mini: {}, choiceOrder: Math.random() < 0.5 ? [0, 1] : [1, 0] };
+}
+
 function startLesson(puzzle) {
-    lesson = { puzzle, step: 0, solved: false, wrong: false, bridges: 0, filled: new Set(), answer: "" };
+    lesson = newLesson(puzzle);
     renderLesson();
     tutorialDialog.showModal();
     updatePlayClock({ save: true });
@@ -503,28 +651,35 @@ function gradePractice(correct) {
     lesson.wrong = !correct;
     renderLesson();
     const next = $("tutorial-next");
-    const retry = $("tutorial-interaction").firstElementChild || $("tutorial-art").querySelector("button");
+    const retry = $("tutorial-interaction").firstElementChild || $("tutorial-art").querySelector("button:enabled, select:enabled");
     (correct ? next : retry)?.focus();
 }
 
 function renderLesson() {
     const { puzzle, step, solved, wrong, bridges } = lesson;
     const exercise = practiceFor(puzzle.id);
+    const miniPuzzle = miniPuzzleFor(puzzle.id);
+    const guided = Boolean(exercise?.targets ||
+        ["pontifex-hashikake", "bild-nonogramm", "mini-sudoku"].includes(puzzle.id));
     $("tutorial-title").textContent = `${copy("tutorialTitle")} · ${pick(puzzle.title)}`;
-    $("tutorial-progress").textContent = pick([`Schritt ${step + 1} von 3`, `Step ${step + 1} of 3`]);
+    const format = copy(miniPuzzle ? "tutorialMini" : guided ? "tutorialGuided" : "tutorialQuestion");
+    $("tutorial-progress").textContent = `${format} · ${pick([`Schritt ${step + 1} von 3`, `Step ${step + 1} of 3`])}`;
     const art = $("tutorial-art");
+    art.classList.toggle("tutorial-mini-board", Boolean(miniPuzzle && step > 0));
     const isBridge = puzzle.id === "pontifex-hashikake" && step > 0;
     const isPaint = puzzle.id === "bild-nonogramm" && step > 0;
     const isMini = puzzle.id === "mini-sudoku" && step > 0;
-    if (isBridge) renderBridgeExercise(art);
+    if (miniPuzzle && step > 0) miniPuzzle.render(art, lesson.mini, step === 1 && !solved, gradePractice);
+    else if (isBridge) renderBridgeExercise(art);
     else if (isPaint) renderPaintExercise(art);
     else if (isMini) renderMiniSudokuExercise(art);
     else if (step > 0 && exercise?.rows) renderPracticeDiagram(art, exercise, solved, step === 1, gradePractice);
     else renderPreview(art, puzzle);
 
-    const examplePrompt = exercise?.prompt ? pick(exercise.prompt) : pick(puzzle.question);
+    const example = miniPuzzle || exercise;
+    const examplePrompt = example?.prompt ? pick(example.prompt) : pick(puzzle.question);
     $("tutorial-instruction").textContent = step === 0 ? pick(puzzle.rules) : step === 2 ?
-        (exercise?.why ? pick(exercise.why) : copy("tutorialReady")) :
+        (example?.why ? pick(example.why) : copy("tutorialReady")) :
         isBridge ? copy("bridgeGoal") : isPaint ? copy("paintFive") : examplePrompt;
     const feedback = $("tutorial-feedback");
     feedback.dataset.result = wrong ? "retry" : solved ? "success" : "";
@@ -536,10 +691,9 @@ function renderLesson() {
     interaction.className = "tutorial-options";
     interaction.replaceChildren();
     if (step === 1 && isMini) addMiniSudokuInput(interaction);
-    if (step === 1 && !isBridge && !isPaint && !isMini && !exercise?.targets) {
+    if (step === 1 && !miniPuzzle && !isBridge && !isPaint && !isMini && !exercise?.targets) {
         const choices = exercise?.choices || [puzzle.correct, puzzle.other];
-        const indices = puzzle.id.length % 2 ? [0, 1] : [1, 0];
-        for (const index of indices) {
+        for (const index of lesson.choiceOrder) {
             const option = document.createElement("button");
             option.type = "button";
             option.textContent = pick(choices[index]);
@@ -581,7 +735,22 @@ $("clear-filters").addEventListener("click", () => {
     search.focus();
 });
 $("back-to-catalog").addEventListener("click", showCatalog);
-$("resume-puzzle").addEventListener("click", showGame);
+$("resume-puzzle").addEventListener("click", async () => {
+    if (current && !current.completed) {
+        showGame();
+        return;
+    }
+    if (!checkpoint || restoring) return;
+    restoring = true;
+    $("resume-puzzle").disabled = true;
+    $("resume-feedback").hidden = false;
+    $("resume-feedback").textContent = copy("generating");
+    engineIsReady = await startEngine();
+    if (engineIsReady) resumePuzzle(checkpoint.snapshot);
+    else document.dispatchEvent(new CustomEvent("atelier:resume-failed", {
+        detail: "Der Spielstand konnte nicht geladen werden.",
+    }));
+});
 $("home-link").addEventListener("click", (event) => {
     event.preventDefault();
     showCatalog();
@@ -614,7 +783,7 @@ tutorialDialog.addEventListener("cancel", (event) => { event.preventDefault(); f
 $("tutorial-close").addEventListener("click", finishLesson);
 $("tutorial-skip").addEventListener("click", finishLesson);
 $("tutorial-reset").addEventListener("click", () => {
-    Object.assign(lesson, { step: 0, solved: false, wrong: false, bridges: 0, filled: new Set(), answer: "" });
+    lesson = newLesson(lesson.puzzle);
     renderLesson();
 });
 $("tutorial-next").addEventListener("click", () => {

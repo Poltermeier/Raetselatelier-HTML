@@ -7,8 +7,8 @@
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=27">
-  <link rel="stylesheet" href="browser/atelier.css?v=9">
-  <script type="module" src="browser/atelier.js?v=12"></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=10">
+  <script type="module" src="browser/atelier.js?v=13"></script>
 </head>
 <body>
   <header class="site-header">
@@ -47,6 +47,19 @@
       <div id="catalog-art" aria-hidden="true"></div>
     </section>
 
+    <section class="catalog-personal" aria-label="Dein Atelier" data-label="yourStudio">
+      <button id="resume-puzzle" class="personal-entry" type="button" hidden></button>
+      <p id="resume-feedback" role="status" hidden></p>
+      <section id="favorites-section" aria-labelledby="favorites-title" hidden>
+        <h2 id="favorites-title" data-copy="favorites">Deine Favoriten</h2>
+        <div id="favorite-puzzles" class="favorite-list"></div>
+      </section>
+      <section aria-labelledby="latest-title">
+        <h2 id="latest-title" data-copy="latest">Neu im Atelier</h2>
+        <div id="latest-puzzle"></div>
+      </section>
+    </section>
+
     <section class="catalog-results" aria-labelledby="results-title">
       <div class="catalog-filters">
         <div id="puzzle-categories" class="category-list" role="group" data-label="category"></div>
@@ -60,7 +73,6 @@
           <h2 id="results-title" data-copy="discover">Rätsel entdecken</h2>
           <p id="result-count" role="status"></p>
         </div>
-        <button id="resume-puzzle" type="button" data-copy="resume" hidden>Weiterspielen</button>
       </div>
       <div id="puzzle-cards" class="puzzle-cards"></div>
       <div id="no-puzzles" class="empty-state" hidden>

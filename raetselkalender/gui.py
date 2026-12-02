@@ -23,6 +23,7 @@ from .hearts import HEARTS_LEVELS
 from .chess_game_ui import ChessGameUI, CHESS_ELOS
 from .chess_annotations import ChessAnnotationsUI
 from .popout_ui import FOUR_LEVEL_LABELS, FOUR_TITLES, PopOutUI
+from .network_puzzles import TOPOLOGY_FAMILIES
 from .paired_maze import MAZE_FORMS, MAZE_TITLES, RANDOM_FORM, generate_maze
 from .paired_maze_ui import PairedMazeUI
 from .board_games_ui import BoardGamesUI
@@ -131,6 +132,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         style.map("NotesOn.TButton", background=[("disabled", "#d1d8cf"), ("active", "#34775d")],
                   foreground=[("disabled", MUTED), ("active", "white")])
         style.configure("DifficultyOn.TButton",background=ACCENT,foreground="white")
+        style.configure("LightOn.TButton", background="#f0ca6c", foreground="#493610")
+        style.configure("LightOff.TButton", background="#e4ede6", foreground="#243d32")
         style.map("DifficultyOn.TButton",background=[("disabled","#d1d8cf"),("active","#34775d")],
                   foreground=[("disabled",MUTED),("active","white")])
         style.configure("TCombobox", padding=5)
@@ -228,6 +231,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.maze_form_choice = ttk.Combobox(self.maze_form_frame, textvariable=self.maze_form,
                                             values=(RANDOM_FORM, *MAZE_FORMS), state="readonly")
         self.maze_form_choice.pack(fill="x", pady=(4, 0))
+        self.topology_form = tk.StringVar(value=RANDOM_FORM)
+        self.topology_form_frame = ttk.Frame(sidebar)
+        ttk.Label(self.topology_form_frame, text="Netzform").pack(anchor="w")
+        self.topology_form_choice = ttk.Combobox(self.topology_form_frame, textvariable=self.topology_form,
+                                                values=(RANDOM_FORM, *TOPOLOGY_FAMILIES.values()), state="readonly")
+        self.topology_form_choice.pack(fill="x", pady=(4, 0))
         self.seed_label=ttk.Label(sidebar, text="Seed (optional)")
         self.seed_label.pack(anchor="w")
         self.seed = ttk.Entry(sidebar)
@@ -356,6 +365,11 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.maze_form_choice.configure(state="disabled" if self.busy else "readonly")
         else:
             self.maze_form_frame.pack_forget()
+        if item is not None and item.id == "netzwerktopologie":
+            self.topology_form_frame.pack(fill="x", pady=(0, 12), before=self.seed_label)
+            self.topology_form_choice.configure(state="disabled" if self.busy else "readonly")
+        else:
+            self.topology_form_frame.pack_forget()
         if item is not None and item.id=='katzensuche':
             self.cat_size_frame.pack(fill='x',pady=(0,12),before=self.seed_label)
             self.cat_size_choice.configure(state='disabled' if self.busy else 'readonly')
@@ -483,6 +497,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         options = {}
         if type_id in MAZE_TITLES:
             options["form"] = self.maze_form.get()
+        elif type_id == "netzwerktopologie":
+            options["family"] = next((key for key, name in TOPOLOGY_FAMILIES.items()
+                                      if name == self.topology_form.get()), None)
         elif type_id == "katzensuche":
             options["size"] = self.cat_size.get()
         elif type_id == "pipes":
@@ -516,7 +533,11 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
                        'Spielregeln geprüft' if puzzle.view['kind'] in ('activity', 'popout') and not puzzle.analysis.get('logical_solvable') else
                        'Eindeutigkeit geprüft' if puzzle.analysis.get('unique') and not puzzle.analysis.get('logical_solvable') else
                        'Spielregeln geprüft' if puzzle.analysis.get("solution_verified") and not puzzle.analysis.get("logical_solvable") else
-                       'Ohne Raten geprüft')
+                       'Spielregeln geprüft')
+        if puzzle.analysis.get("mathematically_unique"):
+            certificate = "Mathematisch eindeutig"
+            certificate += (" · Didaktisch logisch lösbar" if puzzle.analysis.get("didactic_logical")
+                            else " · Didaktischer Lösungsweg offen")
         if puzzle.view['kind'] == 'chess-match':
             color = 'Weiß' if puzzle.view['white'] else 'Schwarz'
             self.meta.configure(text=f"Du spielst {color} · Stockfish {puzzle.view['elo']} Elo")

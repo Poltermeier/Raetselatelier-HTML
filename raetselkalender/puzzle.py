@@ -54,22 +54,30 @@ class Puzzle:
             return "wrong", []
         return "correct", []
 
-    def certify(self) -> None:
+    def certify(self, *, require_logic=True) -> None:
         self.logical_steps = []
-        self.analysis.update(unique=False, logical_solvable=False)
+        self.analysis.update(unique=False, logical_solvable=False, mathematically_unique=False, didactic_logical=False)
         logical = deduce(self.model, self.givens)
         if logical.status == 'contradiction':
             raise ValueError("Die Regeln und Vorgaben widersprechen sich")
-        if not logical.solved:
+        if require_logic and not logical.solved:
             raise LogicalProofMissing("Kein vollständiger Lösungsweg ohne Raten nachgewiesen")
-        if {k: next(iter(v)) for k, v in logical.domains.items()} != self.solution:
+        if logical.solved and {k: next(iter(v)) for k, v in logical.domains.items()} != self.solution:
             raise ValueError("Der hergeleitete Lösungsweg passt nicht zur gespeicherten Lösung")
         result = solve(self.model, self.givens, limit=2, seconds=12)
         if len(result.solutions) != 1 or result.solutions[0] != self.solution:
             raise ValueError("Das Rätsel besitzt keine nachgewiesene eindeutige Lösung")
-        self.logical_steps = logical.steps
-        self.analysis.update(unique=True, logical_solvable=True,
-                             logical_method='constraint_propagation', logical_step_count=len(logical.steps),
+        self.logical_steps = logical.steps if logical.solved else []
+        # A table of complete solutions can prove uniqueness while skipping all
+        # the reasoning. Local tables of tank levels, line patterns and ship
+        # restrictions represent individual published rules.
+        transparent = {"AllDifferent", "Sum", "FlowBalance", "GalaxyRegions", "TopologyRule"}
+        if self.type_id in {"aquarium", "battleships", "nonogramm", "bild-nonogramm"}:
+            transparent.add("Table")
+        didactic = logical.solved and all(step["rule"] in transparent for step in logical.steps)
+        self.analysis.update(unique=True, logical_solvable=logical.solved,
+                             mathematically_unique=True, didactic_logical=didactic,
+                             logical_method='constraint_propagation', logical_step_count=len(self.logical_steps),
                              search_nodes=result.nodes,
                              search_branches=result.branches,
                              difficulty_note="Heuristische Einstufung; noch keine menschliche Kalibrierung.")

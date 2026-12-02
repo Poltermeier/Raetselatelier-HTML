@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=10";
+import { copy, pick } from "./language.js?v=11";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -223,4 +223,185 @@ export function renderPracticeDiagram(target, example, solved, active, picked) {
         diagram.append(tile);
     });
     target.replaceChildren(diagram);
+}
+
+const miniPuzzles = {
+    stromnetz: {
+        prompt: ["Verteile fünf Einheiten von Q über A und B. X braucht drei, Y zwei. Jeder Verteiler gibt genau weiter, was er erhält.",
+                 "Route five units from Q through A and B. X needs three and Y needs two. Each junction sends on exactly what it receives."],
+        why: ["X braucht beide Zuleitungen voll ausgelastet. Y hat nur eine Zuleitung, also muss A insgesamt vier Einheiten weitergeben.",
+              "X needs both incoming lines at capacity. Y has only one incoming line, so A must pass on four units in all."],
+        render: flowPractice,
+    },
+    ermittlungsakte: {
+        prompt: ["Ordne die drei Personen zu. Begründe jede Zuordnung mit einer bereits freigeschalteten Spur.",
+                 "Classify the three people. Use an unlocked clue to justify each decision."],
+        why: ["Jede bewiesene Zuordnung schaltet eine neue Spur frei. Die letzte Spur kann man erst auswerten, wenn Emils Rolle feststeht.",
+              "Each proven classification unlocks a clue. The final clue can only be used once Emil’s role is known."],
+        render: casePractice,
+    },
+    quoridor: {
+        prompt: ["Erreiche mit der blauen Figur die obere Kante. Die rote Übungsfigur bleibt stehen. Über sie darfst du springen, wenn das Feld dahinter frei ist. Der dicke Strich ist eine Mauer.",
+                 "Reach the top edge with the blue pawn. The red practice pawn stays still. You can jump it if the square beyond is free. The thick line is a wall."],
+        why: ["Eine Mauer blockiert nur den Übergang zwischen zwei Feldern. Ein Sprung über die benachbarte Figur kann zwei Schritte ersetzen.",
+              "A wall blocks the crossing between two squares. Jumping an adjacent pawn can replace two steps."],
+        render: quoridorPractice,
+    },
+    schaltmatrix: {
+        prompt: ["Schalte alle Lampen aus. Jeder Klick kippt das Feld und seine direkten Nachbarn. Derselbe Schalter wirkt zweimal wie kein Schalter.",
+                 "Turn every light off. Each click toggles the chosen square and its direct neighbors. Two presses cancel out."],
+        why: ["Für jede anfangs leuchtende Lampe brauchst du eine ungerade Anzahl an Änderungen. Bereits dunkle Lampen brauchen eine gerade Anzahl.",
+              "An initially lit lamp needs an odd number of changes. Lamps that started dark need an even number."],
+        render: switchPractice,
+    },
+};
+
+export function miniPuzzleFor(id) {
+    return miniPuzzles[id];
+}
+
+function exerciseButton(label, action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", action);
+    return button;
+}
+
+function flowPractice(target, state, active, grade) {
+    const lines = [["Q", "A", 4], ["Q", "B", 2], ["A", "X", 2], ["A", "Y", 2], ["B", "X", 1]];
+    state.flows ??= lines.map(() => 0);
+    const panel = document.createElement("div");
+    panel.className = "mini-flow";
+    for (const [index, [from, to, capacity]] of lines.entries()) {
+        const label = document.createElement("label");
+        label.textContent = `${from} → ${to}`;
+        const select = document.createElement("select");
+        for (let amount = 0; amount <= capacity; amount++) select.add(new Option(`${amount} / ${capacity}`, amount));
+        select.value = state.flows[index];
+        select.disabled = !active;
+        select.addEventListener("change", () => { state.flows[index] = Number(select.value); });
+        label.append(select);
+        panel.append(label);
+    }
+    const check = exerciseButton(copy("check"), () => {
+        const balance = { Q: 0, A: 0, B: 0, X: 0, Y: 0 };
+        lines.forEach(([from, to], i) => { balance[from] += state.flows[i]; balance[to] -= state.flows[i]; });
+        grade(balance.Q === 5 && balance.A === 0 && balance.B === 0 && balance.X === -3 && balance.Y === -2);
+    });
+    check.disabled = !active;
+    panel.append(check);
+    target.replaceChildren(panel);
+}
+
+function casePractice(target, state, active, grade) {
+    const names = ["Nora", "Emil", "Mina"];
+    const roles = [false, true, false];
+    const clues = [
+        ["In A1 sitzt eine unschuldige Person.", "The person in A1 is innocent."],
+        ["Direkt rechts von Nora sitzt eine schuldige Person.", "The person immediately to Nora’s right is guilty."],
+        ["Von Emil und Mina ist genau eine Person schuldig.", "Exactly one of Emil and Mina is guilty."],
+    ];
+    state.caseEntries ??= 0;
+    const panel = document.createElement("div");
+    panel.className = "mini-case";
+    const clue = document.createElement("p");
+    clue.textContent = pick(clues[Math.min(state.caseEntries, 2)]);
+    panel.append(clue);
+    for (const [index, name] of names.entries()) {
+        const row = document.createElement("div");
+        row.textContent = `${String.fromCharCode(65+index)}1 · ${name} `;
+        for (const role of [false, true]) {
+            const label = role ? pick(["Schuldig", "Guilty"]) : pick(["Unschuldig", "Innocent"]);
+            const button = exerciseButton(label, () => {
+                if (index !== state.caseEntries || role !== roles[index]) {
+                    grade(false);
+                    return;
+                }
+                state.caseEntries++;
+                if (state.caseEntries === names.length) grade(true);
+                else {
+                    casePractice(target, state, true, grade);
+                    target.querySelector("button:enabled")?.focus();
+                }
+            });
+            button.setAttribute("aria-label", `${name} · ${label}`);
+            button.disabled = !active || index < state.caseEntries;
+            button.classList.toggle("accent", index < state.caseEntries && role === roles[index]);
+            row.append(button);
+        }
+        panel.append(row);
+    }
+    target.replaceChildren(panel);
+}
+
+function quoridorPractice(target, state, active, grade) {
+    const size = 5, opponent = 12;
+    state.pawn ??= 22;
+    const panel = document.createElement("div");
+    panel.className = "mini-grid mini-quoridor";
+    panel.style.setProperty("--columns", size);
+    const wall = (a, b) => Math.min(a,b) === 6 && Math.max(a,b) === 11;
+    const playable = new Set();
+    const [r, c] = [Math.floor(state.pawn/size), state.pawn%size];
+    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        const rr = r+dr, cc = c+dc, near = rr*size+cc;
+        if (rr<0 || rr>=size || cc<0 || cc>=size || wall(state.pawn,near)) continue;
+        if (near !== opponent) playable.add(near);
+        else if (rr+dr>=0 && rr+dr<size && cc+dc>=0 && cc+dc<size && !wall(near,near+dr*size+dc)) {
+            playable.add(near+dr*size+dc);
+        } else {
+            for (const side of [-1,1]) {
+                const corners = [rr+side*dc, cc+side*dr];
+                const diagonal = corners[0]*size+corners[1];
+                if (corners.every((value) => value>=0 && value<size) && !wall(near,diagonal)) playable.add(diagonal);
+            }
+        }
+    }
+    for (let index = 0; index < size*size; index++) {
+        const button = exerciseButton(index === opponent ? "●" : index === state.pawn ? "◆" : index<size ? "·" : " ", () => {
+            state.pawn = index;
+            if (index < size) grade(true);
+            else {
+                quoridorPractice(target, state, true, grade);
+                target.querySelector("button:enabled")?.focus();
+            }
+        });
+        button.setAttribute("aria-label", `${copy("practiceCell")} ${Math.floor(index/size)+1}, ${index%size+1}${index===state.pawn ? " · ◆" : ""}`);
+        button.classList.toggle("accent", index === state.pawn);
+        button.classList.toggle("mini-opponent", index === opponent);
+        button.classList.toggle("mini-wall", index === 6);
+        button.disabled = !active || !playable.has(index);
+        panel.append(button);
+    }
+    target.replaceChildren(panel);
+}
+
+function switchPractice(target, state, active, grade) {
+    const masks = Array.from({length: 9}, (_, index) => {
+        const r = Math.floor(index/3), c = index%3;
+        return Array.from({length: 9}, (_, i) => Math.abs(r-Math.floor(i/3))+Math.abs(c-i%3) <= 1 ? 1<<i : 0)
+            .reduce((mask, bit) => mask | bit, 0);
+    });
+    state.lights ??= masks[0] ^ masks[4] ^ masks[8];
+    const panel = document.createElement("div");
+    panel.className = "mini-grid";
+    panel.style.setProperty("--columns", 3);
+    masks.forEach((mask, i) => {
+        const lit = Boolean(state.lights & (1<<i));
+        const cell = exerciseButton(lit ? "●" : "○", () => {
+            state.lights ^= mask;
+            if (!state.lights) grade(true);
+            else {
+                switchPractice(target, state, true, grade);
+                target.querySelectorAll("button")[i].focus();
+            }
+        });
+        cell.className = lit ? "mini-lit" : "";
+        cell.disabled = !active;
+        cell.setAttribute("aria-pressed", String(lit));
+        cell.setAttribute("aria-label", `${copy("practiceCell")} ${i+1}`);
+        panel.append(cell);
+    });
+    target.replaceChildren(panel);
 }

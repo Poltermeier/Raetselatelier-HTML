@@ -8,10 +8,12 @@ from js import atelierSound, atelierSave, atelierPreferences, atelierReducedMoti
 import tkinter as tk
 
 from raetselkalender import catalog, gui, settings_ui
+from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.chess_annotations import ANNOTATED_CHESS_TYPES
 from raetselkalender.preferences import normalize_preferences
 from raetselkalender.paired_maze import MAZE_TITLES, MOVE_NAMES, WAIT, generate_maze
 from raetselkalender.sequence_ui import PADS
+from raetselkalender.switch_matrix import SWITCH_GLYPHS
 from raetselkalender.word_games import display_word
 from raetselkalender.placement_puzzles import PIECE_NAMES
 
@@ -168,9 +170,15 @@ class BrowserApp(gui.App):
             names = ("Plus", "Minus", "Mal", "Geteilt", "Potenz", "Klammer auf", "Klammer zu")
             for button, label in zip(self.friedman_operators, names):
                 tk.send("label", button.id, label)
-        else:
+        elif self.puzzle.view["mode"] == "twiddle":
             for (r, c), button in self.twiddle_buttons.items():
                 tk.send("label", button.id, f"Block drehen ab Zeile {r+1}, Spalte {c+1}")
+
+    def label_switch(self, button, index, lit):
+        row, col = divmod(index, self.puzzle.view["size"])
+        glyph = SWITCH_GLYPHS[self.puzzle.view["switches"][index]]
+        tk.send("label", button.id, f"Schalter {chr(65+col)}{row+1} {glyph}")
+        tk.send("pressed", button.id, lit)
 
     def render_placement(self):
         super().render_placement()
@@ -248,6 +256,61 @@ class BrowserApp(gui.App):
                 tk.send("puzzle-solved", self.main.id, self.statistics_key)
         return shown
 
+    def record_history(self):
+        state = self.history_state
+        super().record_history()
+        if self.history_state is not state:
+            self.save_progress()
+
+    def on_change(self, edited_key=None):
+        super().on_change(edited_key)
+        if self.history_restoring or (self.is_nonogram()
+                                      and self.nonogram_lives != getattr(self, "checkpoint_lives", None)):
+            self.save_progress()
+
+    def test_machine(self, a, b):
+        super().test_machine(a, b)
+        self.save_progress()
+
+    def save_progress(self):
+        p = self.puzzle
+        if not getattr(self, "statistics_key", None) or self.statistics_complete or self.showing_solution or self.busy:
+            return
+        if p.view["kind"] in {"chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game"}:
+            return
+        if p.view.get("mode") in {"hearts", "freecell"}:
+            return
+        extras = {}
+        if p.view["kind"] == "logic-lab":
+            extras["tests"] = self.lab_tests
+        if self.is_nonogram():
+            extras["nonogram"] = self.nonogram_life_mode, self.nonogram_lives, self.nonogram_mode_locked
+            self.checkpoint_lives = self.nonogram_lives
+        try:
+            snapshot = pack_checkpoint(p, self.capture_history(), self.undo_stack[-12:], extras)
+        except TypeError:
+            return
+        if len(snapshot) > 250_000:
+            snapshot = pack_checkpoint(p, self.capture_history(), [], extras)
+        if len(snapshot) <= 250_000:
+            tk.send("puzzle-progress", self.main.id, p.type_id, p.difficulty, snapshot)
+
+    def resume_progress(self, snapshot):
+        if self.busy:
+            return
+        self.set_busy(True)
+
+        async def restore():
+            try:
+                key, seed, level, options, progress = unpack_checkpoint(snapshot)
+                puzzle = await generate_in_browser(key, seed, level, **options)
+                self.load_puzzle(puzzle, progress=progress)
+            except Exception:
+                self.set_busy(False)
+                tk.send("resume-failed", self.main.id, "Der Spielstand konnte nicht geladen werden.")
+
+        self.root.after(16, lambda: asyncio.ensure_future(restore()))
+
     def show_hint(self):
         super().show_hint()
         if self.hint_message.cget("text"):
@@ -264,9 +327,9 @@ class BrowserApp(gui.App):
         if self.showing_solution:
             tk.send("puzzle-assisted", self.main.id, self.statistics_key)
 
-    def load_puzzle(self, puzzle):
+    def load_puzzle(self, puzzle, *, progress=None):
         seed = secrets.randbits(48) if puzzle.view["kind"] == "chess-match" else puzzle.seed
-        level, form = puzzle.difficulty, puzzle.view.get("form")
+        level, form = puzzle.difficulty, puzzle.view.get("form") or puzzle.view.get("family")
         if puzzle.type_id == "gemeinsamer-teiler":
             if level == "leicht":
                 # These are the same seeded tasks formerly labeled Medium.
@@ -276,12 +339,25 @@ class BrowserApp(gui.App):
         self.statistics_key = None
         self.statistics_complete = False
         super().load_puzzle(puzzle)
+        if progress is not None:
+            state, undo, extras = progress
+            if (state["values"].keys() != self.vars.keys() and puzzle.view["kind"] != "rectangles"
+                    or state["notes"].keys() != self.note_vars.keys()):
+                raise ValueError("Checkpoint does not match the generated board")
+            if "tests" in extras:
+                self.lab_tests = extras["tests"]
+            if "nonogram" in extras:
+                self.nonogram_life_mode, self.nonogram_lives, self.nonogram_mode_locked = extras["nonogram"]
+            self.undo_stack = undo
+            self.restore_history(state)
         self.statistics_key = json.dumps([puzzle.type_id, level, seed, puzzle.view.get("size"), form])
         tk.send("chess-puzzle", self.canvas.id, puzzle.type_id in ANNOTATED_CHESS_TYPES)
         tk.send("puzzle-ready", self.main.id, puzzle.type_id, puzzle.difficulty,
-                puzzle.view["kind"], self.meta.cget("text"), self.rules.cget("text"), self.statistics_key)
+                puzzle.view["kind"], self.meta.cget("text"), self.rules.cget("text"), self.statistics_key, progress is not None)
         if self.statistics_complete:
             tk.send("puzzle-solved", self.main.id, self.statistics_key)
+        else:
+            self.save_progress()
 
     def open_settings(self):
         super().open_settings()
@@ -295,6 +371,7 @@ def start():
     app = BrowserApp(root, difficulty="mittel")
     app.undo_button.configure(text="Rückgängig")
     root.atelier_select = app.select_for_browser
+    root.atelier_resume = app.resume_progress
     sidebar = app.choice.master
     roles = {
         root: "app", sidebar.master.master: "shell", app.settings_button.master: "header",
@@ -312,7 +389,7 @@ def start():
         app.level_description: "setup-difficulty-description",
         app.hearts_level_choice: "setup-hearts", app.popout_level_choice: "setup-four",
         app.chess_settings: "setup-chess", app.cat_size_frame: "setup-cats",
-        app.pipe_size_frame: "setup-pipes", app.maze_form_frame: "setup-maze",
+        app.pipe_size_frame: "setup-pipes", app.maze_form_frame: "setup-maze", app.topology_form_frame: "setup-topology",
         app.seed_label: "setup-seed-label", app.seed: "setup-seed", app.new_button: "setup-start",
         app.assist_panel: "assist", app.hint_button: "game-hint", app.review_button: "game-review",
         app.notes_button: "game-notes", app.undo_button: "game-undo",
@@ -329,7 +406,7 @@ def start():
                           (app.hearts_level_choice, "Hearts-Schwierigkeit"),
                           (app.cat_size_choice, "Feldgröße Katzensuche"),
                           (app.pipe_size_choice, "Feldgröße Pipes"),
-                          (app.maze_form_choice, "Bauform")):
+                          (app.maze_form_choice, "Bauform"), (app.topology_form_choice, "Netzform")):
         tk.send("label", widget.id, label)
     tk.flush()
     return app

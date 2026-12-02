@@ -60,11 +60,11 @@ def first_solution(model: Model, rng: random.Random) -> dict[str, int]:
     return result.solutions[0]
 
 
-def finish(type_id, title, rules, model, solution, givens, view, seed, difficulty, *, result=None):
+def finish(type_id, title, rules, model, solution, givens, view, seed, difficulty, *, result=None, require_logic=True):
     puzzle = Puzzle(type_id, title, rules, model, solution, givens, view, seed, difficulty, result=result)
     if not puzzle.editable:
         raise ValueError("Ein Rätsel muss freie Felder besitzen")
-    puzzle.certify()
+    puzzle.certify(require_logic=require_logic)
     return puzzle
 
 

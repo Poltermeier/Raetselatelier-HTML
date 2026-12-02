@@ -694,6 +694,9 @@ def handle_event(payload):
     if kind == "select-puzzle" and widget is _root:
         widget.atelier_select(event["type_id"], event["clear_seed"])
         return
+    if kind == "resume-puzzle" and widget is _root:
+        widget.atelier_resume(event["snapshot"])
+        return
     if kind == "confirm":
         callback = _timers.pop(event["token"], None)
         if callback and event["confirmed"]:

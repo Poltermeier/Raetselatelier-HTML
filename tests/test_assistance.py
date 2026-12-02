@@ -34,7 +34,8 @@ class AssistanceTests(unittest.TestCase):
     def test_catalog_only_offers_contextual_assistance(self):
         unaided = {"hearts", "kryptogramm", "schatzkisten-logik", "streichholzraetsel", "wortspur"}
         self.assertEqual({entry.id for entry in CATALOG} - MODEL_HINTS - SPECIAL_HINTS.keys(), unaided)
-        self.assertEqual(SPECIAL_HINTS.keys() - HINT_ORIENTATION.keys(), {"ermittlungsakte", "stromnetz"})
+        self.assertEqual(SPECIAL_HINTS.keys() - HINT_ORIENTATION.keys(),
+                         {"ermittlungsakte", "stromnetz", "netzwerktopologie", "aquarium", "battleships", "spiral-galaxien"})
         for type_id, actions in {
                 "windrose": (True, True), "bild-nonogramm": (True, False),
                 "twiddle": (True, False), "spiegellabyrinth": (True, False),

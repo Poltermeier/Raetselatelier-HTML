@@ -1,9 +1,18 @@
-import puzzles from "./catalog-data.js?v=3";
+import puzzles from "./catalog-data.js?v=4";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=3";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {
+    yourStudio: ["Dein Atelier", "Your studio"],
+    favorites: ["Deine Favoriten", "Your favorites"],
+    favorite: ["Zu Favoriten hinzufügen", "Add to favorites"],
+    unfavorite: ["Aus Favoriten entfernen", "Remove from favorites"],
+    latest: ["Neu im Atelier", "New in the studio"],
+    pinToolbar: ["Mobile Werkzeugleiste fixieren", "Pin mobile toolbar"],
+    tutorialQuestion: ["Kurze Regelfrage", "Quick rules question"],
+    tutorialGuided: ["Geführte Spielfeldinteraktion", "Guided board practice"],
+    tutorialMini: ["Vollständiges Mini-Rätsel", "Complete mini puzzle"],
     brand: ["Rätselatelier", "Puzzle Studio"],
     statistics: ["Statistik", "Statistics"],
     statisticsTitle: ["Deine Rätselstatistik", "Your puzzle statistics"],
@@ -112,6 +121,7 @@ Vier gewinnt – Schwierigkeit|Four in a Row difficulty
 Feldgröße Katzensuche|Find the Cats grid size
 Feldgröße Pipes|Pipes grid size
 Bauform|Layout
+Netzform|Network shape
 Zufällig|Random
 Gänge|Corridors
 Verzweigungen|Branches
@@ -137,6 +147,27 @@ Rätsel als JSON speichern|Export puzzle as JSON
 Alle eigenen Eingaben und Notizen dieses Rätsels leeren?|Clear all your entries and notes for this puzzle?
 Zurücksetzen|Reset
 Tipp|Hint
+Mathematisch eindeutig|Mathematically unique
+Didaktisch logisch lösbar|Solvable by explained deductions
+Didaktischer Lösungsweg offen|No complete instructional proof yet
+Gitternetz|Grid network
+Vermaschte Cluster|Meshed clusters
+Ring mit Querverbindungen|Ring with chords
+Hierarchisches Netz|Hierarchical network
+Der Spielstand konnte nicht geladen werden.|The saved game could not be loaded.
+Alle Lampen sind aus.|All lamps are off.
+Zwei Betätigungen desselben Schalters heben sich auf. Überlege für jede Lampe, wie oft sie insgesamt kippen soll.|Pressing the same switch twice cancels out. Think about how many times each lamp needs to change.
+Suche einen Teil des Netzes mit wenigen Verbindungen nach außen.|Look for a part of the network with few links to the outside.
+Lass die markierte Kante probeweise weg. Prüfe, ob das Netz dann beim Ausfall einer weiteren Verbindung noch zusammenhält.|Imagine removing the highlighted edge. Check whether the network still holds together if one more link fails.
+Vergleiche die übrigen Wasserstände.|Compare the remaining water levels.
+Vergleiche die Restzahl mit den Feldern, die noch belegt werden könnten.|Compare the remaining count with the cells that could still be filled.
+Zwei diagonal benachbarte Felder können nicht beide zu Schiffen gehören.|Two diagonal neighbors cannot both contain ship segments.
+Vergleiche die Wasserstände für das markierte Becken.|Compare the water levels for the highlighted tank.
+Gleich hohe Felder müssen denselben Zustand haben.|Cells at the same height must have the same state.
+Prüfe, wie viele passende Kanten noch offen sind.|Check how many eligible edges are still undecided.
+Prüfe die Lage nach einer Halbdrehung.|Check the position after a half turn.
+Ein Feld und sein Gegenstück müssen gemeinsam erreichbar sein.|A cell and its counterpart must both be reachable.
+Prüfe, ob es noch zu dieser Galaxie gehören kann.|Check whether it can still belong to that galaxy.
 Tipp vertiefen|More detail
 Tipp schließen|Close hint
 Prüfe zuerst die Startspur.|Start with the opening clue.
@@ -521,6 +552,32 @@ Bei der Bedienung ist ein Fehler aufgetreten. Details stehen in der Browserkonso
     exact.set(de, en);
 }
 const dynamic = [
+    [/^Schalter ([A-E]\d) (.+)$/, "Switch $1 $2"],
+    [/^(\d+) Züge · (\d+) Lampen an$/, "$1 moves · $2 lamps on"],
+    [/^Ein möglicher Lösungsweg: (.+)$/, "One set of switches to press from the start: $1"],
+    [/^(\d+) Schalter erreichen die markierte Lampe\. Welche Auswahl kippt sie ungerade oft\?$/,
+        "$1 switches affect the highlighted lamp. Which selection toggles it an odd number of times?"],
+    [/^In (Zeile|Spalte) (\d+) fehlen noch (-?\d+) von (\d+) belegten Feldern\.$/,
+        (_, axis, index, left, total) => `${axis === "Zeile" ? "Row" : "Column"} ${index} still needs ${left} of its ${total} occupied cells.`],
+    [/^Betrachte (Zeile|Spalte) (\d+) mit der Randzahl (\d+)\.$/,
+        (_, axis, index, count) => `Look at ${axis === "Zeile" ? "row" : "column"} ${index} with margin clue ${count}.`],
+    [/^Ein Wasserstand ab Zeile (\d+) ergäbe dort (\d+) Wasserfelder in diesem Becken\.$/,
+        "A water level starting at row $1 would contribute $2 water cells from this tank."],
+    [/^Ein leeres Becken ergäbe dort (\d+) Wasserfelder in diesem Becken\.$/, "An empty tank would contribute $1 water cells here."],
+    [/^Andere Becken brauchen mindestens (\d+) der (\d+) Wasserfelder\.$/, "Other tanks need at least $1 of the $2 water cells."],
+    [/^Andere Becken liefern höchstens (\d+) der (\d+) Wasserfelder\.$/, "Other tanks contribute at most $1 of the $2 water cells."],
+    [/^Vergleiche die möglichen kürzesten Wege von ([A-Z]) nach ([A-Z])\.$/, "Compare the possible shortest paths from $1 to $2."],
+    [/^Von ([A-Z]) nach ([A-Z]) muss der kürzeste Weg genau (\d+) Kanten haben\.$/, "The shortest path from $1 to $2 must have exactly $3 edges."],
+    [/^Vergleiche die zusammenhängenden Schiffsfelder mit der Höchstlänge (\d+)\.$/, "Compare consecutive ship cells with the maximum length of $1."],
+    [/^Für diese Bedingung fehlen noch (\d+) von (\d+) Verbindungen\.$/, "This condition still needs $1 of its $2 links."],
+    [/^Betrachte das Feld bei (.+)\. Zu welchem Mittelpunkt kann es mit seinem Gegenstück gehören\?$/,
+        (_, area) => `Look at ${translate(area)}. Which center could it and its counterpart belong to?`],
+    [/^Das Gegenstück bei (.+) gehört schon zum Mittelpunkt (\d+)\.$/,
+        (_, area, center) => `Its counterpart at ${translate(area)} already belongs to center ${center}.`],
+    [/^Bei einer Halbdrehung um Mittelpunkt (\d+) läge das Gegenstück bei (.+)\.$/,
+        (_, center, area) => `After a half turn around center ${center}, its counterpart would be at ${translate(area)}.`],
+    [/^Verfolge eine freie Verbindung zum Mittelpunkt (\d+)\.$/, "Trace a clear path to center $1."],
+
     [/^Zeile (\d+), Spalte (\d+)$/, "Row $1, column $2"],
     [/^Rätselfeld (.+)$/, "Puzzle cell $1"],
     [/^Ring (\d+), Position (\d+)$/, "Ring $1, position $2"],

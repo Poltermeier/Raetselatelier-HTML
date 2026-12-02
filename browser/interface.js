@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=10";
+import { locale, translate } from "./language.js?v=11";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -28,6 +28,11 @@ function announce(name, detail) {
 export function selectPuzzle(typeId, clearSeed) {
     const root = [...widgets.values()].find((widget) => widget.kind === "Root");
     if (root) post({ kind: "select-puzzle", id: root.id, type_id: typeId, clear_seed: clearSeed });
+}
+
+export function resumePuzzle(snapshot) {
+    const root = [...widgets.values()].find((widget) => widget.kind === "Root");
+    if (root) post({ kind: "resume-puzzle", id: root.id, snapshot });
 }
 
 export function openSettings() {
@@ -242,6 +247,11 @@ function setOptions(widget, changed) {
         if (options.style?.startsWith("Card")) {
             input.setAttribute("aria-pressed", options.style === "CardSelected.TButton");
             input.classList.toggle("card-red", options.style === "CardRed.TButton");
+        }
+        input.classList.toggle("switch-lit", options.style === "LightOn.TButton");
+        input.classList.toggle("switch-unlit", options.style === "LightOff.TButton");
+        if (input.classList.contains("switch-lit") || input.classList.contains("switch-unlit")) {
+            input.textContent = options.text.trim().at(-1);
         }
     }
     if (kind === "Label" && "text" in changed) element.textContent = translate(options.text);
@@ -807,6 +817,8 @@ function applyOperations(operations) {
         case "selection-ready": announce("selected", args[0]); break;
         case "generation": announce("generation", args[0]); break;
         case "puzzle-ready": announce("puzzle", args); break;
+        case "puzzle-progress": announce("progress", args); break;
+        case "resume-failed": announce("resume-failed", args[0]); break;
         case "puzzle-solved": announce("solved", args[0]); break;
         case "puzzle-assisted": announce("assistance", args[0]); break;
         case "chess-puzzle": widget.element.dataset.chessPuzzle = String(args[0]); break;

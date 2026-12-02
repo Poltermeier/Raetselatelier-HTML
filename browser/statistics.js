@@ -1,4 +1,4 @@
-import { locale, pick } from "./language.js?v=10";
+import { locale, pick } from "./language.js?v=11";
 
 const storageKey = "simons-raetselatelier.statistics.v1";
 const idleLimit = 120_000;
@@ -27,7 +27,11 @@ function saveStatistics(change) {
 
 export function updatePlayClock({ action = false, save = false } = {}) {
     const now = performance.now();
-    if (counting) pending += Math.max(0, Math.min(now, lastAction + idleLimit) - lastCheck);
+    if (counting) {
+        const elapsed = Math.max(0, Math.min(now, lastAction + idleLimit) - lastCheck);
+        pending += elapsed;
+        if (attempt) attempt.played += elapsed;
+    }
     if (action) lastAction = now;
     lastCheck = now;
     counting = Boolean(attempt && !attempt.completed) && !game.hidden && !document.hidden &&
@@ -38,10 +42,15 @@ export function updatePlayClock({ action = false, save = false } = {}) {
     }
 }
 
-export function startPuzzleStatistics(id, key) {
+export function startPuzzleStatistics(id, key, checkpoint) {
     updatePlayClock({ save: true });
-    attempt = { id, key, assisted: false };
-    saveStatistics(({ plays }) => { plays[id] = (plays[id] || 0) + 1; });
+    attempt = { id, key, assisted: Boolean(checkpoint?.assisted), played: checkpoint?.played || 0 };
+    if (!checkpoint) saveStatistics(({ plays }) => { plays[id] = (plays[id] || 0) + 1; });
+}
+
+export function currentPlayProgress() {
+    updatePlayClock();
+    return attempt && { played: Math.round(attempt.played), assisted: attempt.assisted };
 }
 
 export function useAssistance(key) {

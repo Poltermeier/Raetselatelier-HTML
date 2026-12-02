@@ -47,9 +47,9 @@ class SpatialUI:
                     control.bind("<<ComboboxSelected>>", lambda event, key=key: self.set_spatial_flow(key))
                     control.bind("<FocusIn>", lambda event, key=key: self.focus_power_line(key))
                 else:
-                    (x1, y1), (x2, y2) = view["positions"][a], view["positions"][b]
+                    row, col = divmod(len(self.spatial_buttons), 5)
                     control = self.activity_button("", lambda key=key: self.toggle_spatial_edge(key),
-                                                   (x1+x2)/2, (y1+y2)/2, 65, height=39, style="TButton",
+                                                   58+100*col, 435+46*row, 82, height=42, style="TButton",
                                                    tags=(tag,))
                 self.spatial_buttons[key] = control
         else:
@@ -263,6 +263,7 @@ class SpatialUI:
             return
         tags = ("activity-board",)
         positions = view["positions"]
+        self.word_text(25, 10, view["family_name"], size=14, bold=True)
         for a, b in view["edges"]:
             key = edge_key(a, b)
             amount = values[key]
@@ -271,7 +272,8 @@ class SpatialUI:
             length = hypot(x2-x1, y2-y1)
             dx, dy = 27*(x2-x1)/length, 27*(y2-y1)/length
             self.canvas.create_line(x1+dx, y1+dy, x2-dx, y2-dy, fill="#227459" if amount else "#9aaca4",
-                                    width=5 if amount else 2, dash=() if amount else (6, 5),
+                                    width=5 if key in self.puzzle.givens else 3 if amount else 2,
+                                    dash=() if amount else (6, 5),
                                     tags=(*tags, f"spatial-edge:{key}"))
             if key in self.spatial_buttons:
                 text = f"{a}✓{b}" if amount else f"{a}–{b}"
@@ -279,7 +281,7 @@ class SpatialUI:
         for node, (x, y) in positions.items():
             self.canvas.create_oval(x-24, y-24, x+24, y+24, fill="#dcf0df", outline="#4a7663", width=2, tags=tags)
             self.canvas.create_text(x, y, text=node, fill=INK, font=("Helvetica", 16, "bold"), tags=tags)
-        bottom = 455
+        bottom = 494+46*((len(self.spatial_buttons)-1)//5)
         for clue in view["clues"]:
             self.word_text(25, bottom-45, f"• {clue}", size=12, width=470)
             bottom += 42
@@ -353,30 +355,9 @@ class SpatialUI:
 
     def spatial_hint(self):
         puzzle = self.puzzle
-        mode = puzzle.view["mode"]
-        values = self.spatial_values()
-        if mode == "stromnetz":
-            if self.puzzle.check(self.spatial_progress())[0] == "correct":
-                return "Alle Felder sind ausgefüllt und stimmen."
-            return self.deduction_hint(puzzle, values)
-        open_keys = [key for key in puzzle.editable if key not in values]
-        if mode != "spiral-galaxien":
-            open_keys = [key for key in open_keys if puzzle.solution[key] != 0] or open_keys
-        if not open_keys:
+        if puzzle.check(self.spatial_progress())[0] == "correct":
             return "Alle Felder sind ausgefüllt und stimmen."
-        key = open_keys[0]
-        if mode == "spiral-galaxien":
-            index = puzzle.solution[key]
-            self.mark_hint_target("galaxy-center", index)
-            text = "Prüfe, welche Drehung um 180° das markierte Feld und seinen Partner in derselben Galaxie hält."
-        elif mode == "aquarium":
-            text = "Vergleiche für das markierte Becken die möglichen Wasserstände mit den Randzahlen. Jeder Stand füllt auch die tieferen Reihen dieses Beckens."
-        elif mode == "battleships":
-            text = "Prüfe die Randzahlen am markierten Feld und die Diagonalen der bereits gesetzten Schiffsfelder."
-        else:
-            text = "Prüfe, wie diese Verbindung die Nachbarzahlen, den kürzesten Weg und alternative Wege beeinflusst."
-        self.assist_position(key, hint=True)
-        return text
+        return self.deduction_hint(puzzle, self.spatial_values())
 
     def on_spatial_change(self):
         self.paint_activity()

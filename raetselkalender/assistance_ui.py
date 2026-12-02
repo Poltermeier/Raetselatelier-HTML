@@ -259,7 +259,7 @@ class AssistanceUI:
             return
         self.canvas.delete(TIP)
         answers = self.assist_answers()
-        wrong = wrong_answers(p, answers)
+        wrong = {} if p.type_id in BOARD_MODES else wrong_answers(p, answers)
         if wrong and not self.hint_stage:
             text = "Prüfe zuerst, ob eine deiner bisherigen Eingaben mit den Vorgaben in Konflikt gerät."
         elif wrong:

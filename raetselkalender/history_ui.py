@@ -66,7 +66,10 @@ class HistoryUI:
             return "break"
         if not self.undo_stack:
             return "break"
-        state = self.undo_stack.pop()
+        self.restore_history(self.undo_stack.pop())
+        return "break"
+
+    def restore_history(self, state):
         self.close_chess_menu()
         active_notes = self.note_mode
         self.history_restoring = True
@@ -96,4 +99,3 @@ class HistoryUI:
         self.on_change()
         self.history_restoring = False
         self.update_undo_button()
-        return "break"

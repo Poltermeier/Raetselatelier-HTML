@@ -5,8 +5,8 @@ from math import prod
 
 from .jump_puzzle import shortest_path_graph
 from .logic_lab import TITLES as LAB_TITLES
-from .network_puzzles import FlowBalance, NETWORK_TITLES
-from .spatial_puzzles import SPATIAL_TITLES
+from .network_puzzles import FlowBalance, NETWORK_TITLES, TopologyRule
+from .spatial_puzzles import GalaxyRegions, SPATIAL_TITLES
 from .solver import AllDifferent, Contradiction, Sum, deduce
 
 MODEL_HINTS = frozenset("""
@@ -25,6 +25,7 @@ SPECIAL_HINTS = {
     **dict.fromkeys(LAB_TITLES, "logic_lab_hint"),
     **dict.fromkeys(SPATIAL_TITLES.keys() | NETWORK_TITLES.keys(), "spatial_hint"),
     "distance": "distance_hint", "summe-produkt": "sum_product_hint",
+    "schaltmatrix": "switch_hint",
     "fillomino": "fillomino_hint", "kombinationsschloss": "lock_hint",
     "breite-plus-hoehe": "rectangle_hint", "shikaku": "rectangle_hint",
     "h2o": "placement_hint", "twiddle": "twiddle_hint",
@@ -41,6 +42,7 @@ SPECIAL_HINTS = {
 }
 
 HINT_ORIENTATION = {
+    "schaltmatrix": "Zwei Betätigungen desselben Schalters heben sich auf. Überlege für jede Lampe, wie oft sie insgesamt kippen soll.",
     "distance": "Vergleiche kurze und lange Abstände. Für den Schluss müssen längere Strecken übrig bleiben.",
     "summe-produkt": "Suche eine Zeile oder Spalte, aus der sich die gemeinsame Summe oder das gemeinsame Produkt ableiten lässt.",
     "fillomino": "Zähle die Felder gleich großer Gruppen. Welche Gruppen sind vollständig und welche müssen noch wachsen?",
@@ -79,10 +81,6 @@ HINT_ORIENTATION = {
     "zahlenaussage": "Gehe von der Ergebniszahl aus rückwärts. Welcher Rechenschritt kam zuletzt und wie kannst du ihn rückgängig machen?",
     "fehlende-zahl": "Jede Lücke steht für dieselbe Zahl. Schreibe dafür überall x und vereinfache zunächst beide Seiten.",
     "gemeinsamer-teiler": "Beginne mit zwei der sechs Zahlen. Ein gemeinsamer Teiler muss bei beiden ohne Rest aufgehen.",
-    "spiral-galaxien": "Beginne bei einem Mittelpunkt nahe am Rand. Prüfe zu jedem Kandidatenfeld, wo sein Gegenstück nach einer halben Drehung liegt.",
-    "aquarium": "Beginne bei einer Randzahl mit wenig Spielraum. Wasser füllt im selben Becken auf gleicher Höhe alle Felder und auch die Ebenen darunter.",
-    "battleships": "Vergleiche Randzahlen, freie Felder und übrige Schiffslängen. Die Diagonalen eines Schiffsfeldes bleiben frei.",
-    "netzwerktopologie": "Beginne bei einer Bedingung zu direkten Nachbarn. Vergleiche sie mit den festen und den noch schaltbaren Leitungen.",
 }
 
 REVIEW_TYPES = (MODEL_HINTS - {"bild-nonogramm"}) | SPATIAL_TITLES.keys() | NETWORK_TITLES.keys() | {
@@ -177,6 +175,22 @@ def group_name(puzzle, keys, key):
 
 
 def constraint_clue(puzzle, index, rule, key, domains, remaining):
+    if isinstance(rule, TopologyRule):
+        if rule.fact[0] == "resilience":
+            return "Lass die markierte Kante probeweise weg. Prüfe, ob das Netz dann beim Ausfall einer weiteren Verbindung noch zusammenhält."
+        _, start, goal = rule.fact
+        return f"Von {start} nach {goal} muss der kürzeste Weg genau {rule.total} Kanten haben. Vergleiche die Weglänge mit und ohne die markierte Kante."
+    if isinstance(rule, GalaxyRegions):
+        if len(remaining) == 1:
+            owner, = remaining
+            mate = rule.mirrors[owner].get(key)
+            if mate and domains[mate] == {owner}:
+                return f"Das Gegenstück bei {field_name(mate)} gehört schon zum Mittelpunkt {owner+1}. Prüfe die Lage nach einer Halbdrehung."
+        center = min(domains[key] - remaining)
+        mirror = rule.mirrors[center].get(key)
+        if mirror and center not in domains[mirror]:
+            return f"Bei einer Halbdrehung um Mittelpunkt {center+1} läge das Gegenstück bei {field_name(mirror)}. Prüfe, ob es noch zu dieser Galaxie gehören kann."
+        return f"Verfolge eine freie Verbindung zum Mittelpunkt {center+1}. Ein Feld und sein Gegenstück müssen gemeinsam erreichbar sein."
     if isinstance(rule, FlowBalance):
         if len(rule.nodes) == 1:
             return f"Am Knoten {rule.nodes[0]} muss Abfluss minus Zufluss {rule.total} ergeben."
@@ -204,6 +218,12 @@ def constraint_clue(puzzle, index, rule, key, domains, remaining):
     if isinstance(rule, Sum):
         fixed = [next(iter(domains[k])) for k in keys if len(domains[k]) == 1]
         missing = rule.total - sum(fixed)
+        if type_id in {"aquarium", "battleships"} and line:
+            return (f"In {line} fehlen noch {missing} von {rule.total} belegten Feldern. "
+                    "Vergleiche die Restzahl mit den Feldern, die noch belegt werden könnten.")
+        if type_id == "netzwerktopologie":
+            return (f"Für diese Bedingung fehlen noch {missing} von {rule.total} Verbindungen. "
+                    "Prüfe, wie viele passende Kanten noch offen sind.")
         if type_id == "minesweeper":
             clue = next((k for k, n in view["labels"].items() if n == rule.total and
                          set(keys) == {peer for peer in puzzle.model.domains
@@ -231,6 +251,11 @@ def constraint_clue(puzzle, index, rule, key, domains, remaining):
             return f"In {unit} sind {numbers(used)} schon vergeben."
         return f"Vergleiche die erlaubten Werte in {unit}. Jeder Wert darf dort höchstens einmal vorkommen."
     if name == "Table":
+        if type_id == "aquarium":
+            return "Vergleiche die Wasserstände für das markierte Becken. Gleich hohe Felder müssen denselben Zustand haben."
+        if type_id == "battleships":
+            return ("Zwei diagonal benachbarte Felder können nicht beide zu Schiffen gehören." if len(keys) == 2
+                    else f"Vergleiche die zusammenhängenden Schiffsfelder mit der Höchstlänge {max(view['fleet'])}.")
         return table_clue(puzzle, keys, key, domains, line)
     return {
         "ConsecutiveNeighbors": "Prüfe beim markierten Feld, auf welchen Nachbarfeldern noch Platz für die direkten Vorgänger und Nachfolger ist.",
@@ -312,6 +337,13 @@ class Deduction:
 
 
 def deduction_orientation(puzzle, rule, key):
+    if isinstance(rule, GalaxyRegions):
+        return f"Betrachte das Feld bei {field_name(key)}. Zu welchem Mittelpunkt kann es mit seinem Gegenstück gehören?"
+    if isinstance(rule, TopologyRule):
+        if rule.fact[0] == "resilience":
+            return "Suche einen Teil des Netzes mit wenigen Verbindungen nach außen."
+        _, start, goal = rule.fact
+        return f"Vergleiche die möglichen kürzesten Wege von {start} nach {goal}."
     if isinstance(rule, FlowBalance):
         names = ", ".join(rule.nodes)
         return f"Betrachte die Bilanz bei {names}. Welche Leitungen können dort Strom hinein- oder hinausführen?"
@@ -358,6 +390,47 @@ def windrose_step(puzzle, known, open_keys):
     return None
 
 
+def aquarium_step(puzzle, answers):
+    """Compare each tank level with the remaining capacity of each margin."""
+    constraints = puzzle.model.constraints
+    size = puzzle.view["size"]
+    margins = constraints[:2*size]
+    tanks = [(tank.keys, [row for row in tank.rows
+                         if all(key not in answers or answers[key] == value for key, value in zip(tank.keys, row))])
+             for tank in constraints[2*size:]]
+    if any(not levels for _, levels in tanks):
+        return None
+    for margin in margins:
+        line = grid_line(margin.keys)
+        contributions = []
+        for keys, levels in tanks:
+            indices = [i for i, key in enumerate(keys) if key in margin.keys]
+            contributions.append([sum(row[i] for i in indices) for row in levels])
+        low = sum(map(min, contributions))
+        high = sum(map(max, contributions))
+        for (keys, levels), counts in zip(tanks, contributions):
+            ceiling = margin.total - (low-min(counts))
+            floor = margin.total - (high-max(counts))
+            allowed = [row for row, count in zip(levels, counts) if floor <= count <= ceiling]
+            if not allowed or len(allowed) == len(levels):
+                continue
+            for row, count in zip(levels, counts):
+                if row in allowed:
+                    continue
+                index = next(i for i, key in enumerate(keys) if key not in answers
+                             and any(other[i] != row[i] for other in allowed))
+                filled = [coordinates(key)[0] for key, value in zip(keys, row) if value]
+                height = f"Ein Wasserstand ab Zeile {min(filled)}" if filled else "Ein leeres Becken"
+                if count > ceiling:
+                    reason = f"Andere Becken brauchen mindestens {low-min(counts)} der {margin.total} Wasserfelder."
+                else:
+                    reason = f"Andere Becken liefern höchstens {high-max(counts)} der {margin.total} Wasserfelder."
+                return Deduction(keys[index], f"Betrachte {line} mit der Randzahl {margin.total}.",
+                                 f"{height} ergäbe dort {count} Wasserfelder in diesem Becken. {reason} Vergleiche die übrigen Wasserstände.",
+                                 keys)
+    return None
+
+
 def model_hint(puzzle, answers):
     """Pick a deduction made directly from visible clues and current entries."""
     model = puzzle.model
@@ -367,6 +440,10 @@ def model_hint(puzzle, answers):
         return None
     if any(key not in model.domains or value not in model.domains[key] for key, value in known.items()):
         return None
+    if puzzle.type_id == "aquarium":
+        step = aquarium_step(puzzle, known)
+        if step:
+            return step
     if puzzle.type_id == "windrose":
         try:
             step = windrose_step(puzzle, known, open_keys)
