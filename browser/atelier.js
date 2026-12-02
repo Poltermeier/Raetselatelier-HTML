@@ -2,7 +2,7 @@ import puzzles from "./catalog-data.js?v=4";
 import { preview } from "./previews.js?v=4";
 import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=11";
 import { englishRules } from "./game-rules.js?v=11";
-import { openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=55";
+import { openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=56";
 import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=8";
 import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=8";
 

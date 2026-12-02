@@ -50,7 +50,7 @@ class SpatialUI:
                     row, col = divmod(len(self.spatial_buttons), 5)
                     control = self.activity_button("", lambda key=key: self.toggle_spatial_edge(key),
                                                    58+100*col, 435+46*row, 82, height=42, style="TButton",
-                                                   tags=(tag,))
+                                                   tags=(tag, "topology-control"))
                 self.spatial_buttons[key] = control
         else:
             self.canvas.configure(cursor="hand2")
@@ -281,11 +281,14 @@ class SpatialUI:
         for node, (x, y) in positions.items():
             self.canvas.create_oval(x-24, y-24, x+24, y+24, fill="#dcf0df", outline="#4a7663", width=2, tags=tags)
             self.canvas.create_text(x, y, text=node, fill=INK, font=("Helvetica", 16, "bold"), tags=tags)
-        bottom = 494+46*((len(self.spatial_buttons)-1)//5)
-        for clue in view["clues"]:
-            self.word_text(25, bottom-45, f"• {clue}", size=12, width=470)
-            bottom += 42
-        self.canvas.configure(scrollregion=(0, 0, GRAPH_WIDTH, bottom))
+        controls = self.canvas.bbox("topology-control")
+        graph_bottom = max(y for _, y in positions.values()) + 24
+        top = max(graph_bottom, controls[3] if controls else 0) + 18
+        # One text block lets both renderers lay out wrapped clues as a unit.
+        clues = "\n\n".join(f"• {clue}" for clue in view["clues"])
+        self.word_text(25, top, clues, width=GRAPH_WIDTH-50, tags=("topology-clues",))
+        bottom = self.canvas.bbox("topology-clues")[3]
+        self.canvas.configure(scrollregion=(0, 0, GRAPH_WIDTH, bottom+24))
 
     def paint_power_grid(self, view, values):
         tags = ("activity-board",)
