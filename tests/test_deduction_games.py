@@ -72,6 +72,46 @@ class ErmittlungsakteTests(unittest.TestCase):
         self.assertEqual(ui.activity_selected, "Bea")
         self.assertEqual(ui.record_history.call_count, 3)
 
+    def test_read_clues_stay_expanded_until_manually_collapsed(self):
+        ui = DeductionUI()
+        ui.puzzle = generate("ermittlungsakte", 42, "mittel")
+        step = ui.puzzle.logical_steps[0]
+        ui.activity_state = {"entries": {step["person"]: step["value"]}}
+        ui.busy = ui.showing_solution = False
+        ui.case_clue_index = 0
+        ui.case_read = set()
+        ui.case_bookmarks = set()
+        ui.case_collapsed = set()
+        ui.case_tip = ui.case_tip_person = ui.case_paint = ui.activity_selected = None
+        ui.case_feedback = ""
+        ui.case_filter = Mock()
+        ui.case_filter.current.return_value = 0
+        ui.case_people = ui.case_palette = {}
+        ui.case_roles = []
+        ui.canvas = Mock()
+        for name in ("heading", "clue", "previous", "next", "bookmark", "fold", "prompt"):
+            setattr(ui, f"case_{name}", Mock())
+        ui.paint_activity = ui.paint_case
+
+        opening = ui.puzzle.opening.text
+        ui.turn_case_clue(1)
+        self.assertIn(None, ui.case_read)
+        ui.turn_case_clue(-1)
+        ui.case_clue.configure.assert_called_with(text=opening)
+        ui.case_fold.configure.assert_called_with(text="Einklappen", state="normal")
+
+        ui.fold_case_clue()
+        ui.turn_case_clue(1)
+        ui.turn_case_clue(-1)
+        ui.case_clue.configure.assert_called_with(text="Gelesen · Spur ist eingeklappt.")
+        ui.case_fold.configure.assert_called_with(text="Spur öffnen", state="normal")
+
+        ui.fold_case_clue()
+        ui.turn_case_clue(1)
+        ui.turn_case_clue(-1)
+        ui.case_clue.configure.assert_called_with(text=opening)
+        ui.case_fold.configure.assert_called_with(text="Einklappen", state="normal")
+
     def test_certified_progression_reveals_one_statement_per_person(self):
         for difficulty in ("mittel", "schwer"):
             for seed in range(20):

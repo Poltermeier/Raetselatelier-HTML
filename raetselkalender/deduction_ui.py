@@ -170,7 +170,7 @@ class DeductionUI:
         self.case_paint = None
         self.case_read = set()
         self.case_bookmarks = set()
-        self.case_expanded = False
+        self.case_collapsed = set()
         self.case_solution_index = 0
         self.case_feedback = ""
         self.case_tip = None
@@ -279,13 +279,12 @@ class DeductionUI:
         return list(indices)
 
     def filter_case_clues(self, event=None):
-        self.case_expanded = False
         self.paint_activity()
 
     def open_case_clue(self, index):
         self.case_filter.current(0)
         self.case_clue_index = index
-        self.case_expanded = True
+        self.case_collapsed.discard(self.case_clues()[index][0])
 
     def bookmark_case_clue(self):
         source = self.case_clues()[self.case_clue_index][0]
@@ -294,7 +293,7 @@ class DeductionUI:
 
     def fold_case_clue(self):
         source = self.case_clues()[self.case_clue_index][0]
-        self.case_expanded = source in self.case_read and not self.case_expanded
+        self.case_collapsed.symmetric_difference_update({source})
         self.case_read.add(source)
         self.paint_activity()
 
@@ -312,7 +311,6 @@ class DeductionUI:
             return
         if not self.showing_solution:
             self.case_read.add(clues[current][0])
-            self.case_expanded = False
         setattr(self, index_attr, visible[next_position])
         self.paint_activity()
 
@@ -385,10 +383,8 @@ class DeductionUI:
         if index not in visible:
             index = visible[0] if visible else 0
             setattr(self, index_attr, index)
-            if not self.showing_solution:
-                self.case_expanded = False
         source, clue = clues[index]
-        collapsed = not self.showing_solution and source in self.case_read and not self.case_expanded
+        collapsed = not self.showing_solution and source in self.case_collapsed
         heading = f"Spur von {source}" if source else "Startspur"
         cue = " · Tipp" if not self.showing_solution and self.case_tip and index in self.case_tip[1] else ""
         star = " ★" if source in self.case_bookmarks else ""
