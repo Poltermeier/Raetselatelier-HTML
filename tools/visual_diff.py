@@ -26,8 +26,9 @@ def main():
             if not diff.getbbox():
                 lines.append(f"| {shot.name} | Identisch |")
                 continue
-            mask = diff.convert("L").point(lambda value: 255 if value else 0)
-            changed = 100 * mask.histogram()[255] / (new.width * new.height)
+            red, green, blue = diff.split()
+            mask = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+            changed = 100 * (new.width * new.height - mask.histogram()[0]) / (new.width * new.height)
             diff.save(output / shot.name)
             lines.append(f"| {shot.name} | {changed:.2f} % geänderte Pixel · Differenzbild im Artefakt |")
     (output / "comparison.md").write_text("\n".join(lines)+"\n", encoding="utf-8")

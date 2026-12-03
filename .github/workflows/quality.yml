@@ -62,7 +62,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install playwright==1.56.0 Pillow==11.3.0
-      - run: python -m playwright install --with-deps chromium
+      - name: Auf dem Runner vorhandenen Browser nutzen
+        run: |
+          browser=$(command -v google-chrome || command -v chromium || true)
+          if [ -n "$browser" ]; then
+            printf 'CHROMIUM=%s\n' "$browser" >> "$GITHUB_ENV"
+            "$browser" --version
+          else
+            python -m playwright install --with-deps chromium
+          fi
       - run: PYTHONPATH=. python tests/browser_quality.py
       - name: Screenshots mit Referenz vergleichen
         env:
