@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from .logic_lab import DIVISOR_LEVEL_DESCRIPTIONS, DIVISOR_LEVELS
 from .difficulty import CLASSIC_LEVELS, LEVEL_DESCRIPTIONS, STANDARD_LEVELS
+from .discovery_puzzles import WAGER_POOLS
 from .catalog import puzzle_levels, BY_ID, CATALOG, generate
 from .rectangle_ui import RectangleUI
 from .diagram_geometry import circle_link
@@ -244,6 +245,14 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.topology_form_choice = ttk.Combobox(self.topology_form_frame, textvariable=self.topology_form,
                                                 values=(RANDOM_FORM, *TOPOLOGY_FAMILIES.values()), state="readonly")
         self.topology_form_choice.pack(fill="x", pady=(4, 0))
+        self.wager_scenario = tk.StringVar(value=RANDOM_FORM)
+        self.wager_scenario_frame = ttk.Frame(sidebar)
+        ttk.Label(self.wager_scenario_frame, text="Szenario").pack(anchor="w")
+        self.wager_scenario_choice = ttk.Combobox(self.wager_scenario_frame, textvariable=self.wager_scenario,
+                                                  state="readonly")
+        self.wager_scenario_choice.pack(fill="x", pady=(4, 0))
+        self.level.trace_add("write", self.refresh_wager_scenarios)
+        self.refresh_wager_scenarios()
         self.seed_label=ttk.Label(sidebar, text="Seed (optional)")
         self.seed_label.pack(anchor="w")
         self.seed = ttk.Entry(sidebar)
@@ -380,6 +389,11 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.topology_form_choice.configure(state="disabled" if self.busy else "readonly")
         else:
             self.topology_form_frame.pack_forget()
+        if item is not None and item.id == "wettlogik":
+            self.wager_scenario_frame.pack(fill="x", pady=(0, 12), before=self.seed_label)
+            self.wager_scenario_choice.configure(state="disabled" if self.busy else "readonly")
+        else:
+            self.wager_scenario_frame.pack_forget()
         if item is not None and item.id=='katzensuche':
             self.cat_size_frame.pack(fill='x',pady=(0,12),before=self.seed_label)
             self.cat_size_choice.configure(state='disabled' if self.busy else 'readonly')
@@ -417,6 +431,14 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         for value,button in self.level_buttons.items():
             button.configure(style="DifficultyOn.TButton" if self.level.get()==value else "TButton",
                              state="disabled" if self.busy else "normal")
+
+    def refresh_wager_scenarios(self, *_):
+        pool = WAGER_POOLS.get(self.level.get(), ())
+        self.wager_scenarios = {RANDOM_FORM: None, **{self.discovery_text(*entry.title): entry.key for entry in pool}}
+        current = self.wager_scenario.get()
+        self.wager_scenario_choice.configure(values=tuple(self.wager_scenarios))
+        if current not in self.wager_scenarios:
+            self.wager_scenario.set(RANDOM_FORM)
 
     def random_puzzle(self):
         if self.busy:
@@ -510,6 +532,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         elif type_id == "netzwerktopologie":
             options["family"] = next((key for key, name in TOPOLOGY_FAMILIES.items()
                                       if name == self.topology_form.get()), None)
+        elif type_id == "wettlogik":
+            options["wager_scenario"] = self.wager_scenarios.get(self.wager_scenario.get())
         elif type_id == "katzensuche":
             options["size"] = self.cat_size.get()
         elif type_id == "pipes":

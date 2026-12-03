@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=5";
+import puzzles from "./catalog-data.js?v=6";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=3";
 
@@ -126,6 +126,7 @@ Feldgröße Pipes|Pipes grid size
 Bauform|Layout
 Netzform|Network shape
 Zufällig|Random
+Szenario|Scenario
 Gänge|Corridors
 Verzweigungen|Branches
 Kammern|Chambers
@@ -444,7 +445,7 @@ Vergleiche Außenkanten und Einbuchtungen von Silhouette und Teilen.|Compare the
 Suche ein Rechteck mit vielen Nachbarn und prüfe seine Kanten.|Find a rectangle with many neighbors and examine its edges.
 Eine Regel muss sowohl vor als auch nach der gesuchten Stelle gelten.|A rule must apply both before and after the target position.
 Vergleiche Nachbarzahlen mit dem nächsten Teiler in der Folge.|Compare neighboring numbers with the next divisor in the cycle.
-Vergleiche, wie oft du bei gleichen Bedingungen gewinnst oder verlierst.|Compare how often you win or lose under the same conditions.
+Lies zuerst das Ziel der Aufgabe. Welche Größe musst du vergleichen?|Start with the task’s objective. What quantity do you need to compare?
 Wische, um den Rest des Spielfelds zu sehen.|Swipe to see the rest of the board.
 Wische über das Spielfeld. Tippe erneut auf Scrollmodus, um weiterzuspielen.|Swipe on the board. Tap Scroll mode again to continue playing.
 Schalte zum Wischen den Scrollmodus ein.|Turn on Scroll mode to swipe the board.

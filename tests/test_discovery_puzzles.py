@@ -1,3 +1,4 @@
+from collections import Counter
 from fractions import Fraction
 from itertools import permutations, product
 import json
@@ -6,8 +7,9 @@ import unittest
 from raetselkalender.catalog import generate, puzzle_levels
 from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.difficulty import CLASSIC_LEVELS
+from raetselkalender.wager_decisions import WAGER_DECISIONS
 from raetselkalender.wager_scenarios import WAGER_SCENARIOS
-from raetselkalender.discovery_puzzles import TITLES, make_puzzle, normalize, pattern_at, reconstruct, variants
+from raetselkalender.discovery_puzzles import TITLES, WAGER_POOLS, make_puzzle, normalize, pattern_at, reconstruct, variants
 
 
 class DiscoveryPuzzleTests(unittest.TestCase):
@@ -90,7 +92,7 @@ class DiscoveryPuzzleTests(unittest.TestCase):
 
     def test_each_wager_scenario_is_available_at_its_level(self):
         for level, pool in zip(CLASSIC_LEVELS, WAGER_SCENARIOS, strict=True):
-            puzzles = [generate("wettlogik", seed, level) for seed in range(140)]
+            puzzles = [generate("wettlogik", seed, level, wager_version=2) for seed in range(140)]
             self.assertEqual(len(pool), 7)
             self.assertEqual({p.view["scenario_id"] for p in puzzles}, {entry.key for entry in pool})
             for entry in pool:
@@ -111,16 +113,63 @@ class DiscoveryPuzzleTests(unittest.TestCase):
         payload[4].clear()  # Version was implicit in existing browser checkpoints.
         key, seed, level, options, _ = unpack_checkpoint(json.dumps(payload))
         self.assertEqual(generate(key, seed, level, **options).export(True), expected.export(True))
-        current = generate(key, seed, level)
-        self.assertIn("scenario_id", current.view)
-        _, _, _, options, _ = unpack_checkpoint(pack_checkpoint(current, {}, [], {}))
-        self.assertEqual(generate(key, seed, level, **options).export(True), current.export(True))
+        for version in (2, 3):
+            current = generate(key, seed, level, wager_version=version)
+            self.assertIn("scenario_id", current.view)
+            _, _, _, options, _ = unpack_checkpoint(pack_checkpoint(current, {}, [], {}))
+            self.assertEqual(generate(key, seed, level, **options).export(True), current.export(True))
+
+    def test_all_19_decisions_appear_in_seeded_games_and_can_be_selected(self):
+        for level, decisions in zip(CLASSIC_LEVELS, WAGER_DECISIONS, strict=True):
+            mixed_ids = {generate("wettlogik", seed, level).view["scenario_id"] for seed in range(180)}
+            self.assertEqual(mixed_ids, {entry.key for entry in WAGER_POOLS[level]})
+            for case in decisions:
+                for seed in (0, 1, 42):
+                    with self.subTest(case=case.key, seed=seed):
+                        p = generate("wettlogik", seed, level, wager_scenario=case.key)
+                        answer = p.solution["answer"]
+                        self.assertEqual(p.view["choices"][answer], case.choices[case.answer])
+                        self.assertEqual(p.check({"answer": answer}), ("correct", []))
+                        self.assertEqual(p.check({"answer": 1-answer}), ("wrong", []))
+                        self.assertNotIn("stake", p.view)
+                        _, _, _, opts, _ = unpack_checkpoint(pack_checkpoint(p, {}, [], {}))
+                        self.assertEqual(generate("wettlogik", seed, level, **opts).export(True), p.export(True))
+        self.assertEqual(sum(map(len, WAGER_DECISIONS)), 19)
+        with self.assertRaises(ValueError):
+            generate("wettlogik", 0, "leicht", wager_scenario="kelly")
+
+    def test_paradox_probability_examples(self):
+        dice = ((0, 0, 4, 4, 4, 4), (3,)*6, (2, 2, 2, 2, 6, 6), (1, 1, 1, 5, 5, 5))
+        for a, b in zip(dice, dice[1:]+dice[:1]):
+            self.assertEqual(sum(x > y for x, y in product(a, b)), 24)
+
+        # Count paths in the discrete arcsine example by endpoint and time above zero.
+        walks = Counter({(0, 0): 1})
+        for _ in range(20):
+            following = Counter()
+            for (position, time_above), count in walks.items():
+                for step in (-1, 1):
+                    end = position + step
+                    following[end, time_above + (max(position, end) > 0)] += count
+            walks = following
+        never = sum(n for (_, t), n in walks.items() if t == 0) / 2**20
+        half = sum(n for (_, t), n in walks.items() if t == 10) / 2**20
+        self.assertAlmostEqual(never*100, 17.6, places=1)
+        self.assertAlmostEqual(half*100, 6.1, places=1)
+
+        # Independent 50/50 mixing changes both the coins and their frequencies.
+        for probabilities, expected in (((.095, .745, .745), 49.6), ((.295, .62, .62), 50.8)):
+            distribution = [1/3]*3
+            for _ in range(160):
+                distribution = [distribution[(i-1)%3]*probabilities[(i-1)%3]
+                                + distribution[(i+1)%3]*(1-probabilities[(i+1)%3]) for i in range(3)]
+            self.assertAlmostEqual(100*sum(p*w for p, w in zip(probabilities, distribution)), expected, places=1)
 
     def test_bets_have_positive_or_negative_exact_expected_value(self):
         for level in CLASSIC_LEVELS:
             decisions = set()
             for seed in range(24):
-                puzzle = generate("wettlogik", seed, level)
+                puzzle = generate("wettlogik", seed, level, wager_version=2)
                 view = puzzle.view
                 chance = Fraction(view["wins"], view["total"])
                 expected_value = chance*view["profit"]-(1-chance)*view["stake"]

@@ -49,7 +49,7 @@ HINT_ORIENTATION = {
     "farbenkarte": "Suche ein Rechteck mit vielen Nachbarn und prüfe seine Kanten.",
     "zahlenfolge": "Eine Regel muss sowohl vor als auch nach der gesuchten Stelle gelten.",
     "zahlenlabyrinth": "Vergleiche Nachbarzahlen mit dem nächsten Teiler in der Folge.",
-    "wettlogik": "Vergleiche, wie oft du bei gleichen Bedingungen gewinnst oder verlierst.",
+    "wettlogik": "Lies zuerst das Ziel der Aufgabe. Welche Größe musst du vergleichen?",
 
     "schaltmatrix": "Zwei Betätigungen desselben Schalters heben sich auf. Überlege für jede Lampe, wie oft sie insgesamt kippen soll.",
     "distance": "Vergleiche kurze und lange Abstände. Für den Schluss müssen längere Strecken übrig bleiben.",

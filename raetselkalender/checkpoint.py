@@ -32,7 +32,9 @@ def decode(value):
 def pack_checkpoint(puzzle, state, undo, extras):
     options = {"size": puzzle.view["size"]} if puzzle.type_id in ("katzensuche", "pipes") else {}
     if puzzle.type_id == "wettlogik":
-        options["wager_version"] = 2 if "scenario_id" in puzzle.view else 1
+        options["wager_version"] = puzzle.view.get("wager_version", 2 if "scenario_id" in puzzle.view else 1)
+        if "requested_scenario" in puzzle.view:
+            options["wager_scenario"] = puzzle.view["requested_scenario"]
     if puzzle.view.get("requested_family"):
         options["family"] = puzzle.view["requested_family"]
     return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, options, encode((state, undo, extras))],

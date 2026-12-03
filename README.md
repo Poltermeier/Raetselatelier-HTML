@@ -91,7 +91,7 @@ Webport des Rätselkalender-Generators mit **115 spielbaren Rätsel- und Spielty
 - **Summe Produkt** · Verwende verschiedene positive ganze Zahlen.
 - **Vier Zahlen – ein Ziel** · Kombiniere die vier vorgegebenen Zahlen zu einem Ausdruck mit dem Zielwert und benutze jede Zahl genau einmal.
 - **Von 1 bis 9** · Setze die Ziffern von 1 bis 9 einmal ein und gleiche sie mit den vorgegebenen Rechnungen ab.
-- **Wettlogik** · Bewerte fiktive Wetten anhand der Wahrscheinlichkeiten und ihres Erwartungswerts. Es gibt 28 Szenarien vom Busfahrplan bis zum Geburtstagsproblem.
+- **Wettlogik** · Bewerte fiktive Wetten und vergleiche Strategien in 47 Szenarien, vom Busfahrplan bis zu Penneys Spiel und zum Kelly-Kriterium. Im Setup kannst du nach Schwierigkeitsgrad ein Szenario auswählen.
 - **Windrose** · Trage je eine Zahl in jedes Außenfeld ein.
 - **Zahl gesucht** · Übersetze die Aussage in eine Gleichung und mache die Rechenschritte in umgekehrter Reihenfolge rückgängig.
 - **Zahlenfolge** · Ergänze eine fehlende Zahl oder finde die Zahl, die der Reihenregel widerspricht.

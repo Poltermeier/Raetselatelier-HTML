@@ -1,6 +1,7 @@
 """Boards and controls for the discovery puzzles."""
 from fractions import Fraction
 import tkinter as tk
+from tkinter import font as tk_font
 
 from .board_canvas import BoardEntry
 from .discovery_puzzles import TITLES, dimensions, pattern_at, reconstruct, valid_maze_step
@@ -63,9 +64,20 @@ class DiscoveryUI:
                 self.label_sequence_entry(entry)
             self.discovery_button("Antwort prüfen", "Check answer", self.check_discovery, 182, 260, 182)
         elif mode == "wettlogik":
-            self.discovery_buttons.append(self.discovery_button("Annehmen", "Accept", lambda: self.place_wager(1), 93, 340, 158))
-            self.discovery_buttons.append(self.discovery_button("Ablehnen", "Decline", lambda: self.place_wager(0), 271, 340, 158,
-                                                                style="TButton"))
+            choices = self.puzzle.view.get("choices")
+            if choices:
+                view = self.puzzle.view
+                prompt_y = 32 + self.wager_text_height(view["scenario_title"], 314, 15, bold=True)
+                card_end = prompt_y + self.wager_text_height(view["scenario"], 314, 13) + 17
+                self.wager_layout = (prompt_y, card_end)
+                for i, labels in enumerate(choices):
+                    self.discovery_buttons.append(self.discovery_button(
+                        *labels, lambda index=i: self.place_wager(index), 182, card_end+34+52*i, 338,
+                        style="TButton"))
+            else:
+                self.discovery_buttons.append(self.discovery_button("Annehmen", "Accept", lambda: self.place_wager(1), 93, 340, 158))
+                self.discovery_buttons.append(self.discovery_button("Ablehnen", "Decline", lambda: self.place_wager(0), 271, 340, 158,
+                                                                    style="TButton"))
         self.canvas.bind("<Button-1>", self.click_discovery)
         self.paint_discovery()
 
@@ -289,9 +301,50 @@ class DiscoveryUI:
             self.centered(x, y, value, size=min(14, int(step/3.5)))
         return 90+rows*step
 
+    @staticmethod
+    def wager_text_height(pair, width, size, *, bold=False):
+        font = tk_font.Font(font=("Helvetica", size, "bold") if bold else ("Helvetica", size))
+
+        def wrapped_lines(text):
+            count = 0
+            for paragraph in text.split("\n"):
+                count += 1
+                line = ""
+                for word in paragraph.split():
+                    candidate = f"{line} {word}" if line else word
+                    if line and font.measure(candidate) > width-18:
+                        count += 1
+                        line = word
+                    else:
+                        line = candidate
+            return count
+
+        return max(map(wrapped_lines, pair)) * (font.metrics("linespace")+2)
+
+    def paint_wager_decision(self, view, state):
+        prompt_y, card_end = self.wager_layout
+        self.tile((12, 12, 352, card_end), "#edf1ea")
+        self.discovery_label(24, 23, *view["scenario_title"], size=15, bold=True, width=314)
+        self.discovery_label(24, prompt_y, *view["scenario"], size=13, width=314)
+        bottom = card_end+114
+        if not state["submitted"]:
+            return bottom
+        correct = state["entries"] == self.puzzle.solution
+        if correct:
+            heading = ("Richtig entschieden", "Good decision")
+        else:
+            de, en = view["choices"][self.puzzle.solution["answer"]]
+            heading = (f"Richtige Wahl · {de}", f"Correct choice · {en}")
+        self.discovery_label(15, bottom+10, *heading, bold=True, width=334)
+        argument_y = bottom + 19 + self.wager_text_height(heading, 334, 12, bold=True)
+        self.discovery_label(15, argument_y, *view["argument"], size=11, width=334)
+        return argument_y + self.wager_text_height(view["argument"], 334, 11) + 15
+
     def paint_betting_logic(self):
         view = self.puzzle.view
         state = self.activity_state
+        if "choices" in view:
+            return self.paint_wager_decision(view, state)
         self.tile((12, 12, 352, 296), "#edf1ea")
         title = view.get("scenario_title")
         if title:
@@ -399,7 +452,7 @@ class DiscoveryUI:
                 feedback = ("Prüfe, ob deine Regel bei allen anderen Zahlen gilt.",
                             "Check whether your rule fits all the other numbers.")
         if mode == "wettlogik" and state["submitted"]:
-            feedback = ("Die Rechnung zur Entscheidung steht unter der Wette.", "The calculation appears below the bet.")
+            feedback = ("Die Begründung steht unter der Wette.", "The explanation appears below the bet.")
         self.status.configure(text=self.discovery_text(*(feedback or ("", ""))), foreground=INK)
 
     def discovery_hint(self):
@@ -437,5 +490,7 @@ class DiscoveryUI:
             divisor = view["cycle"][len(entries) % len(view["cycle"])]
             return self.discovery_text(f"Beim nächsten Schritt ist der Teiler {divisor}. Prüfe auch, ob danach ein weiterer Schritt möglich ist.",
                                        f"The next divisor is {divisor}. Check if another step is possible after that.")
+        if "hint" in view:
+            return self.discovery_text(*view["hint"])
         return self.discovery_text("Multipliziere Gewinn und Verlust jeweils mit ihrer Wahrscheinlichkeit. Welcher Beitrag ist größer?",
                                    "Multiply the profit and the loss by their respective probabilities. Which contribution is larger?")

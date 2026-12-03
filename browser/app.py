@@ -435,6 +435,8 @@ class BrowserApp(gui.App):
                 form = puzzle.view["numbers"]
         if puzzle.type_id == "wettlogik":
             form = puzzle.view.get("scenario_id")
+            if puzzle.view.get("wager_version") == 3:
+                form = [3, form]
         self.statistics_key = None
         self.statistics_complete = False
         super().load_puzzle(puzzle)
@@ -489,6 +491,7 @@ def start():
         app.hearts_level_choice: "setup-hearts", app.popout_level_choice: "setup-four",
         app.chess_settings: "setup-chess", app.cat_size_frame: "setup-cats",
         app.pipe_size_frame: "setup-pipes", app.maze_form_frame: "setup-maze", app.topology_form_frame: "setup-topology",
+        app.wager_scenario_frame: "setup-wager-scenario",
         app.seed_label: "setup-seed-label", app.seed: "setup-seed", app.new_button: "setup-start",
         app.assist_panel: "assist", app.hint_button: "game-hint", app.review_button: "game-review",
         app.notes_button: "game-notes", app.undo_button: "game-undo",
@@ -505,7 +508,8 @@ def start():
                           (app.hearts_level_choice, "Hearts-Schwierigkeit"),
                           (app.cat_size_choice, "Feldgröße Katzensuche"),
                           (app.pipe_size_choice, "Feldgröße Pipes"),
-                          (app.maze_form_choice, "Bauform"), (app.topology_form_choice, "Netzform")):
+                          (app.maze_form_choice, "Bauform"), (app.topology_form_choice, "Netzform"),
+                          (app.wager_scenario_choice, "Szenario")):
         tk.send("label", widget.id, label)
     tk.flush()
     return app

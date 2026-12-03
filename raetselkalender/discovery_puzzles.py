@@ -8,8 +8,12 @@ import random
 from .difficulty import CLASSIC_LEVELS
 from .puzzle import LogicalProofMissing, Puzzle
 from .solver import Model
+from .wager_decisions import WAGER_DECISIONS, WagerDecision
 from .wager_scenarios import WAGER_SCENARIOS
 
+
+WAGER_POOLS = dict(zip(CLASSIC_LEVELS, (standard + decisions
+                                       for standard, decisions in zip(WAGER_SCENARIOS, WAGER_DECISIONS, strict=True))))
 
 TITLES = {
     "musterwiedererkennung": "Musterwiedererkennung",
@@ -26,7 +30,7 @@ RULES = {
     "farbenkarte": "Färbe die Rechtecke mit möglichst wenigen Farben. Zwei Rechtecke mit einer gemeinsamen Kante brauchen verschiedene Farben. An einer einzelnen Ecke dürfen sich gleiche Farben berühren.",
     "zahlenfolge": "Setze die fehlende Zahl ein oder wähle die Zahl aus, die nicht zur Folge passt. Dieselbe Regel soll für die gesamte Folge gelten.",
     "zahlenlabyrinth": "Beginne in der obersten Zeile und erreiche die unterste. Wiederhole die angezeigte Teilbarkeitsfolge. Gehe waagerecht oder senkrecht auf ein freies Nachbarfeld. Mit einem Klick auf ein Feld im Pfad kannst du bis dorthin zurückgehen.",
-    "wettlogik": "Entscheide, ob die Wette im Durchschnitt Punkte bringt. Nimm sie nur an, wenn der erwartete Nettogewinn positiv ist. Alle Einsätze und Gewinne sind fiktive Punkte.",
+    "wettlogik": "Entscheide nach dem Ziel der Aufgabe. Bei einer Punktewette nimmst du nur bei positivem Erwartungswert an. Bei einer Strategiewahl vergleichst du die angebotenen Möglichkeiten. Alle Einsätze und Gewinne sind fiktive Punkte.",
 }
 
 
@@ -509,17 +513,35 @@ def legacy_wager_event(rng, level):
                    "Your first choice is wrong with probability 2/3. In those cases, switching always wins."))
 
 
-def betting_logic(seed, difficulty, *, wager_version=2):
+def betting_logic(seed, difficulty, *, wager_version=3, wager_scenario=None):
     rng = random.Random(seed)
     level = stage(difficulty)
+    details = {}
+    if wager_version == 3:
+        pool = WAGER_POOLS[difficulty]
+        selected = rng.choice(pool)
+        if wager_scenario is not None:
+            selected = next((entry for entry in pool if entry.key == wager_scenario), None)
+            if selected is None:
+                raise ValueError("Dieses Wettlogik-Szenario ist auf der gewählten Stufe nicht verfügbar.")
+            details["requested_scenario"] = wager_scenario
+        details["wager_version"] = wager_version
+        if isinstance(selected, WagerDecision):
+            flip = rng.randrange(2)
+            choices = selected.choices[::-1] if flip else selected.choices
+            return make_puzzle("wettlogik", seed, difficulty,
+                               dict(scenario=selected.prompt, argument=selected.explanation, choices=choices,
+                                    hint=selected.hint, scenario_id=selected.key, scenario_title=selected.title,
+                                    **details),
+                               {"answer": selected.answer ^ flip}, unique=True)
+    elif wager_version == 2:
+        selected = rng.choice(WAGER_SCENARIOS[level])
     if wager_version == 1:
         scenario, wins, total, argument = legacy_wager_event(rng, level)
-        details = {}
     else:
-        selected = rng.choice(WAGER_SCENARIOS[level])
         scenario, argument = selected.prompt, selected.explanation
         wins, total = selected.chances
-        details = {"scenario_id": selected.key, "scenario_title": selected.title}
+        details.update(scenario_id=selected.key, scenario_title=selected.title)
     probability = Fraction(wins, total)
     profit = rng.randint(2, (9, 14, 20, 32)[level])
     threshold = probability*profit/(1-probability)

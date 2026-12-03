@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=13";
+import { translate } from "./language.js?v=14";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -42,7 +42,7 @@ rekonstruktion|Choose the pieces that tile the whole silhouette. You may rotate 
 farbenkarte|Color the rectangles with as few colors as possible. Rectangles sharing an edge need different colors. Rectangles that meet at a single corner may share a color.
 zahlenfolge|Fill in the missing number or pick the number that does not fit. The same rule should apply to the entire sequence.
 zahlenlabyrinth|Start in the top row and reach the bottom row. Repeat the displayed divisibility cycle. Move horizontally or vertically to an unused neighboring cell. Click a cell on your path to go back to it.
-wettlogik|Decide whether each bet earns points on average. Accept only if the expected net gain is positive. All stakes and winnings are fictional points.
+wettlogik|Follow the objective of each task. For a wager, accept only if the expected net gain is positive. For a strategy question, compare the available choices. All stakes and winnings are fictional points.
 schaltmatrix|Turn every light off. + toggles its lamp and the orthogonal neighbors. × toggles diagonals and its own lamp. — toggles the entire row. Two presses cancel out.
 netzwerktopologie|Switch the dashed connections on or off. Thick fixed connections remain. The shortest route counts links. Keep the network connected after removing any single active connection and satisfy all the conditions below the board.
 stromnetz|Use the Lines panel to set each flow in the direction of its arrow. The second number is the upper limit. Sources supply the stated amounts. Junctions pass on everything they receive. Consumers must receive exactly their demand. You can group several nodes and balance only the lines that cross the group's boundary.

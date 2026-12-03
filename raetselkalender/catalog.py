@@ -199,7 +199,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -220,9 +220,13 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
         raise ValueError("Unbekannte Netzform")
     options = {}
     if wager_version is not None:
-        if item.id != "wettlogik" or type(wager_version) is not int or wager_version not in (1, 2):
+        if item.id != "wettlogik" or type(wager_version) is not int or wager_version not in (1, 2, 3):
             raise ValueError("Unbekannte Wettlogik-Version")
         options["wager_version"] = wager_version
+    if wager_scenario is not None:
+        if item.id != "wettlogik" or type(wager_scenario) is not str or wager_version in (1, 2):
+            raise ValueError("Unbekanntes Wettlogik-Szenario")
+        options["wager_scenario"] = wager_scenario
     if size is not None:
         options["size"] = size
     if family is not None:
