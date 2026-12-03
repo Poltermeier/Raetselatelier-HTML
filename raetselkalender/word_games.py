@@ -20,6 +20,7 @@ class Lexicon:
     words: frozenset[str]
     themes: dict[str, frozenset[str]]
     wordle: tuple[str, ...]
+    bee_words: frozenset[str]
     bee_common: frozenset[str]
 
 
@@ -39,6 +40,7 @@ def lexicon():
         words=frozenset(data["words"]),
         themes={theme: frozenset(words) for theme, words in data["themes"].items()},
         wordle=tuple(data["wordle"]),
+        bee_words=frozenset(data["bee_words"]),
         bee_common=frozenset(data["bee_common"]),
     )
 
@@ -49,8 +51,7 @@ def letter_mask(word):
 
 @lru_cache(maxsize=1)
 def workshop_lexicon():
-    indexed = tuple((word, letter_mask(word)) for word in sorted(lexicon().words)
-                    if len(word) <= 9 and len(set(word)) == len(word))
+    indexed = tuple((word, letter_mask(word)) for word in sorted(lexicon().bee_words))
     vowels = letter_mask("aeiouäöü")
     masks = tuple(sorted({mask for word, mask in indexed
                           if len(word) == 9 and (mask & vowels).bit_count() >= 2}))

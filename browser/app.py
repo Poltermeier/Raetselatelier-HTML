@@ -414,6 +414,8 @@ class BrowserApp(gui.App):
         if p.view.get("mode") in {"hearts", "freecell"}:
             return
         extras = {}
+        if p.type_id == "buchstabenwerkstatt":
+            extras["bee_word_list"] = 2
         if p.view["kind"] == "logic-lab":
             extras["tests"] = self.lab_tests
         if self.is_nonogram():
@@ -472,6 +474,8 @@ class BrowserApp(gui.App):
                 level = "mittel"
             else:
                 form = puzzle.view["numbers"]
+        if puzzle.type_id == "buchstabenwerkstatt":
+            form = "bee-2"
         if puzzle.type_id == "wettlogik":
             form = puzzle.view.get("scenario_id")
             if puzzle.view.get("wager_version") == 3:
@@ -488,6 +492,14 @@ class BrowserApp(gui.App):
                 self.lab_tests = extras["tests"]
             if "nonogram" in extras:
                 self.nonogram_life_mode, self.nonogram_lives, self.nonogram_mode_locked = extras["nonogram"]
+            if puzzle.type_id == "buchstabenwerkstatt" and extras.get("bee_word_list") != 2:
+                # Earlier checkpoints carry the words, but not the old letter layout.
+                letters = set(puzzle.view["letters"])
+                for snapshot in (state, *undo):
+                    activity = snapshot["activity"]
+                    activity["words"] = [word for word in activity["words"] if not puzzle.word_error(word)]
+                    if not set(activity["draft"]) <= letters:
+                        activity["draft"] = ""
             self.undo_stack = undo
             self.restore_history(state)
         self.statistics_key = json.dumps([puzzle.type_id, level, seed, puzzle.view.get("size"), form])

@@ -49,6 +49,7 @@ class GermanWordGames(unittest.TestCase):
                 self.assertEqual(view["goal"], 8 if difficulty == "mittel" else 12)
                 self.assertGreaterEqual(len(puzzle.answer_words), view["goal"] + 8)
                 self.assertGreaterEqual(len(lexicon().bee_common.intersection(puzzle.answer_words)), view["goal"])
+                self.assertTrue(set(puzzle.answer_words) <= lexicon().bee_words)
                 self.assertTrue(all(not puzzle.word_error(word) for word in puzzle.answer_words))
                 self.assertTrue(all(len(word) == len(set(word)) for word in puzzle.answer_words))
                 repeated = view["required"] * view["minimum"]
@@ -56,6 +57,13 @@ class GermanWordGames(unittest.TestCase):
                 self.assertTrue(puzzle.word_error("zzz"))
                 self.assertFalse(puzzle.is_solved([puzzle.answer_words[0]] * view["goal"]))
                 self.assertTrue(puzzle.is_solved(list(puzzle.answer_words[:view["goal"]])))
+
+    def test_spelling_bee_filters_reported_entries_and_keeps_german_forms(self):
+        data = lexicon()
+        rejected = {"fight", "shift", "shit", "site", "thing", "fite", "hein", "niet"}
+        self.assertTrue(rejected.isdisjoint(data.bee_words))
+        self.assertTrue({"geist", "gift", "giften", "hing", "hängt", "niest",
+                         "sein", "seit", "siegt", "sieht", "teig", "tief"} <= data.bee_words)
 
     def test_ring_replays_every_position_in_either_direction(self):
         themes = lexicon().themes

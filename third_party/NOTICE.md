@@ -71,13 +71,22 @@ the bundled copy in the browser archive are adapted from the following
   korrekturen.de. The build uses lemmas, parts of speech and inflected
   forms. [Pinned source](https://github.com/languagetool-org/german-pos-dict/tree/a0d7adc94c13c0532e087b839159452663f7ea93) · [Attribution and data license](https://github.com/languagetool-org/german-pos-dict/blob/a0d7adc94c13c0532e087b839159452663f7ea93/LICENSE)
 
+- **DWDS-Wörterbuch, Stichwortliste** (DWDS, Berlin-Brandenburgische Akademie
+  der Wissenschaften), release dated 2022-07-27. The build extracts single-word
+  headwords from the LMF XML and omits entries tagged as proper names. This
+  source is used for Spelling Bee. [Dataset and CC BY-SA 4.0 terms](https://clarin.bbaw.de/de/objects/dwds%3A2/) · [Archive download](https://hdl.handle.net/21.11120/0000-000B-17AD-9)
+
 The derived data, including the editorial category selections for this project,
 are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 The build combines attested lemmas and inflected forms, normalizes case and
 Unicode, filters by German letter set and length, and adds curated category
 words for Wortring. Wordle draws its solutions from frequent attested base
-forms and the editorial selection. Spelling Bee uses frequency to make sure
-each set of letters contains enough familiar answers.
+forms and the editorial selection. Spelling Bee uses a separate list of
+attested DWDS and OdeNet headwords and frequent LanguageTool forms whose base
+word is listed in one of those dictionaries. Editorial inclusions preserve
+familiar words and regular forms. Editorial exclusions remove unsuitable
+loanwords and doubtful forms for this game. Frequency also helps keep enough
+familiar answers on each board.
 
 To reproduce the dataset, download the pinned
 [OdeNet XML](https://raw.githubusercontent.com/hdaSprachtechnologie/odenet/8ba741223048c28f67d4c38560ea4c0ee89568bb/odenet_oneline.xml),
@@ -88,11 +97,14 @@ and [`german.info`](https://raw.githubusercontent.com/languagetool-org/german-po
 Keep the two dictionary files in the same directory. Unpack
 [Morfologik Tools 2.1.9](https://github.com/morfologik/morfologik-stemming/releases/tag/2.1.9)
 and run the following from the repository root, adjusting the paths to the
-downloaded source files and the extracted Morfologik package.
+downloaded source files and the extracted Morfologik package. Save the DWDS
+archive linked above as `dwds-headwords.zip` (SHA-256
+`d75b9456573ef97184c7dc2bf6e8e5fbc22886f58a10345f157d40c876fcde9e`).
 
 ```sh
 java -cp 'path/to/morfologik-tools-2.1.9/lib/*' morfologik.tools.Launcher dict_decompile -i german.dict -o german-forms.txt
-python tools/build_word_data.py odenet_oneline.xml de_full.txt german-forms.txt
+unzip -p dwds-headwords.zip dwdswb-headwords.lmf.xml > dwdswb-headwords.lmf.xml
+python tools/build_word_data.py odenet_oneline.xml de_full.txt german-forms.txt dwdswb-headwords.lmf.xml
 ```
 
 **Gruppen** uses the editorial themes from `german_words.json` alongside

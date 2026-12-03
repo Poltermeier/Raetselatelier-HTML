@@ -5,12 +5,19 @@ import json
 from pathlib import Path
 import re
 import unicodedata
+from xml.etree import ElementTree
 
 GAME_WORD = re.compile(r"[a-zäöüß]{4,16}")
 MORPHOLOGY_CLASSES = {"ADJ", "ADV", "PA1", "PA2", "SUB", "VER"}
 WORDLE_SKIP = {
     "bumsen", "fotze", "latein", "pissen", "spass", "unter", "zuviel",
 }
+
+# Editorial exclusions for this game's everyday vocabulary. A few specialist
+# words and loanwords are legitimate in other contexts.
+BEE_EXCLUDED = {"fight", "fighten", "fite", "hein", "niet", "shift", "shit", "site", "thing"}
+BEE_EDITORIAL = set("eins einst seit sein sieht sieh finge fingst hinge hingst neigst niest "
+                    "gift gifts giftes tiefs fähigste fähigsten".split())
 
 # Category words are editorially selected for recognizable spelling and clues.
 THEMES = {
@@ -299,10 +306,11 @@ def read_frequency(path):
     return counts
 
 
-def morphology_words(path, frequencies):
+def morphology_words(path, frequencies, lemmas):
     words = set()
     targets = set()
     names = set()
+    bee_forms = set()
     with path.open(encoding="utf-8") as source:
         for line in source:
             lemma, form, tags = line.split("_", 2)
@@ -313,6 +321,9 @@ def morphology_words(path, frequencies):
             word_class, _, features = tags.strip().partition(":")
             if word_class in MORPHOLOGY_CLASSES:
                 words.add(word)
+                if (count >= 100 and normalize(lemma) in lemmas
+                        and not (word_class == "SUB" and features.endswith((":ADJ", ":INF")))):
+                    bee_forms.add(word)
             if len(word) not in (5, 6) or count < 400 or word != normalize(lemma):
                 continue
             if word_class == "EIG":
@@ -321,23 +332,42 @@ def morphology_words(path, frequencies):
                   or word_class == "VER" and features.startswith("INF:")
                   or word_class == "ADJ" and features == "PRD:GRU"):
                 targets.add(word)
-    return words, targets - names - WORDLE_SKIP
+    return words, targets - names - WORDLE_SKIP, bee_forms
 
 
-def build(odenet, frequency, morphology):
+def dwds_headwords(path):
+    headwords = set()
+    for _, entry in ElementTree.iterparse(path, events=("end",)):
+        if entry.tag != "LexicalEntry":
+            continue
+        if entry.find("feat[@partOfSpeech='NE']") is None:
+            headwords.update(normalize(form.attrib["val"])
+                             for form in entry.findall("Lemma/feat[@att='writtenForm']"))
+        entry.clear()
+    if not headwords:
+        raise ValueError("Keine DWDS-Stichwörter in der XML-Datei gefunden.")
+    return headwords
+
+
+def build(odenet, frequency, morphology, dwds):
     # Extract the lemma tags directly. The source contains malformed Sense tags.
     lemmas = {normalize(unescape(word)) for word in re.findall(
         r'<Lemma\s+writtenForm="([^"]+)"\s+partOfSpeech="[nvars]"', odenet.read_text(encoding="utf-8"))}
     counts = read_frequency(frequency)
-    forms, base_forms = morphology_words(morphology, counts)
+    bee_headwords = (lemmas | dwds_headwords(dwds)) - BEE_EXCLUDED
+    forms, base_forms, bee_forms = morphology_words(morphology, counts, bee_headwords)
     themes = {theme: sorted({word for word in words.split() if GAME_WORD.fullmatch(word)})
               for theme, words in THEMES.items()}
     editorial = {word for words in themes.values() for word in words}
     words = (lemmas & counts.keys()) | editorial | forms
     targets = (base_forms & lemmas) | {word for word in editorial if len(word) in (5, 6)}
-    bee_common = sorted(word for word in forms if 4 <= len(word) <= 9
-                        and len(set(word)) == len(word) and counts[word] >= 300)
-    return {"words": sorted(words), "wordle": sorted(targets), "bee_common": bee_common, "themes": themes}
+    bee_words = sorted(word for word in (bee_forms | (bee_headwords & counts.keys()) | editorial | BEE_EDITORIAL)
+                       if 4 <= len(word) <= 9 and len(set(word)) == len(word) and word not in BEE_EXCLUDED)
+    # Keep both the playable entries and the stronger frequency signal used to select boards.
+    bee_common = [word for word in bee_words if counts.get(word, 0) >= 300]
+    return {"words": sorted(words), "wordle": sorted(targets), "bee_words": bee_words,
+            "bee_common": bee_common, "themes": themes}
+
 
 
 if __name__ == "__main__":
@@ -345,7 +375,8 @@ if __name__ == "__main__":
     parser.add_argument("odenet", type=Path)
     parser.add_argument("frequency", type=Path)
     parser.add_argument("morphology", type=Path)
+    parser.add_argument("dwds", type=Path, help="Extrahierte DWDS-Stichwortliste im LMF-Format")
     args = parser.parse_args()
     destination = Path(__file__).resolve().parents[1] / "raetselkalender/data/german_words.json"
-    destination.write_text(json.dumps(build(args.odenet, args.frequency, args.morphology), ensure_ascii=False,
+    destination.write_text(json.dumps(build(args.odenet, args.frequency, args.morphology, args.dwds), ensure_ascii=False,
                                       separators=(",", ":")) + "\n", encoding="utf-8")
