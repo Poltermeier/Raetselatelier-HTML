@@ -1,0 +1,85 @@
+name: Nächtliche Rätselqualität
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  mass-generation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y stockfish
+      - run: python -m pip install third_party/chess-1.11.2.tar.gz
+      - run: python tools/quality.py run --profile nightly --shards 16 --shard ${{ matrix.shard }} --output quality-output/mass-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mass-${{ matrix.shard }}
+          path: quality-output/
+          retention-days: 30
+
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y stockfish
+      - run: python -m pip install third_party/chess-1.11.2.tar.gz
+      - name: Vorherigen Benchmark laden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh run list --workflow quality-nightly.yml --branch "$GITHUB_REF_NAME" --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$previous" ]; then
+            gh run download "$previous" --name benchmark --dir baseline || echo "Kein vorheriges Benchmark-Artefakt verfügbar."
+          fi
+      - run: python tools/quality.py run --profile benchmark --output quality-output/benchmark.jsonl
+      - name: Benchmark zusammenfassen
+        if: always()
+        run: |
+          python tools/quality.py summary --input quality-output --baseline baseline --output quality-output/benchmark.md
+          cat quality-output/benchmark.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark
+          path: quality-output/
+
+  overview:
+    if: always()
+    needs: [mass-generation, benchmark]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mass-*
+          path: seeds
+      - run: |
+          python tools/quality.py summary --input seeds --output quality.md
+          printf 'Massengenerierung · %s\n\nBenchmark · %s\n\n' \
+            '${{ needs.mass-generation.result }}' '${{ needs.benchmark.result }}' >> "$GITHUB_STEP_SUMMARY"
+          cat quality.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-quality-overview
+          path: quality.md

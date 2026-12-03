@@ -177,3 +177,21 @@ python -m unittest discover -s tests
 ```
 
 `python tools/build_previews.py <rätsel-id>` aktualisiert einzelne Vorschaubilder mit Playwright, Chromium und Pillow.
+
+## Automatisierte Qualitätssicherung
+
+[Rätselqualität](https://github.com/Poltermeier/Raetselatelier-HTML/actions/workflows/quality.yml) prüft bei jedem Push und Pull Request die Unit-Tests, zwei reproduzierbare Seeds je Generator und Stufe sowie den Browser. Dazu gehören die Spiele mit eigenen Browser-Einstiegen, ein absichtlich blockierter Generator und Layout-Prüfungen bei 360 und 1440 Pixeln. Screenshots werden als Artefakt abgelegt. Der Runtime-Test vergleicht den neu gebauten Katalog und alle einzelnen Dateien des Browserarchivs mit den eingecheckten Versionen.
+
+[Die nächtliche Qualitätsprüfung](https://github.com/Poltermeier/Raetselatelier-HTML/actions/workflows/quality-nightly.yml) läuft um 02:17 UTC. Je nach Rechenaufwand prüft sie pro Typ und Stufe 100, 300 oder 1.000 Seeds. Ein separater Benchmark wiederholt Seed 42 dreimal pro Typ und Stufe und markiert Abweichungen zum vorigen verfügbaren Bericht ab mehr als 30 Prozent und 0,10 Sekunden. Die GitHub-Zusammenfassung zeigt die Ergebnisse pro Typ und Stufe. Die JSONL-Artefakte enthalten jeden Seed, den zuletzt geprüften Kandidaten, die Zahl der Generierungsversuche, Laufzeit, Fehlerursache und die Generatorversion als Commit und Fingerabdruck der Quellen. Spiele ohne entsprechenden Generator haben Browser- statt Seed-Stichproben.
+
+Ein auffälliger Seed lässt sich mit der im Bericht genannten Version im Projektordner reproduzieren. Die Seed-Prüfung benötigt für Schach zusätzlich Stockfish und das mitgelieferte Python-Paket `chess`.
+
+```sh
+python tools/quality.py run --profile commit --type mini-sudoku --output quality-output/seeds.jsonl
+python tools/quality.py summary --input quality-output --output quality-output/uebersicht.md
+python -m pip install playwright
+python -m playwright install chromium
+PYTHONPATH=. python tests/browser_quality.py
+```
+
+Der Browser führt die Rätselgenerierung in einem eigenen Worker aus. **Abbrechen** beendet den laufenden Worker. Nach 20 Sekunden stoppt ihn die Anwendung automatisch. Du kannst direkt danach erneut starten.

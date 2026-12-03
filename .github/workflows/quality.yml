@@ -1,0 +1,93 @@
+name: Rätselqualität
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install third_party/chess-1.11.2.tar.gz
+      - run: python -m unittest discover -s tests
+      - name: Browserarchiv und Katalog prüfen
+        run: |
+          cp runtime/atelier.zip "$RUNNER_TEMP/atelier-committed.zip"
+          python tools/build_runtime.py
+          git diff --exit-code -- browser/catalog-data.js
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile(Path(os.environ["RUNNER_TEMP"]) / "atelier-committed.zip") as original, ZipFile("runtime/atelier.zip") as rebuilt:
+              assert original.namelist() == rebuilt.namelist(), "Dateiliste im Browserarchiv weicht ab"
+              for name in rebuilt.namelist():
+                  assert original.read(name) == rebuilt.read(name), f"Veraltete Datei im Browserarchiv: {name}"
+          PY
+
+  seeds:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y stockfish
+      - run: python -m pip install third_party/chess-1.11.2.tar.gz
+      - run: python tools/quality.py run --profile commit --shards 4 --shard ${{ matrix.shard }} --output quality-output/seed-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seed-${{ matrix.shard }}
+          path: quality-output/
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/browser_quality.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-layout
+          path: quality-output/browser/
+
+  overview:
+    if: always()
+    needs: [unit-runtime, seeds, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: seed-*
+          path: seeds
+      - run: |
+          python tools/quality.py summary --input seeds --output quality.md
+          printf 'Unit- und Runtime-Tests · %s\n\nBrowser und Layout · %s\n\nSeed-Tests · %s\n\n' \
+            '${{ needs.unit-runtime.result }}' '${{ needs.browser.result }}' '${{ needs.seeds.result }}' >> "$GITHUB_STEP_SUMMARY"
+          cat quality.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quality-overview
+          path: quality.md
