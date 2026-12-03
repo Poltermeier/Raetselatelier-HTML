@@ -1,10 +1,10 @@
 import puzzles from "./catalog-data.js?v=6";
 import { preview } from "./previews.js?v=5";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=14";
-import { englishRules } from "./game-rules.js?v=14";
-import { openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=60";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=11";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=11";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=15";
+import { englishRules } from "./game-rules.js?v=15";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=61";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=12";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=12";
 
 
 const $ = (id) => document.getElementById(id);
@@ -523,9 +523,15 @@ document.addEventListener("atelier:selected", ({ detail: id }) => {
 document.addEventListener("atelier:generation", ({ detail: busy }) => {
     generationPending = busy;
     $("setup-loading").hidden = !busy;
+    $("setup-loading-cancel").hidden = true;
+    $("resume-feedback-cancel").hidden = true;
     setup.querySelector(".dialog-close").disabled = busy;
     $("setup-tutorial").disabled = busy;
     $("setup-random").disabled = busy;
+});
+document.addEventListener("atelier:generation-cancellable", () => {
+    $("setup-loading-cancel").hidden = !setup.open;
+    $("resume-feedback-cancel").hidden = !restoring;
 });
 document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key, restored] }) => {
     const puzzle = byId.get(id);
@@ -813,8 +819,14 @@ $("settings-toggle").addEventListener("click", async () => {
         $("message-dialog").showModal();
     }
 });
+for (const id of ["setup-loading-cancel", "resume-feedback-cancel"]) {
+    $(id).addEventListener("click", cancelGeneration);
+}
 setup.addEventListener("cancel", (event) => {
-    if (generationPending) event.preventDefault();
+    if (generationPending) {
+        event.preventDefault();
+        cancelGeneration();
+    }
 });
 document.querySelector("[data-close='puzzle-setup']").addEventListener("click", () => setup.close());
 $("setup-tutorial").addEventListener("click", () => {

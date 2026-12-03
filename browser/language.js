@@ -125,6 +125,9 @@ Feldgröße Katzensuche|Find the Cats grid size
 Feldgröße Pipes|Pipes grid size
 Bauform|Layout
 Netzform|Network shape
+Die Generierung wurde nach 20 Sekunden abgebrochen.|Generation stopped after 20 seconds.
+Generierung abgebrochen.|Generation cancelled.
+Der Generator konnte nicht geladen werden.|The generator could not be loaded.
 Zufällig|Random
 Szenario|Scenario
 Gänge|Corridors

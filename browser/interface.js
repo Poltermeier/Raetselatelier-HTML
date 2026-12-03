@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=14";
+import { locale, translate } from "./language.js?v=15";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -23,6 +23,10 @@ function post(data) {
 
 function announce(name, detail) {
     document.dispatchEvent(new CustomEvent("atelier:" + name, { detail }));
+}
+
+export function cancelGeneration() {
+    post({ kind: "cancel-generation" });
 }
 
 export function selectPuzzle(typeId, clearSeed) {
@@ -850,6 +854,7 @@ function applyOperations(operations) {
         case "role": role(widget, args[0]); break;
         case "selection-ready": announce("selected", args[0]); break;
         case "generation": announce("generation", args[0]); break;
+        case "generation-cancellable": announce("generation-cancellable"); break;
         case "puzzle-ready":
             for (const board of widgets.values()) {
                 if (board.scrollControls) board.scrollReminderShown = false;

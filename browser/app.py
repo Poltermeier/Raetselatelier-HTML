@@ -1,11 +1,13 @@
 """Run the original atelier UI and generators in a browser worker."""
 import asyncio
+from base64 import b64decode, b64encode
+import pickle
 from collections import Counter
 from concurrent.futures import Future
 import json
 import secrets
 
-from js import atelierSound, atelierSave, atelierPreferences, atelierReducedMotion
+from js import atelierGenerate, atelierSound, atelierSave, atelierPreferences, atelierReducedMotion
 import tkinter as tk
 
 from raetselkalender import catalog, gui, settings_ui
@@ -50,13 +52,41 @@ async def generate_in_browser(type_id, seed, difficulty, **options):
     return puzzle
 
 
+async def generate_payload(request):
+    """Serialize a puzzle from our own, same-version generator worker."""
+    args, options = json.loads(request)
+    try:
+        puzzle = await generate_in_browser(*args, **options)
+        return json.dumps({"puzzle": b64encode(pickle.dumps(puzzle)).decode("ascii")})
+    except Exception as error:
+        return json.dumps({"error": str(error)})
+
+
+class GenerationCancelled(Exception):
+    pass
+
+
+async def run_generator(*args, **options):
+    pending = atelierGenerate(json.dumps([args, options]))
+    tk.send("generation-cancellable", tk._root.id)
+    tk.flush()
+    result = json.loads(await pending)
+    if result.get("cancelled"):
+        raise GenerationCancelled
+    if "error" in result:
+        raise ValueError(result["error"])
+    return pickle.loads(b64decode(result["puzzle"]))
+
+
 class BrowserExecutor:
     def submit(self, function, *args, **options):
         future = Future()
 
         async def run():
             try:
-                future.set_result(await generate_in_browser(*args, **options))
+                future.set_result(await run_generator(*args, **options))
+            except GenerationCancelled:
+                future.cancel()
             except Exception as error:
                 future.set_exception(error)
         # Give the browser the disabled controls and progress state before generation.
@@ -105,6 +135,12 @@ class BrowserApp(gui.App):
     def set_busy(self, value):
         super().set_busy(value)
         tk.send("generation", self.root.id, value)
+
+    def poll_generation(self):
+        if self.future.cancelled():
+            self.set_busy(False)
+            return
+        super().poll_generation()
 
     def set_assist_invalid(self, entry, invalid):
         tk.send("invalid", entry.id, invalid)
@@ -400,11 +436,14 @@ class BrowserApp(gui.App):
         async def restore():
             try:
                 key, seed, level, options, progress = unpack_checkpoint(snapshot)
-                puzzle = await generate_in_browser(key, seed, level, **options)
+                puzzle = await run_generator(key, seed, level, **options)
                 self.load_puzzle(puzzle, progress=progress)
-            except Exception:
+            except GenerationCancelled:
                 self.set_busy(False)
-                tk.send("resume-failed", self.main.id, "Der Spielstand konnte nicht geladen werden.")
+                tk.send("resume-failed", self.main.id, "Generierung abgebrochen.")
+            except Exception as error:
+                self.set_busy(False)
+                tk.send("resume-failed", self.main.id, str(error) or "Der Spielstand konnte nicht geladen werden.")
 
         self.root.after(16, lambda: asyncio.ensure_future(restore()))
 

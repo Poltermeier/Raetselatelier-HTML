@@ -203,7 +203,7 @@ def candidate_maze(rng, variant, hard, form):
     return PairedMaze(variant, boards, starts, goals)
 
 
-def generate_maze(variant, seed, difficulty, *, form=RANDOM_FORM):
+def generate_maze(variant, seed, difficulty, *, form=RANDOM_FORM, on_attempt=None):
     if seed is None:
         from secrets import randbits
         seed = randbits(48)
@@ -225,6 +225,8 @@ def generate_maze(variant, seed, difficulty, *, form=RANDOM_FORM):
         if attempt == 301:
             # A bounded retry on a known solvable seed keeps the menu playable for any input seed.
             rng = Random(0)
+        if on_attempt is not None:
+            on_attempt(attempt, 0 if attempt >= 301 else seed)
         maze = candidate_maze(rng, variant, hard, form)
         solo = max(board_distances(board, start)[goal]
                    for board, start, goal in zip(maze.boards, maze.start, maze.goals))

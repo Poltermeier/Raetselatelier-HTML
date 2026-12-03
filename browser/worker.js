@@ -138,15 +138,71 @@ class Stockfish {
 }
 globalThis.atelierChess = () => new Stockfish();
 
-async function start() {
+const generatorURL = self.location.href;
+let generator, pendingGeneration, generatorRuntime;
+
+function finishGeneration(result, terminate = false) {
+    if (!pendingGeneration) return;
+    if (terminate) {
+        generator?.terminate();
+        generator = null;
+    }
+    const { resolve, timer } = pendingGeneration;
+    pendingGeneration = null;
+    clearTimeout(timer);
+    resolve(JSON.stringify(result));
+}
+
+globalThis.atelierGenerate = (request) => new Promise((resolve) => {
+    if (pendingGeneration) {
+        resolve(JSON.stringify({ error: "Eine Generierung läuft bereits." }));
+        return;
+    }
+    pendingGeneration = {
+        resolve,
+        timer: setTimeout(() => finishGeneration({ error: "Die Generierung wurde nach 20 Sekunden abgebrochen." }, true), 20000)
+    };
+    try {
+        if (!generator) {
+            const worker = new Worker(generatorURL);
+            generator = worker;
+            worker.onmessage = ({ data }) => {
+                if (generator === worker) finishGeneration(data);
+            };
+            worker.onerror = () => {
+                if (generator === worker) finishGeneration({ error: "Der Generator konnte nicht geladen werden." }, true);
+            };
+        }
+        generator.postMessage({ kind: "generate", request });
+    } catch (error) {
+        finishGeneration({ error: String(error) }, true);
+    }
+});
+
+async function loadRuntime() {
     importScripts("../runtime/pyodide/pyodide.js");
     python = await loadPyodide({ indexURL: "../runtime/pyodide/" });
     const archive = await fetch("../runtime/atelier.zip" + self.location.search);
     if (!archive.ok) throw new Error("Der Rätselkatalog konnte nicht geladen werden.");
     python.unpackArchive(await archive.arrayBuffer(), "zip", { extractDir: "/atelier" });
+    python.runPython('import sys; sys.path.insert(0, "/atelier")');
+}
+
+async function generatePuzzle(request) {
+    try {
+        generatorRuntime ??= loadRuntime().then(() => python.runPython(
+            "from app import generate_payload; generate_payload"));
+        const generate = await generatorRuntime;
+        postMessage(JSON.parse(await generate(request)));
+    } catch (error) {
+        generatorRuntime = null;
+        postMessage({ error: String(error) });
+    }
+}
+
+async function start() {
+    await loadRuntime();
     await python.runPythonAsync(`
-import sys
-sys.path.insert(0, "/atelier")
 from app import start
 from tkinter import wire_dispatch
 app = start()
@@ -157,7 +213,11 @@ app = start()
 }
 
 onmessage = ({ data }) => {
-    if (data.kind === "start") {
+    if (data.kind === "generate") {
+        generatePuzzle(data.request);
+    } else if (data.kind === "cancel-generation") {
+        finishGeneration({ cancelled: true }, true);
+    } else if (data.kind === "start") {
         preferences = data.preferences;
         reducedMotion = Boolean(data.reducedMotion);
         start().catch((error) => {

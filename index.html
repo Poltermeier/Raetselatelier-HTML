@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=28">
   <link rel="stylesheet" href="browser/atelier.css?v=11">
-  <script type="module" src="browser/atelier.js?v=19"></script>
+  <script type="module" src="browser/atelier.js?v=20"></script>
 </head>
 <body>
   <header class="site-header">
@@ -50,6 +50,7 @@
     <section class="catalog-personal" aria-label="Dein Atelier" data-label="yourStudio">
       <button id="resume-puzzle" class="personal-entry" type="button" hidden></button>
       <p id="resume-feedback" role="status" hidden></p>
+      <button id="resume-feedback-cancel" type="button" hidden data-copy="cancel">Abbrechen</button>
       <section id="favorites-section" aria-labelledby="favorites-title" hidden>
         <h2 id="favorites-title" data-copy="favorites">Deine Favoriten</h2>
         <div id="favorite-puzzles" class="favorite-list"></div>
@@ -120,6 +121,7 @@
       <div id="setup-start"></div>
     </div>
     <p id="setup-loading" class="dialog-subtitle" role="status" hidden data-copy="generating">Das Rätsel wird vorbereitet …</p>
+    <button id="setup-loading-cancel" type="button" hidden data-copy="cancel">Abbrechen</button>
   </dialog>
 
   <dialog id="statistics-dialog" class="atelier-dialog statistics-dialog" aria-labelledby="statistics-title">

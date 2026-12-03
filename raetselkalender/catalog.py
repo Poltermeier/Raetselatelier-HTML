@@ -199,7 +199,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, on_attempt=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -237,6 +237,8 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
     deadline = time.monotonic()+20
     for attempt in range(32):
         candidate_seed = seed if attempt == 0 else retries.getrandbits(48)
+        if on_attempt is not None:
+            on_attempt(attempt+1, candidate_seed)
         try:
             generator_level = "schwer" if item.id in GRADED_TYPES else difficulty
             puzzle = item.generator(candidate_seed, generator_level, **options)
