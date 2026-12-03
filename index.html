@@ -7,8 +7,8 @@
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=28">
-  <link rel="stylesheet" href="browser/atelier.css?v=11">
-  <script type="module" src="browser/atelier.js?v=21"></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=12">
+  <script type="module" src="browser/atelier.js?v=22"></script>
 </head>
 <body>
   <header class="site-header">
@@ -95,6 +95,20 @@
     </div>
     <div id="atelier"></div>
   </section>
+
+  <dialog id="notepad-dialog" class="atelier-dialog" aria-labelledby="notepad-title">
+    <div class="dialog-heading">
+      <h2 id="notepad-title" data-copy="notepad">Notizblock</h2>
+      <button id="notepad-close" type="button" class="dialog-close" data-label="close">×</button>
+    </div>
+    <label for="notepad-text" data-copy="notepadText">Textnotizen</label>
+    <textarea id="notepad-text" rows="4" autofocus></textarea>
+    <p id="notepad-draw-label" data-copy="notepadDraw">Freihand zeichnen</p>
+    <canvas id="notepad-drawing" width="640" height="280" aria-labelledby="notepad-draw-label"></canvas>
+    <div class="dialog-actions">
+      <button id="notepad-undo" type="button" disabled data-copy="notepadUndo">Letzten Strich zurücknehmen</button>
+    </div>
+  </dialog>
 
   <dialog id="puzzle-setup" class="atelier-dialog" aria-labelledby="setup-title">
     <div class="dialog-heading">

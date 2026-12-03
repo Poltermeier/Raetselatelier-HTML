@@ -162,6 +162,7 @@ class BrowserApp(gui.App):
         def reset_current():
             if self.puzzle is puzzle:
                 original_reset()
+                tk.send("notepad-reset", self.main.id, self.statistics_key)
 
         tk.confirm(self.root, "Eingaben zurücksetzen",
                    "Alle eigenen Eingaben und Notizen dieses Rätsels leeren?", reset_current)
@@ -181,6 +182,12 @@ class BrowserApp(gui.App):
             ring, position = map(int, coordinates)
             label = f"Ring {ring+1}, Position {position+1}"
         tk.send("label", self.entries[key].id, label)
+
+    def render_lock(self):
+        super().render_lock()
+        entry = self.entries["Code"]
+        tk.send("role", entry.id, "lock-code")
+        tk.send("label", entry.id, "Dein vierstelliger Code")
 
     def render_word_game(self):
         super().render_word_game()
@@ -306,11 +313,43 @@ class BrowserApp(gui.App):
 
     def show_success(self, **feedback):
         shown = super().show_success(**feedback)
+        if shown:
+            self.finish_notepad()
         if shown and not self.statistics_complete:
             self.statistics_complete = True
             if self.statistics_key is not None:
                 tk.send("puzzle-solved", self.main.id, self.statistics_key)
         return shown
+
+    def finish_notepad(self):
+        key = getattr(self, "statistics_key", None)
+        if key is not None:
+            tk.send("notepad-finished", self.main.id, key)
+
+    def paint_board_game(self):
+        super().paint_board_game()
+        if self.game.result is not None:
+            self.finish_notepad()
+
+    def paint_popout(self):
+        super().paint_popout()
+        if self.popout_game.result is not None:
+            self.finish_notepad()
+
+    def paint_chess_match(self):
+        super().paint_chess_match()
+        if self.chess_match.result:
+            self.finish_notepad()
+
+    def paint_hearts(self):
+        super().paint_hearts()
+        if self.hearts_game.stage == "over" and not self.hearts_pause:
+            self.finish_notepad()
+
+    def update_sequence_status(self, message, *, finished=False):
+        super().update_sequence_status(message, finished=finished)
+        if finished:
+            self.finish_notepad()
 
     def record_history(self):
         state = self.history_state
@@ -321,6 +360,8 @@ class BrowserApp(gui.App):
     def on_change(self, edited_key=None):
         previous = self.history_state
         super().on_change(edited_key)
+        if self.is_nonogram() and self.nonogram_lives == 0:
+            self.finish_notepad()
         if (self.history_state is not previous and self.statistics_key is not None
                 and not (self.busy or self.updating or self.note_mode or self.history_restoring
                          or self.showing_solution or self.statistics_complete or self.error_visible)):
@@ -353,7 +394,8 @@ class BrowserApp(gui.App):
                        for i in range(view["rows"]*view["cols"])]
             columns += [((x+xx)/2, name in self.activity_state["placements"])
                         for x, _, xx, _, (kind, name) in self.workshop_hitboxes if kind == "piece"]
-        elif self.entries and self.entries.keys() == self.vars.keys():
+        elif (self.entries and self.entries.keys() == self.vars.keys()
+              and self.entries.keys() <= self.puzzle.model.domains.keys()):
             keys = {entry: key for key, entry in self.entries.items()}
             columns = []
             for _, kind, coords, options in self.canvas.items.values():

@@ -44,12 +44,14 @@ class Quiet(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
 
-def choose(page, kind, seed="42"):
+def choose(page, kind, seed="42", level=None):
     if page.locator("#game-page").is_visible():
         page.locator("#back-to-catalog").click()
     page.locator(f'.puzzle-card[data-puzzle="{kind}"]').evaluate("(card) => card.click()")
     button = page.locator("#setup-start button")
     expect(button).to_be_enabled(timeout=40000)
+    if level:
+        page.locator("#setup-options").get_by_role("button", name=level, exact=True).click()
     if not page.locator("#setup-advanced").is_hidden():
         page.locator("#setup-advanced summary").click()
         page.locator("#setup-seed input").fill(seed)
@@ -61,10 +63,57 @@ def game_ready(page, kind):
     expect(page.locator(".tk-role-board .tk-canvas-surface")).to_be_visible()
 
 
+def lock_and_notepad(page):
+    choose(page, "kombinationsschloss", seed="0", level="Mittel")
+    game_ready(page, "kombinationsschloss")
+    code = page.get_by_label("Dein vierstelliger Code", exact=True)
+    expect(code).to_have_attribute("inputmode", "numeric")
+    for partial_code in ("0", "02", "025"):
+        code.fill(partial_code)
+        expect(page.locator(".tk-role-status")).to_contain_text(f"{len(partial_code)} von 4")
+        expect(page.locator("#message-dialog")).to_be_hidden()
+
+    notes = page.locator("#game-notepad")
+    notes.click()
+    notebook = page.locator("#notepad-dialog")
+    field = page.locator("#notepad-text")
+    field.fill("0 steht an erster Stelle")
+    drawing = page.locator("#notepad-drawing")
+    drawing.click(position={"x": 40, "y": 45})
+    undo = page.locator("#notepad-undo")
+    expect(undo).to_be_enabled()
+    undo.click()
+    expect(undo).to_be_disabled()
+    drawing.click(position={"x": 60, "y": 65})
+    page.locator("#notepad-close").click()
+    expect(notebook).to_be_hidden()
+    notes.click()
+    expect(field).to_have_value("0 steht an erster Stelle")
+    expect(undo).to_be_enabled()
+    page.locator("#notepad-close").click()
+
+    code.fill("0258")
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    expect(notes).to_be_disabled()
+    expect(field).to_have_value("")
+    expect(undo).to_be_disabled()
+    assert not drawing.evaluate("canvas => canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(Boolean)")
+    print("Browser: führende Null, Zahlenprüfung und Notizblock-Lebenszyklus geprüft", flush=True)
+
+
 def smoke(page):
     for kind in sorted(set(inventory()) - GENERATORS.keys()):
         choose(page, kind)
         game_ready(page, kind)
+        expect(page.locator("#game-notepad")).to_be_enabled()
+        if kind == "schach":
+            page.locator("#game-notepad").click()
+            page.locator("#notepad-text").fill("Partienotiz")
+            page.locator("#notepad-close").click()
+            page.get_by_role("button", name="Aufgeben", exact=True).click()
+            page.locator("#message-ok").click()
+            expect(page.locator("#game-notepad")).to_be_disabled()
+            expect(page.locator("#notepad-text")).to_have_value("")
         print(f"Browser: {kind}", flush=True)
 
 
@@ -145,6 +194,7 @@ def main():
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             try:
                 cancellation(page)
+                lock_and_notepad(page)
                 smoke(page)
                 choose(page, "schachraetsel")
                 game_ready(page, "schachraetsel")

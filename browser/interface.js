@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=15";
+import { locale, translate } from "./language.js?v=16";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -184,7 +184,10 @@ function setOptions(widget, changed) {
             input.readOnly = options.state === "readonly";
             if (widget.parent?.kind === "Canvas") {
                 input.setAttribute("aria-label", translate(widget.accessibleName || "Rätselfeld"));
-                if (options.validate === "key" && options.justify === "center" && options.width === 3) input.inputMode = "numeric";
+                const lockCode = element.classList.contains("tk-role-lock-code");
+                if (lockCode || (options.validate === "key" && options.justify === "center" && options.width === 3)) {
+                    input.inputMode = "numeric";
+                }
                 else input.removeAttribute("inputmode");
             }
         }
@@ -808,6 +811,7 @@ function drawSymbolFace(widget, name, palette, primitives, card, scale, angle) {
 
 function role(widget, name) {
     widget.element.classList.add("tk-role-" + name);
+    if (name === "lock-code") widget.input.inputMode = "numeric";
     if (name === "board") {
         widget.element.tabIndex = 0;
         widget.rawName = "Rätselfläche";
@@ -865,6 +869,8 @@ function applyOperations(operations) {
         case "puzzle-progress": announce("progress", args); break;
         case "resume-failed": announce("resume-failed", args[0]); break;
         case "puzzle-solved": announce("solved", args[0]); break;
+        case "notepad-finished": announce("notepad-finished", args[0]); break;
+        case "notepad-reset": announce("notepad-reset", args[0]); break;
         case "puzzle-assisted": announce("assistance", args[0]); break;
         case "chess-puzzle": widget.element.dataset.chessPuzzle = String(args[0]); break;
         case "pressed": widget.input.setAttribute("aria-pressed", String(args[0])); break;

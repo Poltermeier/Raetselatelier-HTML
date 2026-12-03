@@ -1,10 +1,11 @@
+import { notepad } from "./notepad.js?v=1";
 import puzzles from "./catalog-data.js?v=6";
 import { preview } from "./previews.js?v=5";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=15";
-import { englishRules } from "./game-rules.js?v=15";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=62";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=12";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=12";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=16";
+import { englishRules } from "./game-rules.js?v=16";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=63";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=13";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=13";
 
 
 const $ = (id) => document.getElementById(id);
@@ -445,7 +446,14 @@ function makeGameToolbar(main) {
     detailsText.textContent = copy("puzzleDetails");
     details.append(info, detailsText);
     details.addEventListener("click", () => setGameDetailsVisible(game.dataset.detailsHidden === "true"));
-    toolbar.append(help, details, more);
+    const notes = document.createElement("button");
+    notes.id = "game-notepad";
+    notes.type = "button";
+    notes.dataset.copy = "notepad";
+    notes.textContent = copy("notepad");
+    notes.setAttribute("aria-haspopup", "dialog");
+    notes.addEventListener("click", notepad.open);
+    toolbar.append(help, details, notes, more);
     main.querySelector(".tk-role-board-holder").before(toolbar);
     toolbar.addEventListener("click", (event) => {
         if (event.target.closest(".tk-button")) {
@@ -537,6 +545,7 @@ document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, me
     const puzzle = byId.get(id);
     if (!puzzle) return;
     const previous = restored ? checkpoint : null;
+    notepad.start(key, restored);
     current = { puzzle, difficulty, kind, meta, rules, key, completed: false };
     startPuzzleStatistics(id, key, previous);
     if (!restored) {
@@ -574,11 +583,15 @@ document.addEventListener("atelier:resume-failed", ({ detail }) => {
 document.addEventListener("atelier:solved", ({ detail }) => {
     recordPuzzleSolved(detail);
     if (current?.key === detail) {
+        notepad.finish(detail);
         current.completed = true;
         checkpoint = null;
         store("checkpoint", null);
     }
 });
+document.addEventListener("atelier:notepad-finished", ({ detail }) => notepad.finish(detail));
+document.addEventListener("atelier:notepad-reset", ({ detail }) => notepad.start(detail));
+$("notepad-dialog").addEventListener("close", () => updatePlayClock({ action: true }));
 $("statistics-toggle").addEventListener("click", () => {
     $("statistics-dialog").showModal();
     renderStatistics(puzzles);

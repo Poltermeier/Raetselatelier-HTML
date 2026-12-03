@@ -1,4 +1,4 @@
-import { locale, pick } from "./language.js?v=15";
+import { locale, pick } from "./language.js?v=16";
 
 const storageKey = "simons-raetselatelier.statistics.v1";
 const idleLimit = 120_000;

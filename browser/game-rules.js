@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=15";
+import { translate } from "./language.js?v=16";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.

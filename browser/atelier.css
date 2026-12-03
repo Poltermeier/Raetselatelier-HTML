@@ -638,3 +638,19 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 .practice-diagram > button { border-color: #467f70; background: #e2eee6; }
 .practice-diagram > .practice-fixed, .practice-diagram > .practice-answer { background: #b7d9c2; }
 .practice-diagram > .practice-water { background: #b8dcf4; }
+
+#notepad-dialog { width: min(620px, calc(100vw - 24px)); }
+#notepad-dialog label, #notepad-draw-label { display: block; margin: 12px 0 6px; font-weight: 650; }
+#notepad-text, #notepad-drawing {
+    display: block;
+    width: 100%;
+    border: 1px solid #aebdb2;
+    border-radius: 6px;
+}
+#notepad-text { padding: 8px; resize: vertical; font: inherit; color: inherit; background: #fffef9; }
+#notepad-drawing {
+    height: auto;
+    cursor: crosshair;
+    touch-action: none;
+    background: repeating-linear-gradient(#fffef9 0 23px, #e1e9e2 23px 24px);
+}
