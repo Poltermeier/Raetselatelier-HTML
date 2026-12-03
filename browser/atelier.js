@@ -335,8 +335,8 @@ function choosePuzzle(puzzle, { random = false } = {}) {
 
 function randomPuzzle() {
     const previous = setup.open ? chosen : current?.puzzle;
-    const matching = matches.filter((puzzle) => puzzle !== previous);
-    const pool = matching.length ? matching : puzzles.filter((puzzle) => puzzle !== previous);
+    // The global random action draws from the entire catalog, even during a search.
+    const pool = puzzles.filter((puzzle) => puzzle !== previous);
     choosePuzzle(pool[Math.floor(Math.random() * pool.length)], { random: true });
 }
 
