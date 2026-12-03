@@ -1,0 +1,35 @@
+# Architektur- und Designentscheidungen
+
+Diese Übersicht hält die im Projekt umgesetzten Entscheidungen und ihren Bezug zum Code fest. Die verlinkten Dateien zeigen die aktuelle Umsetzung.
+
+## 1. Statische Website mit gemeinsamem Python-Kern
+
+GitHub Pages stellt die Anwendung und alle für den Spielbetrieb nötigen Dateien bereit. Browser und native Tk-App verwenden dieselbe Python-Engine und gemeinsame UI-Mixins. Der Tk-Adapter bildet die vom Projekt benötigten Operationen im Browser ab. So lassen sich vorhandene Generatoren und Spielregeln weiterverwenden und das Atelier kann lokal offline laufen. Browserfunktionen wie Startseite und Statistik bleiben in der Webschicht. [Browser-App](browser/app.py) · [Tk-Adapter](browser/tkinter.py) · [Lokaler Server](start_local.py)
+
+## 2. Unterbrechbare Generierung im Browser
+
+Die Generierung läuft in einem separaten Worker. Abbrechen und Zeitlimit beenden den Worker, während die Engine die laufende Oberfläche weiter betreuen kann. Der Worker wird bei Bedarf neu gestartet. Reproduzierbare Seeds und die Erfassung des tatsächlich geprüften Kandidaten erleichtern die Diagnose fehlgeschlagener Generierungsversuche. [Worker](browser/worker.js) · [Katalog](raetselkalender/catalog.py) · [Seed-Prüfung](tools/quality.py)
+
+## 3. Gültigkeit, Eindeutigkeit und didaktischer Nachweis
+
+Bei mehreren gültigen Lösungen entscheidet die Einhaltung der Rätselregeln. Die gespeicherte Lösung dient dann als Beispiel. Eine feldweise Fehleranzeige ist für ausgewählte eindeutige Rätsel vorgesehen. Die Zertifizierung weist mathematische Eindeutigkeit und einen didaktisch nachvollziehbaren Pfad getrennt aus. Die aktuelle Einstufung des didaktischen Pfads prüft die verwendeten Regeltypen. [Rätselmodell](raetselkalender/puzzle.py) · [Solver](raetselkalender/solver.py) · [Hilfe](raetselkalender/assistance.py)
+
+## 4. Hinweise erklären einen Schritt, Stufen orientieren sich an der Denkarbeit
+
+Mehrstufige Hinweise weisen zunächst auf relevante Spuren, Felder oder Regeln hin und erklären anschließend eine konkrete Schlussfolgerung. Wo verfügbar, dient der aktuelle Lösungsstand als Grundlage. Bei klassifizierten Rätseln fließt der Propagationsverlauf in die heuristische Einstufung ein. Das Angebot an Stufen und die Einstufung unterscheiden sich je nach Rätseltyp. [Hinweisoberfläche](raetselkalender/assistance_ui.py) · [Schwierigkeitsbewertung](raetselkalender/difficulty.py) · [Verfügbare Stufen](raetselkalender/catalog.py)
+
+## 5. Katalog und Spielfeld haben unterschiedliche Aufgaben
+
+Die Startseite bietet Suche, Kategorien, Zeitfilter, Vorschauen, Favoriten, Fortsetzen und eine Zufallsauswahl aus dem gesamten spielbaren Web-Katalog. Varianten wie Wettlogik-Szenarien werden innerhalb ihres Typs gewählt, damit sie dessen Loschancen nicht vervielfachen. Im Spiel werden Titel und Regeln zunächst gezeigt und lassen sich gemeinsam ausblenden. Werkzeuge wie Rückgängig und Tipp liegen am Feld. Technische Daten liegen im Mehr-Menü. Graphbedienung und Hinweise bekommen getrennte Layoutbereiche, damit umgebrochene Bedienelemente keine Hinweise verdecken. [Startseite und Toolbar](browser/atelier.js) · [Layout-Prüfung](tests/browser_quality.py)
+
+## 6. Tutorials, Sprache und Wortschatz
+
+Deutsch ist voreingestellt. Englisch ist über Startseite und Einstellungen wählbar und umfasst auch Spielregeln und Meldungen. Wortspiele verwenden einen deutschen Wortschatz. Spelling Bee nutzt eine eigene Auswahl aus belegten DWDS- und OdeNet-Stichwörtern und geprüften häufigen Wortformen. Tutorials sind überspringbar und wieder aufrufbar. Je nach Typ erklären eine kurze Frage, eine geführte Interaktion oder ein Mini-Rätsel die Regeln. [Sprache](browser/language.js) · [Tutorialübungen](browser/tutorial-examples.js) · [Wortdaten](third_party/NOTICE.md#german-word-puzzles)
+
+## 7. Fortschritt lokal speichern, freie Notizen temporär halten
+
+Favoriten, Statistiken und unterstützte Spielstände werden im Browser gespeichert. Beim Fortsetzen sind Rätsel-ID, Seed und Generatoroptionen Teil des Checkpoints. Der freie Notizblock bleibt im Tab und leert sich beim Abschluss, Zurücksetzen oder Rätselwechsel. Feldnotizen folgen der jeweiligen Spielmechanik. Das automatische Tutorial-Angebot merkt sich seine Anzeige über ein Cookie für den Projektpfad. [Checkpoint](raetselkalender/checkpoint.py) · [Statistik](browser/statistics.js) · [Notizblock](browser/notepad.js)
+
+## 8. Qualitätsprüfung auf mehreren Ebenen
+
+Unit-Tests prüfen Regeln und Sonderfälle. Seed-Stichproben messen Generatorqualität über Typen und Stufen. Browserprüfungen decken Bedienabläufe und responsive Layouts ab. Nachtläufe suchen mit größeren Stichproben nach seltenen Problemen und vergleichen Laufzeiten mit früheren Berichten. Der Runtime-Test prüft die Übereinstimmung von ausgeliefertem Archiv, Web-Katalog und Quellcode. [Qualitätsworkflow](.github/workflows/quality.yml) · [Nachtlauf](.github/workflows/quality-nightly.yml)

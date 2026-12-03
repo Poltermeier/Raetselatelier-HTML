@@ -165,6 +165,8 @@ Der lokale Server stellt die mitgelieferten Laufzeiten und Daten bereit. Das Ate
 
 ## Aufbau und Entwicklung
 
+[Architektur](ARCHITECTURE.md) · [Arbeitsanleitung für neue Chats](AGENTS.md) · [Entscheidungen](DECISIONS.md) · [Roadmap](ROADMAP.md)
+
 - `raetselkalender/` enthält Generatoren, Regeln, Solver und die gemeinsame Spiellogik für Tk und Browser.
 - `browser/` enthält Katalog, Tutorials und den HTML- sowie Canvas-Adapter. Pyodide führt die Python-Engine in einem Web Worker aus. Stockfish WebAssembly übernimmt die Schachprüfung im Browser.
 - `tools/` baut das Browserarchiv, den Katalog und die Vorschauen. `tests/` enthält die automatisierten Python-Tests.

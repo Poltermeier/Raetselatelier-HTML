@@ -1,0 +1,64 @@
+# Architektur des Rätselateliers
+
+Das Rätselatelier wird als statische Anwendung auf GitHub Pages ausgeliefert. Die Anwendung lädt die eigenen Spielregeln und Generatoren als Python-Archiv und führt sie im Browser mit Pyodide aus. Der lokale Webserver liefert dieselben Dateien aus, auch offline. Die Python-Engine lässt sich außerdem per Kommandozeile und mit einer nativen Tk-Oberfläche ausführen.
+
+## Orientierung im Repository
+
+| Pfad | Aufgabe |
+| --- | --- |
+| [index.html](index.html), [browser/atelier.js](browser/atelier.js), [browser/atelier.css](browser/atelier.css) | Web-Einstieg, Katalog, Suche, Filter, Zufallsauswahl, Vorbereitung, Tutorials und Toolbar |
+| [browser/interface.js](browser/interface.js), [browser/style.css](browser/style.css) | DOM- und Canvas-Darstellung, Bedienereignisse, Dialoge und Verbindung zum Worker |
+| [browser/worker.js](browser/worker.js), [browser/app.py](browser/app.py), [browser/tkinter.py](browser/tkinter.py) | Pyodide-Start, Browseranpassungen der gemeinsamen App und Übersetzung der Tk-Widget-Aufrufe |
+| [raetselkalender/catalog.py](raetselkalender/catalog.py), [raetselkalender/puzzle.py](raetselkalender/puzzle.py), [raetselkalender/solver.py](raetselkalender/solver.py) | Generatorregistrierung, Datenmodell, Prüfung und Solver |
+| [raetselkalender/gui.py](raetselkalender/gui.py), [raetselkalender/](raetselkalender/) | Gemeinsame Spieloberfläche mit Fachmodulen für Raster, Graphen, Wörter, Karten-, Brett- und Schachspiele |
+| [browser/catalog-source.txt](browser/catalog-source.txt), [tools/build_browser_catalog.py](tools/build_browser_catalog.py) | Redaktionelle Web-Metadaten und Erzeugung von `browser/catalog-data.js` |
+| [runtime/](runtime/), [third_party/NOTICE.md](third_party/NOTICE.md) | Ausgeliefertes Archiv, Pyodide, Stockfish sowie Herkunft und Lizenzen von Abhängigkeiten und Daten |
+| [tools/](tools/), [tests/](tests/), [.github/workflows/](.github/workflows/) | Buildwerkzeuge, Unit- und Browsertests, Seed-Stichproben und Qualitätsberichte |
+
+## Vom Katalog zum Spielfeld
+
+1. **Auswahl.** `index.html` lädt `browser/atelier.js` und den statischen Katalog. Dadurch sind Suche, Kategorien und Vorschauen verfügbar, während die Engine startet. Das Setup übergibt Rätsel-ID, Schwierigkeit und gegebenenfalls Seed oder typspezifische Optionen.
+2. **Laufzeit.** `interface.js` startet den Engine-Worker aus `browser/worker.js`. Dieser lädt Pyodide und entpackt `runtime/atelier.zip`. `BrowserApp` erbt von `raetselkalender.gui.App` und ergänzt Webfunktionen. Der Tk-Adapter bündelt Widget- und Zeichenoperationen, die `interface.js` in HTML und Canvas umsetzt. Eingaben laufen über den Worker zurück zu den Python-Handlern.
+3. **Generierung.** Der Engine-Worker startet bei Bedarf einen separaten Generator-Worker, der Kandidaten über `catalog.generate()` erzeugt. Der Engine-Worker kann diesen Worker bei Abbruch oder nach 20 Sekunden beenden und beim nächsten Versuch ersetzen. Das Zeitbudget in `catalog.py` setzt Grenzen für Wiederholungsversuche und Schwierigkeitsanpassung. Die tatsächliche Unterbrechung eines blockierenden Aufrufs erfolgt im Browser über den Worker. Einzelne Spiele haben eigene Einstiege und Validatoren.
+4. **Schach.** `browser/chess_adapter.py` bindet die Python-Schachfunktionen an. Der Browser verwendet Stockfish WebAssembly in einem eigenen Worker. Lokale Schachgeneratoren und Seed-Prüfungen benötigen das mitgelieferte Python-Paket `chess` und zusätzlich eine native Stockfish-Installation.
+5. **Abschluss.** Die zuständige Prüfung löst die gemeinsame Erfolgsrückmeldung aus. Browser-Ereignisse aktualisieren Statistik, Fortsetzen und Notizblock. Endzustände wie eine Aufgabe im Schach können den Notizblock auch ohne gelöstes Rätsel leeren.
+
+## Modelle, Lösungen und Hinweise
+
+`Puzzle` enthält Typ, Regeln, Modell, Vorgaben, Beispiel- oder Referenzlösung und typspezifische Darstellungsdaten in `view`. `Model` enthält Variablendomänen und Constraints. `solver.deduce()` propagiert die Constraints und kann Schritte protokollieren. `solver.solve()` verwendet zusätzlich Suche. Der Eindeutigkeitsnachweis stoppt bei zwei Lösungen und akzeptiert genau eine geprüfte Lösung. Modelle mit mehreren Lösungen werden anhand ihrer Constraints geprüft. Ausdrucks-, Zug- und andere Spieltypen können eigene Validatoren verwenden.
+
+`Puzzle.certify()` unterscheidet mathematische Eindeutigkeit, Lösbarkeit durch Constraint-Propagation und den engeren didaktischen Nachweis. Letzterer setzt einen vollständigen Pfad mit den als nachvollziehbar eingestuften Regeltypen voraus. Die Schwierigkeitsschätzung in `difficulty.py` ist heuristisch und gilt für ausgewählte Typen. Die verfügbaren Schwierigkeitsstufen werden pro Typ im Katalog bestimmt.
+
+`assistance.py` und `assistance_ui.py` wählen verfügbare Hilfe und mehrstufige Hinweise. Fachmodule können Regeln aus dem aktuellen Spielstand erklären. Beispielsweise berücksichtigt Aquarium mögliche Wasserstände und Randzahlen. Netzwerktopologie kann bei der Erzeugung Kandidatennetze auflisten. Das Spielmodell prüft die veröffentlichten Bedingungen mit eigenen Graphregeln und Summen.
+
+## Browserzustand und Sprache
+
+- Einstellungen, Favoriten, Statistik und unterstützte Checkpoints liegen im lokalen Browserspeicher. [checkpoint.py](raetselkalender/checkpoint.py) kodiert Seed, Stufe, Generatoroptionen und Fortschritt, damit das Rätsel beim Fortsetzen rekonstruiert werden kann. Einige Spiele halten einen laufenden Zustand nur im aktuellen Tab.
+- Der Status gesehener Tutorials wird in einem Cookie für den Projektpfad gespeichert. Tutorials bleiben über das Hilfemenü erreichbar. Die Erklärungen reichen von Regelfragen über geführte Interaktionen bis zu vollständig lösbaren Mini-Rätseln.
+- [browser/notepad.js](browser/notepad.js) hält Text und Zeichenstriche im Speicher des aktuellen Tabs. Der Notizblock wird bei Abschluss, bestätigtem Zurücksetzen oder Rätselwechsel geleert. Feldnotizen zum Spiel gehören zur jeweiligen Rätseloberfläche.
+- Deutsch ist die Standardsprache. Webtexte und dynamische Spielmeldungen werden von den Übersetzungsmodulen in `browser/` auf Englisch dargestellt. Wortspiele verwenden weiterhin deutsche Inhalte.
+
+## Entwicklung und Prüfung
+
+Im Projektordner ausführen.
+
+```sh
+python start_local.py
+python -m raetselkalender --list
+python -m raetselkalender --headless --type mini-sudoku --difficulty mittel --seed 42
+python tools/build_runtime.py
+python -m unittest discover -s tests
+```
+
+Der lokale Webserver verwendet standardmäßig `http://127.0.0.1:8750/`. Der Runtime-Build bündelt Python-Code und ausgewählte Daten in `runtime/atelier.zip` und erzeugt `browser/catalog-data.js`. Die Vorschauen unter `browser/preview-assets/` lassen sich mit `python tools/build_previews.py <rätsel-id>` aktualisieren. Dafür werden Playwright, Chromium und Pillow benötigt.
+
+```sh
+python tools/quality.py run --profile commit --type mini-sudoku --output quality-output/seeds.jsonl
+python -m pip install playwright
+python -m playwright install chromium
+PYTHONPATH=. python tests/browser_quality.py
+```
+
+Bei Push und Pull Request prüft [quality.yml](.github/workflows/quality.yml) Unit-Tests, archivierte Dateien, Seeds und Browserabläufe. Layoutprüfungen laufen bei 360 und 1440 Pixeln. Pixeldifferenzen werden zur Durchsicht veröffentlicht, geometrische Layoutverletzungen schlagen fehl. [quality-nightly.yml](.github/workflows/quality-nightly.yml) führt größere Seed-Stichproben und Benchmarks aus. Die Berichte erfassen unter anderem ursprünglichen Seed, zuletzt geprüften Kandidaten, Anzahl der Versuche, Generatorversion und Fehlerursache.
+
+GitHub Pages veröffentlicht die statischen Dateien von `main`. Das Browserarchiv und der Katalog liegen eingecheckt vor. Die Qualitätsworkflows prüfen die Übereinstimmung mit den Quelldateien.
