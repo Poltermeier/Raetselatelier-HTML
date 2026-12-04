@@ -39,8 +39,9 @@ class PentominoDragUI:
             step = (width - 28) // view["cols"]
             top = 48
             self.workshop_geometry = ((width - view["cols"] * step) / 2, top, step)
-            control_y = top + view["rows"] * step + 36
-            tray_y = control_y + 36
+            # Keep touch hit targets away from the adjacent board and tray.
+            control_y = top + view["rows"] * step + 55
+            tray_y = control_y + 55
             self.pentomino_palette = (8, tray_y, 6, 60, 67, 64, 72, 8)
             controls = [(68 + index * 130, control_y, 124, 54) for index in range(3)]
             self.pentomino_extent = (width, tray_y + 72 + 67 + 8)
