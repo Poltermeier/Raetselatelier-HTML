@@ -415,7 +415,7 @@ const templates = `
 {n} von {total} Kisten platziert|{n} of {total} boxes placed
 {n} von {total} Zelte platziert|{n} of {total} tents placed
 {n} von {total} Parzellen gültig|{n} of {total} plots valid
-{n} von {total} Teilen gelegt|{n} of {total} pieces placed
+{n} von {total} Teilen gelegt.|{n} of {total} pieces placed.
 {n} von {total} Katzen gesetzt.|{n} of {total} cats placed.
 {n} von {total} Zuordnungen gesetzt.|{n} of {total} matches entered.
 {n} von {total} Molekülen verbunden.|{n} of {total} molecules connected.
@@ -431,6 +431,9 @@ weiter an {name} ({direction}).|pass to {name} ({direction}).
 {n} Wegstücke gezeichnet|{n} paths drawn
 {n} Drehungen|{n} rotations
 {n} Steine verbleiben.|{n} tiles remaining.
+Zurücklegen|Return to tray
+Hier passt das Teil nicht hin.|The piece does not fit here.
+Hier ist kein Platz zum Drehen oder Spiegeln.|There is no room to rotate or flip here.
 Gelegte Teile: {n} / {total}|Placed pieces: {n} / {total}
 Drehungen: {n}|Rotations: {n}
 Wägung {n}|Weighing {n}

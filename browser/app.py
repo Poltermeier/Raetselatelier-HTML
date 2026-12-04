@@ -287,6 +287,13 @@ class BrowserApp(gui.App):
     def set_chess_control_pressed(self, button, pressed):
         tk.send("pressed", button.id, pressed)
 
+    def bind_pentomino_cancel(self):
+        self.canvas.bind("<ButtonCancel-1>", lambda event: self.cancel_pentomino_drag())
+
+    def clear_board(self):
+        super().clear_board()
+        self.canvas.unbind("<ButtonCancel-1>")
+
     def fit_board(self):
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         if self.puzzle is None or self.fixed_board_scale is not None or min(width, height) < 100:
@@ -299,11 +306,17 @@ class BrowserApp(gui.App):
         einstein = self.puzzle.type_id == "einsteinraetsel"
         if einstein:
             self.layout_einstein(width)
+        pentomino = self.puzzle.type_id == "pentomino-puzzle"
+        if pentomino and self.layout_pentomino(width < 680):
+            self.clear_hint()
+            self.paint_activity()
         x1, y1, x2, y2 = self.canvas.logical_region
         width_zoom = (width - 8) / max(1, x2 - x1)
         if self.puzzle.view["kind"] == "picture-nonogram":
             height_zoom = (height - 8) / max(1, y2 - y1)
             zoom = min(1.25, width_zoom, max(.9, height_zoom))
+        elif pentomino:
+            zoom = min(1.05, width_zoom)
         elif self.puzzle.type_id == "stromnetz":
             zoom = min(1.25, width_zoom)
         elif einstein and self.einstein_wide:

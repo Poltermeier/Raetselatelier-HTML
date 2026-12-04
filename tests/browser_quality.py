@@ -12,6 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
 from raetselkalender.catalog import generate
 from raetselkalender.long_word_puzzles import neighbors_of
+from raetselkalender.pentomino import normalize_shape, transform_shape
 from raetselkalender.word_games import display_word
 from raetselkalender.meta_logic_ui import MOVE_LABELS, statement_text
 
@@ -265,6 +266,129 @@ def long_word_games(page):
     print("Browser: beide neuen Wortspiele gelöst", flush=True)
 
 
+def canvas_items(board, tag):
+    return board.evaluate("(el, tag) => qaWidget(el).items.filter(item => item[3].tags?.includes(tag)).map(item => item[2])", tag)
+
+
+def rect_center(rect, box=None):
+    left, top, right, bottom = rect
+    return ((left + right) / 2 + (box["x"] if box else 0),
+            (top + bottom) / 2 + (box["y"] if box else 0))
+
+
+def pentomino_touch(page, output):
+    kind = "pentomino-puzzle"
+    choose(page, kind, level="Mittel")
+    game_ready(page, kind)
+    board = page.locator(".tk-role-board")
+    page.wait_for_function("""() => {
+        const el = document.querySelector('.tk-role-board');
+        const w = qaWidget(el);
+        const tagged = tag => w.items.filter(item => item[3].tags?.includes(tag));
+        const cards = tagged('pentomino-palette');
+        const cells = tagged('pentomino-cell');
+        return cards.length === 12 && cells.length && cards[0][2][1] > cells.at(-1)[2][3]
+            && el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1
+            && w.scrollControls.toolbar.hidden;
+    }""")
+    board.scroll_into_view_if_needed()
+    box = board.locator(".tk-canvas-surface").bounding_box()
+    x, y, *_ = canvas_items(board, "pentomino-palette")[0]
+    start = box["x"] + x + 3, box["y"] + y + 3
+    destination = rect_center(canvas_items(board, "pentomino-cell")[23], box)
+    session = page.context.new_cdp_session(page)
+    status = page.locator(".tk-role-status")
+    rotate = board.get_by_role("button", name="Drehen (R)", exact=True)
+    put_back = board.get_by_role("button", name="Zurücklegen", exact=True)
+
+    def touch(kind, point=None):
+        points = [] if point is None else [{"x": point[0], "y": point[1]}]
+        session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    touch("touchStart", start)
+    touch("touchMove", destination)
+    expect(rotate).to_be_enabled()
+    touch("touchCancel")
+    expect(rotate).to_be_disabled()
+    assert not canvas_items(board, "pentomino-piece")
+
+    touch("touchStart", start)
+    touch("touchMove", destination)
+    touch("touchEnd")
+    expect(status).to_contain_text("1 von 12")
+    footprint = canvas_items(board, "pentomino-piece")
+    page.touchscreen.tap(*rect_center(footprint[len(footprint) // 2], box))
+    expect(status).to_contain_text("1 von 12")
+    rotate.tap()
+    page.wait_for_function("""before => {
+        const cells = qaWidget(document.querySelector('.tk-role-board')).items
+            .filter(item => item[3].tags?.includes('pentomino-piece')).map(item => item[2]);
+        return cells.length === before.length && JSON.stringify(cells) !== JSON.stringify(before);
+    }""", arg=footprint)
+    expect(status).to_contain_text("1 von 12")
+    put_back.tap()
+    expect(status).to_contain_text("0 von 12")
+    page.locator("#game-tool-undo button").tap()
+    expect(status).to_contain_text("1 von 12")
+    board.screenshot(path=str(output / "pentomino-360-touch.png"), animations="disabled")
+    page.reload()
+    page.locator("#resume-puzzle").click()
+    game_ready(page, kind)
+    expect(status).to_contain_text("1 von 12")
+    print("Browser: Pentomino mit Touch verschoben, abgebrochen, am Drehpunkt gedreht und fortgesetzt", flush=True)
+
+
+def pentomino_desktop(page):
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.locator("#language-toggle").click()
+    kind = "pentomino-puzzle"
+    choose(page, kind, level="Medium")
+    game_ready(page, kind)
+    board = page.locator(".tk-role-board")
+    expect(board.get_by_role("button", name="Rotate (R)", exact=True)).to_be_disabled()
+    expect(board.get_by_role("button", name="Flip (M)", exact=True)).to_be_disabled()
+    board.scroll_into_view_if_needed()
+    box = board.locator(".tk-canvas-surface").bounding_box()
+    cells = canvas_items(board, "pentomino-cell")
+    cards = canvas_items(board, "pentomino-palette")
+    assert len(cards) == 12 and cards[0][0] > cells[-1][2]
+    puzzle = generate(kind, 42, "mittel")
+    status = page.locator(".tk-role-status")
+    for count, (name, original) in enumerate(puzzle.view["shapes"].items(), 1):
+        shape_cells = puzzle.options[name][puzzle.solution[name]]
+        shape = normalize_shape(tuple(divmod(cell, puzzle.view["cols"]) for cell in shape_cells))
+        turns, mirror = next((turn, flip) for turn in range(4) for flip in (False, True)
+                             if transform_shape(original, turn, flip) == shape)
+        card = canvas_items(board, f"pentomino-card:{name}")[0]
+        page.mouse.click(*rect_center(card, box))
+        expect(board.get_by_role("button", name="Rotate (R)", exact=True)).to_be_enabled()
+        if mirror:
+            page.keyboard.press("m")
+        for _ in range(turns):
+            page.keyboard.press("r")
+        # Wait for the selected orientation before grabbing its first square.
+        if mirror or turns:
+            page.wait_for_function("""([name, shape]) => {
+                const tiles = qaWidget(document.querySelector('.tk-role-board')).items
+                    .filter(item => item[3].tags?.includes('pentomino-tile:' + name)).map(item => item[2]);
+                const left = Math.min(...tiles.map(tile => tile[0]));
+                const top = Math.min(...tiles.map(tile => tile[1]));
+                const size = tiles[0][2] - tiles[0][0];
+                return tiles.every(([x,y], i) => Math.round((y-top)/size) === shape[i][0] &&
+                    Math.round((x-left)/size) === shape[i][1]);
+            }""", arg=[name, shape])
+        first = canvas_items(board, f"pentomino-tile:{name}")[0]
+        page.mouse.move(*rect_center(first, box))
+        page.mouse.down()
+        page.mouse.move(*rect_center(cells[shape_cells[0]], box), steps=3)
+        page.mouse.up()
+        if count < 12:
+            expect(status).to_contain_text(f"{count} of 12")
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    page.locator("#language-toggle").click()
+    print("Browser: Pentomino auf Englisch mit Maus und Tastatur vollständig gelöst", flush=True)
+
+
 def smoke(page):
     for kind in sorted(set(inventory()) - GENERATORS.keys()):
         choose(page, kind)
@@ -355,8 +479,17 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=args.executable)
             page = browser.new_page(viewport={"width": 390, "height": 850}, reduced_motion="reduce")
-            page.goto(f"http://127.0.0.1:{server.server_port}/")
+            url = f"http://127.0.0.1:{server.server_port}/"
+            page.goto(url)
             try:
+                touch_page = browser.new_page(viewport={"width": 360, "height": 850}, has_touch=True, is_mobile=True)
+                try:
+                    touch_page.goto(url)
+                    pentomino_touch(touch_page, args.output)
+                finally:
+                    touch_page.close()
+                pentomino_desktop(page)
+                page.set_viewport_size({"width": 390, "height": 850})
                 cancellation(page)
                 lock_and_notepad(page)
                 pinned_notes_and_simulation(page)

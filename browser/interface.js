@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=21";
+import { locale, translate } from "./language.js?v=22";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -352,6 +352,7 @@ function setupCanvas(widget) {
     widget.items = [];
     widget.windowIds = new Set();
     let touchStart = null;
+    let dragPointer = null;
     const scrollMode = () => element.dataset.scrollMode === "true";
     const chessSurface = (event) => element.dataset.chessPuzzle === "true" && event.target === surface;
     const moved = (event) => Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y) > 8;
@@ -360,37 +361,50 @@ function setupCanvas(widget) {
         if (widget.bindings.has(sequence)) eventFor(widget, sequence, event);
     };
     element.addEventListener("pointerdown", (event) => {
-        if (scrollMode() || event.target.closest("[data-widget]") !== element) return;
+        if (scrollMode() || dragPointer !== null || event.target.closest("[data-widget]") !== element) return;
         const draggable = widget.bindings.has("<B1-Motion>");
         if (event.pointerType === "touch" && !draggable) {
             // Apply a touch tap after distinguishing it from a swipe.
             touchStart = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
             return;
         }
-        if (event.button === 0 && draggable) element.setPointerCapture(event.pointerId);
+        if (event.button === 0 && draggable) {
+            dragPointer = event.pointerId;
+            element.setPointerCapture(dragPointer);
+        }
         if (event.button === 0) pointer("<Button-1>", event);
         if (event.button === 2) pointer("<Button-3>", event);
     });
     element.addEventListener("dblclick", (event) => pointer("<Double-Button-1>", event));
     element.addEventListener("pointerup", (event) => {
+        if (dragPointer !== null && event.pointerId !== dragPointer) return;
+        dragPointer = null;
         if (touchStart?.id === event.pointerId) {
             if (!moved(event)) pointer("<Button-1>", event);
             touchStart = null;
         }
         if (event.button === 0) pointer("<ButtonRelease-1>", event);
     });
+    const cancelDrag = (event) => {
+        if (event.pointerId !== dragPointer) return;
+        dragPointer = null;
+        if (widget.bindings.has("<ButtonCancel-1>")) eventFor(widget, "<ButtonCancel-1>", event);
+        else pointer("<ButtonRelease-1>", event);
+    };
     element.addEventListener("pointercancel", (event) => {
         if (touchStart?.id === event.pointerId) touchStart = null;
-        pointer("<ButtonRelease-1>", event);
+        cancelDrag(event);
     });
+    element.addEventListener("lostpointercapture", cancelDrag);
     element.addEventListener("pointermove", (event) => {
         if (touchStart?.id === event.pointerId && moved(event)) touchStart = null;
-        if (event.buttons & 1) pointer("<B1-Motion>", event);
+        if (dragPointer !== null && event.pointerId !== dragPointer) return;
+        if (dragPointer === event.pointerId || event.buttons & 1) pointer("<B1-Motion>", event);
         else pointer("<Motion>", event);
     });
     element.addEventListener("pointerleave", (event) => pointer("<Leave>", event));
     element.addEventListener("contextmenu", (event) => {
-        if (widget.bindings.has("<Button-3>") || chessSurface(event)) event.preventDefault();
+        if (widget.bindings.has("<Button-3>") || widget.bindings.has("<ButtonCancel-1>") || chessSurface(event)) event.preventDefault();
     });
     element.addEventListener("dragstart", (event) => {
         if (chessSurface(event)) event.preventDefault();

@@ -700,3 +700,18 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 #game-page[data-puzzle="wettlogik"] #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
     flex-basis: auto !important;
 }
+
+/* Pentomino's grid and tray share one canvas that fits the available width. */
+#game-page[data-puzzle="pentomino-puzzle"] #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
+    flex-basis: auto !important;
+}
+#game-page[data-puzzle="pentomino-puzzle"] #atelier .tk-role-board {
+    flex: none;
+    height: auto;
+    min-height: 0;
+}
+#game-page[data-puzzle="pentomino-puzzle"] .tk-canvas-content { min-height: 0; }
+#game-page[data-puzzle="pentomino-puzzle"] .tk-canvas-surface {
+    user-select: none;
+    -webkit-touch-callout: none;
+}

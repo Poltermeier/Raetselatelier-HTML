@@ -4,7 +4,6 @@ import tkinter as tk
 from .board_canvas import BoardEntry
 
 from .pentomino_ui import PentominoDragUI
-from .pentomino import transform_shape
 from .pipes import rotate_pipe,STEPS
 from .workshop_games import ALPHABET,shift_board,slide_targets
 
@@ -65,19 +64,9 @@ class WorkshopUI(PentominoDragUI):
                 ('Ziel',lambda:self.show_row_shift_step(len(self.row_shift_solution_states)-1),588)):
                 self.row_shift_navigation.append(self.activity_button(label,command,x,480,145,tags=('shift-solution-controls',)))
         elif mode=='pentomino':
-            self.workshop_geometry=28,80,38;right=28+v['cols']*38+32
-            self.activity_button('Drehen (R)',lambda:self.transform_workshop(),right+110,520,170)
-            self.activity_button('Spiegeln (M)',lambda:self.transform_workshop(mirror=True),right+110,565,170)
-            self.canvas.bind('<KeyPress-r>',lambda event:self.transform_workshop())
-            self.canvas.bind('<KeyPress-R>',lambda event:self.transform_workshop())
-            self.canvas.bind('<KeyPress-m>',lambda event:self.transform_workshop(mirror=True))
-            self.canvas.bind('<KeyPress-M>',lambda event:self.transform_workshop(mirror=True))
-        if mode=='pentomino':
-            self.pentomino_drag=None
-            self.canvas.bind('<Button-1>',self.start_pentomino_drag)
-            self.canvas.bind('<B1-Motion>',self.move_pentomino_drag)
-            self.canvas.bind('<ButtonRelease-1>',self.finish_pentomino_drag)
-        else:self.canvas.bind('<Button-1>',self.click_activity)
+            self.render_pentomino()
+        if mode!='pentomino':
+            self.canvas.bind('<Button-1>',self.click_activity)
         self.paint_workshop()
 
     def edit_workshop_text(self,key):
@@ -106,7 +95,9 @@ class WorkshopUI(PentominoDragUI):
         elif mode=='pentomino':self.paint_pentomino()
         else:self.paint_row_shift()
         self.paint_color_labels();self.update_activity_controls()
-        if mode=='pentomino':self.paint_pentomino_drag()
+        if mode=='pentomino':
+            self.update_pentomino_controls()
+            self.paint_pentomino_drag()
 
     def paint_crypto(self):
         p=self.puzzle;v=p.view
@@ -181,30 +172,51 @@ class WorkshopUI(PentominoDragUI):
         self.canvas.configure(scrollregion=(0,0,max(340,left+n*step+28),top+n*step+65),cursor='hand2')
 
     def paint_pentomino(self):
-        p=self.puzzle;v=p.view;left,top,step=self.workshop_geometry;right=left+v['cols']*step+32
-        self.activity_text(28,24,f'Gelegte Teile: {len(self.activity_state["placements"])} / {len(v["shapes"])}')
-        for r in range(v['rows']):
-            for c in range(v['cols']):
-                x,y=left+c*step,top+r*step
-                self.canvas.create_rectangle(x,y,x+step,y+step,fill=PAPER,outline='#bccabd',tags=('activity-board','pentomino-cell'))
-        for name,index in self.activity_state['placements'].items():
-            color=p.piece_colors[name]
-            for point in p.options[name][index]:
-                r,c=divmod(point,v['cols']);x,y=left+c*step,top+r*step
-                self.canvas.create_rectangle(x+1,y+1,x+step-1,y+step-1,fill=color,outline=INK,tags=('activity-board','pentomino-piece'))
-                self.canvas.create_text(x+step/2,y+step/2,text=name,fill='white',font=('Helvetica',11,'bold'),tags=('activity-board',))
-        dx,dy=self.pentomino_palette_offset;tile=self.pentomino_palette_step
-        for i,(name,shape) in enumerate(v['shapes'].items()):
-            r,c=divmod(i,3);x,y=right+c*105,65+r*107;selected=self.activity_selected==name;placed=name in self.activity_state['placements']
-            self.canvas.create_rectangle(x,y,x+97,y+99,fill='#f4e4c7' if selected else PAPER,
-                                         outline='#aa762d' if selected else '#c3cfc2',width=3 if selected else 1,tags=('activity-board','pentomino-palette'))
-            self.canvas.create_text(x+80,y+15,text=name,fill=INK,font=('Helvetica',12,'bold'),tags=('activity-board',))
-            points=transform_shape(shape,self.workshop_turns,self.workshop_mirror) if selected else shape
-            for dr,dc in points:
-                xx,yy=x+dx+dc*tile,y+dy+dr*tile
-                self.canvas.create_rectangle(xx,yy,xx+tile,yy+tile,fill='#d9ddd6' if placed else p.piece_colors[name],outline=INK,tags=('activity-board',))
-            self.workshop_hitboxes.append((x,y,x+97,y+99,('piece',name)))
-        self.canvas.configure(scrollregion=(0,0,right+335,605),cursor='hand2')
+        puzzle, view = self.puzzle, self.puzzle.view
+        placements = self.activity_state["placements"]
+        left, top, step = self.workshop_geometry
+        self.activity_text(left, 15, f'Gelegte Teile: {len(placements)} / {len(view["shapes"])}')
+        for row in range(view["rows"]):
+            for col in range(view["cols"]):
+                x, y = left + col * step, top + row * step
+                self.canvas.create_rectangle(x, y, x + step, y + step, fill=PAPER, outline="#bccabd",
+                                             tags=("activity-board", "pentomino-cell"))
+        for name in placements:
+            selected = name == self.activity_selected
+            for row, col in self.pentomino_points(name):
+                x, y = left + col * step, top + row * step
+                self.canvas.create_rectangle(x+1, y+1, x+step-1, y+step-1, fill=puzzle.piece_colors[name],
+                                             outline="#f4cf77" if selected else INK, width=2 if selected else 1,
+                                             tags=("activity-board", "pentomino-piece"))
+                self.canvas.create_text(x+step/2, y+step/2, text=name, fill="white", font=("Helvetica", 11, "bold"),
+                                        tags=("activity-board",))
+                if selected and (row, col) == self.pentomino_pivot:
+                    self.canvas.create_oval(x+3, y+3, x+10, y+10, fill="#fffdf3", outline=INK,
+                                            tags=("activity-board", "pentomino-pivot"))
+        px, py, columns, width, height, pitch_x, pitch_y, max_tile = self.pentomino_palette
+        self.pentomino_tray = {}
+        for index, name in enumerate(view["shapes"]):
+            row, col = divmod(index, columns)
+            x, y = px + col * pitch_x, py + row * pitch_y
+            selected, placed = name == self.activity_selected, name in placements
+            box = (x, y, x+width, y+height)
+            self.canvas.create_rectangle(*box, fill="#f4e4c7" if selected else PAPER,
+                                         outline="#aa762d" if selected else "#c3cfc2", width=2 if selected else 1,
+                                         tags=("activity-board", "pentomino-palette", f"pentomino-card:{name}"))
+            self.canvas.create_text(x+width/2, y+11, text=name, fill=INK, font=("Helvetica", 11, "bold"),
+                                    tags=("activity-board",))
+            shape = self.pentomino_shape(name)
+            rows = max(r for r, _ in shape) + 1
+            cols = max(c for _, c in shape) + 1
+            tile = min(max_tile, (width - 10) / cols, (height - 24) / rows)
+            sx = x + (width - cols * tile) / 2
+            sy = y + 20 + (height - 20 - rows * tile) / 2
+            for dr, dc in shape:
+                xx, yy = sx + dc * tile, sy + dr * tile
+                self.canvas.create_rectangle(xx, yy, xx + tile, yy + tile, fill="#d9ddd6" if placed else puzzle.piece_colors[name],
+                                             outline=INK, tags=("activity-board", f"pentomino-tile:{name}"))
+            self.pentomino_tray[name] = (box, sx, sy, tile)
+        self.canvas.configure(scrollregion=(0, 0, *self.pentomino_extent), cursor="hand2")
 
     def paint_row_shift(self):
         v=self.puzzle.view;n=v['size'];left,top,step=self.workshop_geometry=65,90,64
@@ -276,41 +288,6 @@ class WorkshopUI(PentominoDragUI):
             if kind=='slide':
                 if value not in slide_targets(s['board'],v['size']):return
                 s['board']=list(shift_board(s['board'],v['size'],value));s['moves'].append(value);self.on_change();return
-            if kind=='piece':
-                self.activity_selected=value;self.workshop_turns=0;self.workshop_mirror=False
-                if value in s['placements']:del s['placements'][value];self.on_change()
-                else:self.paint_activity()
-                return
-        if mode=='pentomino':
-            left,top,step=self.workshop_geometry;r,c=int((y-top)//step),int((x-left)//step)
-            if not (0<=r<v['rows'] and 0<=c<v['cols']):return
-            point=r*v['cols']+c
-            name=self.activity_selected
-            if name is None:
-                for placed,index in list(s['placements'].items()):
-                    if point in self.puzzle.options[placed][index]:
-                        del s['placements'][placed];self.activity_selected=placed;self.workshop_turns=0;self.workshop_mirror=False;self.on_change();return
-                return
-            shape=transform_shape(v['shapes'][name],self.workshop_turns,self.workshop_mirror)
-            if any(r+dr>=v['rows'] or c+dc>=v['cols'] for dr,dc in shape):return
-            cells=tuple((r+dr)*v['cols']+c+dc for dr,dc in shape)
-            occupied={point for other,index in s['placements'].items() for point in self.puzzle.options[other][index]}
-            if occupied.intersection(cells):
-                self.status.configure(text='Hier liegt bereits ein Teil. Wähle eine freie Stelle.',foreground=INK);return
-            s['placements'][name]=self.puzzle.options[name].index(cells);s['moves'].append((name,s['placements'][name]));self.activity_selected=None;self.on_change()
-
-    def transform_workshop(self,mirror=False):
-        if self.busy or self.showing_solution or self.puzzle is None or self.puzzle.view.get('mode')!='pentomino' or self.activity_selected is None:return
-        drag=getattr(self,'pentomino_drag',None)
-        if drag is not None and drag.get('piece') is not None:
-            old=drag['shape'];r,c=drag['grab']
-            drag['grab']=(r,max(cc for rr,cc in old)-c) if mirror else (c,max(rr for rr,cc in old)-r)
-            drag['shape']=transform_shape(old,0 if mirror else 1,mirror)
-        if mirror:
-            self.workshop_turns=(-self.workshop_turns)%4;self.workshop_mirror=not self.workshop_mirror
-        else:self.workshop_turns=(self.workshop_turns+1)%4
-        self.paint_activity();self.canvas.focus_set();return 'break'
-
     def workshop_entries(self):
         mode=self.puzzle.view['mode'];s=self.activity_state
         if mode=='crypto':return {k:ALPHABET.index(text) for k,text in s['values'].items() if text in ALPHABET and len(text)==1}
@@ -332,7 +309,7 @@ class WorkshopUI(PentominoDragUI):
         text=('Buchstaben einsetzen · alle gleichen Zeichen ändern sich gemeinsam.' if mode=='crypto' else
               'Mit den vier Zahlen und Rechenzeichen 24 erreichen.' if mode=='target24' else
               'Alle Eingänge bestimmen, sodass die markierten Messpunkte stimmen.' if mode=='circuit' else
-              f'{len(s["placements"])} von {len(v["shapes"])} Teilen gelegt · R dreht, M spiegelt.' if mode=='pentomino' else
+              f'{len(s["placements"])} von {len(v["shapes"])} Teilen gelegt.' if mode=='pentomino' else
               f'{len(s["moves"])} Verschiebungen · stelle das Zielbild her.' if mode=='row-shift' else
               f'{len(s["moves"])} Drehungen · verbinde alle Rohranschlüsse passend.')
         self.status.configure(text=text,foreground=INK)

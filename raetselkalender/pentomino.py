@@ -208,9 +208,9 @@ def pentomino(seed,difficulty):
     puzzle = PentominoPuzzle('pentomino-puzzle','Pentomino Puzzle',
         'Lege die zwölf verschiedenen Teile aus vier, fünf oder sechs Quadraten lückenlos in das Rechteck. '
         'Jedes Teil wird genau einmal benutzt; Teile dürfen sich nicht überlappen. '
-        'Ziehe eine Figur aus der Auswahl ins Feld und lasse sie passend am Raster los. Drehe sie mit R oder spiegle sie mit M. '
-        'Du kannst auch ein Teil wählen und im Raster auf die obere linke Ecke seines Umrisses klicken. '
-        'Ein Klick auf ein gelegtes Teil nimmt es wieder auf. '
+        'Ziehe ein Teil ins Raster oder wähle es aus und tippe auf die obere linke Ecke seines Umrisses. '
+        'Tippe ein gelegtes Teil an, um es um das markierte Feld zu drehen oder zu spiegeln. '
+        'Die Tasten R und M funktionieren ebenfalls. Mit „Zurücklegen“ kommt das Teil wieder in die Auswahl. '
         'Jede vollständige gültige Belegung zählt.',
         Model({name:set(range(len(options[name]))) for name in keys},[Table(keys,(tuple(solution[k] for k in keys),))]),
         solution,{},dict(kind='activity',mode='pentomino',rows=rows,cols=cols,shapes=shapes,palette=list(PIECE_COLORS)),seed,difficulty)
