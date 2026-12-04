@@ -17,3 +17,24 @@ Dieses Repository enthält die Browserfassung von Simon’s Rätselatelier und d
 - Titel und Regeln beim Einstieg einblenden. Bei Änderungen am Spielfeld die Werkzeugleiste, Dialoge und breite Spielfelder auf dem Smartphone mitprüfen. Abschluss, Neustart und Rätselwechsel auch mit aktivem Notizblock oder gespeichertem Spielstand betrachten. Der freie Notizblock bleibt temporär im Tab.
 - Nach Änderungen an Python-Quellen, gebündelten Rätseldaten oder `browser/catalog-source.txt` den Build mit `python tools/build_runtime.py` ausführen und die betroffenen generierten Dateien mit abgeben. Bei Änderungen an ausgelieferten Browserdateien die vorhandenen Versionsparameter der betroffenen Imports und Einstiegspunkte prüfen. Die Version von `browser/interface.js` steuert auch den Cache für Worker und Browserarchiv.
 - Tests passend zur Änderung ausführen. Generatorfehler mit Rätsel-ID, Stufe, Seed und Commit reproduzieren. Bei Vorschauen das tatsächliche Spielfeld und die Regeln des Typs als Vorlage verwenden. Quellen und Lizenzen externer Laufzeiten, Daten und Grafiken in `third_party/NOTICE.md` nachhalten.
+
+## Definition of Done für neue Rätseltypen
+
+Ein neuer Rätseltyp gilt erst als vollständig implementiert, wenn folgende Anforderungen erfüllt sind:
+
+- Spielregeln und zulässige Eingaben sind eindeutig definiert.
+- Der Generator unterstützt reproduzierbare Seeds.
+- Die Lösbarkeit jeder veröffentlichten Instanz wird überprüft.
+- Falls Eindeutigkeit erforderlich ist, wird sie mathematisch nachgewiesen.
+- Alternative regelkonforme Lösungen werden akzeptiert.
+- Die Schwierigkeitsstufen unterscheiden sich nachvollziehbar.
+- Hinweise basieren möglichst auf dem aktuellen Spielstand und nicht auf der gespeicherten Lösung.
+- Regeln, Eingaben, Statusmeldungen und Hilfestellungen sind auf Deutsch und Englisch verfügbar.
+- Maus-, Tastatur- und Touch-Bedienung wurden berücksichtigt.
+- Rückgängig, Zurücksetzen, Abschluss und Spielstandspeicherung wurden entsprechend der Spielmechanik integriert.
+- Katalogeintrag, authentische Vorschau und Tutorial sind vorhanden.
+- Unit-Tests, Seed-Tests und erforderliche Browserprüfungen wurden ergänzt.
+- Browserarchiv und generierter Katalog wurden aktualisiert.
+- Externe Quellen und Lizenzen wurden dokumentiert.
+
+Nicht anwendbare Anforderungen müssen begründet werden.
