@@ -231,10 +231,12 @@ def long_word_games(page):
     entry = board.get_by_label("Wort eingeben", exact=True)
 
     def tile(index):
-        row, col = divmod(index, view["cols"])
+        row, col = view["cells"][index]
         letter = display_word(view["letters"][index])
         return board.get_by_role("button", name=f"{letter}, Zeile {row+1}, Spalte {col+1}", exact=True)
 
+    expect(page.locator("#game-rules-text")).to_contain_text("jedes Feld genau einmal")
+    expect(board.get_by_role("button", name=re.compile(r", Zeile \d+, Spalte \d+$"))).to_have_count(len(path))
     tile(path[0]).focus()
     tile(path[0]).press("Enter")
     blocked = next(index for index in range(len(view["letters"]))
@@ -249,9 +251,22 @@ def long_word_games(page):
     board.get_by_role("button", name="Wort prüfen", exact=True).click()
     expect(page.locator(".tk-role-success")).to_be_visible()
 
+    mode = "woerter-im-wort"
+    choose(page, mode, level="Mittel")
+    game_ready(page, mode)
+    puzzle = generate(mode, 42, "mittel")
+    page.wait_for_function("""length => {
+        const el = document.querySelector('.tk-role-board');
+        const texts = qaWidget(el).items.filter(item => item[1] === 'text').map(item => item[3].text);
+        return texts.some(text => text.includes(length + ' Buchstaben')) && !texts.some(text => text.includes('Thema:'));
+    }""", arg=puzzle.view["length"])
+    entry = board.get_by_label("Wort eingeben", exact=True)
+    entry.fill(display_word(puzzle.solution["word"]))
+    entry.press("Enter")
+    expect(page.locator(".tk-role-success")).to_be_visible()
+
     page.set_viewport_size({"width": 1440, "height": 900})
     page.locator("#language-toggle").click()
-    mode = "woerter-im-wort"
     choose(page, mode, level="Hard")
     game_ready(page, mode)
     puzzle = generate(mode, 42, "schwer")

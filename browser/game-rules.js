@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=22";
+import { translate } from "./language.js?v=23";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -105,7 +105,7 @@ pipes|Click a pipe to turn it 90° clockwise or right-click to turn it the other
 wortspur|Guess the {letters}-letter German word in {guesses} attempts. The feedback tells you if each letter is in the right position, in another position or missing. Ä, Ö, Ü and ß count as separate letters.
 buchstabenwerkstatt|Find {words} different German words of at least {length} letters. Use the nine given letters. Every word has to contain the center letter. Each letter tile can be used once per word.
 wortring|Use the theme to find the German word. Start anywhere on the ring and read clockwise or counterclockwise, using every position once. Type the word or select the letters in order.
-schlaengelwort|Find a German word matching the theme. Follow the drawn lines and use each tile at most once. Some tiles may remain unused. Select letters on the grid or type the complete word.
+schlaengelwort|Find a German word matching the theme. Follow the drawn lines and use each tile exactly once. Lines that cross without a letter do not connect. Select letters on the grid or type the complete word.
 woerter-im-wort|Find the German word. Each marked range contains exactly the letters of its clue word in any order. Shared tiles count for both ranges.
 gruppen|Sort the German words into four groups of four. Select four words and check whether they belong together. Each word belongs to one group. On Hard, some words may seem to fit several themes before the complete grouping is clear.
 ermittlungsakte|Nordhafen Special Investigations · {caseStory} Everyone is telling the truth. Classify a person only when the revealed clues prove their role. Each confirmed classification reveals a new clue. Diagonally adjacent people also count as neighbors. Use the color palette to mark a person's tile for your own notes.
@@ -170,6 +170,9 @@ export function englishRules(puzzle, german) {
     if (puzzle.id === "schachraetsel") return translate(german);
     if (puzzle.id === "regelmutation" && german.includes("aktiviere unterwegs")) {
         return "Reach the star and activate all rule tiles. Each tile changes how later commands move you the first time you enter it.";
+    }
+    if (puzzle.id === "schlaengelwort" && german.includes("Einige Felder dürfen übrig bleiben")) {
+        return "Find a German word matching the theme. Follow the drawn lines and use each tile at most once. Some tiles may remain unused. Select letters on the grid or type the complete word.";
     }
     const template = rules.get(puzzle.id);
     if (!template) return puzzle.rules[1];

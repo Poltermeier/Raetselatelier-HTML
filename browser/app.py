@@ -204,7 +204,7 @@ class BrowserApp(gui.App):
                 tk.send("label", button.id, f"Pflichtbuchstabe {display_word(letter)}")
 
     def label_snake_letter(self, button, index, letter):
-        row, col = divmod(index, self.puzzle.view["cols"])
+        row, col = self.snake_cell(index)
         value = display_word(letter)
         tk.send("label", button.id, self.discovery_text(f"{value}, Zeile {row+1}, Spalte {col+1}",
                                                        f"{value}, row {row+1}, column {col+1}"))
@@ -568,6 +568,8 @@ class BrowserApp(gui.App):
                 form = [puzzle.view["wager_version"], form]
         if puzzle.view.get("circuit_version") == 2:
             form = 2
+        if "snake_version" in puzzle.view:
+            form = puzzle.view["snake_version"]
         if "meta_version" in puzzle.view:
             form = puzzle.view["meta_version"]
         self.statistics_key = None

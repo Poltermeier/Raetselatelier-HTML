@@ -207,7 +207,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, on_attempt=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, on_attempt=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -236,6 +236,10 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
         if item.id != "logikschaltungen" or type(circuit_version) is not int or circuit_version not in (1, 2):
             raise ValueError("Unbekannte Schaltungsversion")
         options["circuit_version"] = circuit_version
+    if snake_version is not None:
+        if item.id != "schlaengelwort" or type(snake_version) is not int or snake_version not in (1, 2):
+            raise ValueError("Unbekannte Schlängelwort-Version")
+        options["snake_version"] = snake_version
     if wager_version is not None:
         if item.id != "wettlogik" or type(wager_version) is not int or wager_version not in (1, 2, 3, 4):
             raise ValueError("Unbekannte Szenarioversion")

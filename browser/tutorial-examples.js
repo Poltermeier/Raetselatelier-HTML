@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=22";
+import { copy, pick } from "./language.js?v=23";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -243,15 +243,15 @@ export function renderPracticeDiagram(target, example, solved, active, picked) {
 
 const miniPuzzles = {
     schlaengelwort: {
-        prompt: ["Wähle die Buchstaben für BAUM. Folge dabei den gezeichneten Linien.",
-                 "Select the letters for BAUM (tree), following the drawn lines."],
-        why: ["Von A führt die senkrechte Linie zu U. Von dort geht es rechts zu M.",
-              "The vertical line leads from A to U. Then move right to M."],
+        prompt: ["Lege BAUM. Folge den Linien und benutze alle vier Felder.",
+                 "Spell BAUM (tree) by following the lines and using all four tiles."],
+        why: ["Gehe von B diagonal zu A, von A nach oben zu U und von U diagonal zu M.",
+              "Go diagonally from B to A, up to U, then diagonally to M."],
         render: snakeWordPractice,
     },
     "woerter-im-wort": {
-        prompt: ["Finde einen Ort zum Pflanzen. Die beiden Hinweise geben die Buchstaben für die markierten Bereiche.",
-                 "Find the German word for a place to grow plants. The clues give the letters for the marked ranges."],
+        prompt: ["Finde ein Wort aus sechs Buchstaben. Die beiden Hinweise geben die Buchstaben für die markierten Bereiche.",
+                 "Find a six-letter German word. The clues give the letters for the marked ranges."],
         why: ["GART enthält T, R, A, G. In ARTEN stecken dieselben Buchstaben wie in RATEN.",
               "GART contains T, R, A, G. ARTEN has the same letters as RATEN."],
         render: overlappingWordPractice,
@@ -315,10 +315,10 @@ function exerciseButton(label, action) {
 function snakeWordPractice(target, state, active, grade) {
     const diagram = document.createElement("div");
     diagram.className = "practice-diagram";
-    diagram.style.setProperty("--columns", 5);
+    diagram.style.setProperty("--columns", 3);
     state.snakeWordPath ??= [];
-    const marks = ["B", "─", "A", "─", "T", "│", "", "│", "", "│", "R", "─", "U", "─", "M"];
-    const answer = [0, 2, 12, 14];
+    const marks = ["B", "─", "U", "│", "╳", "│", "M", "─", "A"];
+    const answer = [0, 8, 2, 6];
     for (const [index, mark] of marks.entries()) {
         const letter = /^[A-Z]$/.test(mark);
         const tile = letter ? exerciseButton(mark, () => {

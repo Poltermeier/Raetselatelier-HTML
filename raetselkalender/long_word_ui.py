@@ -7,10 +7,14 @@ from .word_games import display_word, normalize_word
 
 
 class LongWordsUI:
+    def snake_cell(self, index):
+        view = self.puzzle.view
+        return view["cells"][index] if "cells" in view else divmod(index, view["cols"])
+
     def snake_centers(self):
         view = self.puzzle.view
         return [(230 + (col - (view["cols"] - 1) / 2) * 74, 79 + row * 65)
-                for row in range(view["rows"]) for col in range(view["cols"])]
+                for row, col in map(self.snake_cell, range(len(view["letters"])))]
 
     def render_snake_letters(self):
         for index, ((x, y), letter) in enumerate(zip(self.snake_centers(), self.puzzle.view["letters"], strict=True)):
@@ -83,10 +87,7 @@ class LongWordsUI:
         word = puzzle.solution["word"] if self.showing_solution else state["words"][-1] if state["words"] else state["draft"]
         word = normalize_word(word)
         length = view["length"]
-        if view["theme"]:
-            self.word_text(20, 16, f'Thema: {view["theme"]}', size=14, bold=True, width=420)
-        else:
-            self.word_text(20, 16, self.discovery_text(f"{length} Buchstaben", f"{length} letters"), size=14, bold=True)
+        self.word_text(20, 16, self.discovery_text(f"{length} Buchstaben", f"{length} letters"), size=14, bold=True)
         pitch = min(36, 420 // length)
         left = (460 - pitch * length) / 2
         for index in range(length):
@@ -118,7 +119,7 @@ class LongWordsUI:
                                        "The selected path cannot complete the word. Undo a letter.")
         if len(path) == len(word):
             return self.discovery_text("Prüfe jetzt das ausgewählte Wort.", "Check the selected word now.")
-        row, col = divmod(completion[len(path)], puzzle.view["cols"])
+        row, col = self.snake_cell(completion[len(path)])
         return self.discovery_text(f"Versuche als Nächstes das Feld in Zeile {row+1}, Spalte {col+1}.",
                                    f"Try the tile in row {row+1}, column {col+1} next.")
 

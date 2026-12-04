@@ -39,6 +39,8 @@ def pack_checkpoint(puzzle, state, undo, extras):
             options["wager_scenario"] = puzzle.view["requested_scenario"]
     if puzzle.type_id == "logikschaltungen":
         options["circuit_version"] = puzzle.view.get("circuit_version", 1)
+    if puzzle.type_id == "schlaengelwort":
+        options["snake_version"] = puzzle.view.get("snake_version", 1)
     if puzzle.type_id in VERSIONED_META_TYPES:
         options["meta_version"] = puzzle.view.get("meta_version", 1)
     if puzzle.view.get("requested_family"):
@@ -57,6 +59,8 @@ def unpack_checkpoint(payload):
         options.setdefault("wager_version", 1)
     if key == "logikschaltungen":
         options.setdefault("circuit_version", 1)
+    if key == "schlaengelwort":
+        options.setdefault("snake_version", 1)
     if key in VERSIONED_META_TYPES:
         options.setdefault("meta_version", 1)
     return key, seed, level, options, decode(progress)

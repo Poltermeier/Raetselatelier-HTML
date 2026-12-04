@@ -108,7 +108,7 @@ Webport des Rätselkalender-Generators mit **120 spielbaren Rätsel- und Spielty
 - **Kryptogramm** · Entschlüssele den deutschen Text.
 - **Spelling Bee** · Bilde deutsche Wörter mit mindestens vier Buchstaben und dem Pflichtbuchstaben in der Mitte.
 - **Wordle** · Errate ein deutsches Wort.
-- **Schlängelwort** · Finde ein langes deutsches Wort auf einem Gitter und folge den gezeichneten Verbindungen.
+- **Schlängelwort** · Finde ein langes deutsches Wort entlang der gezeichneten Verbindungen und nutze jedes Feld genau einmal.
 - **Wörter im Wort** · Finde das ganze Wort anhand der Buchstaben in überlappenden Bereichen.
 - **Wortring** · Finde ein deutsches Wort zum Thema.
 

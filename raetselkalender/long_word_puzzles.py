@@ -197,13 +197,8 @@ class LongWordPuzzle(WordPuzzle):
         return data
 
 
-def schlaengelwort(seed, difficulty):
-    rng = random.Random(seed)
-    hard = difficulty == "schwer"
+def classic_snake_layout(hard, candidates, rng):
     rows, cols = (4, 5) if hard else (4, 4)
-    minimum, maximum = (17, 20) if hard else (13, 16)
-    candidates = [(theme, word) for theme, words in long_themes().items() for word in sorted(words)
-                  if minimum <= len(word) <= maximum]
     edges = snake_edges(rows, cols, rng.randrange(2))
     neighbors = neighbors_of(rows * cols, edges)
     for _ in range(50):
@@ -214,13 +209,58 @@ def schlaengelwort(seed, difficulty):
         letters = rng.choices("aeinnrstulmogkhcdp", k=rows * cols)
         for cell, letter in zip(path, word, strict=True):
             letters[cell] = letter
-        if any(other != word for other, _ in snake_readings(letters, edges, len(word))):
+        yield theme, word, path, dict(rows=rows, cols=cols, letters=tuple(letters), edges=edges)
+
+
+def full_snake_layout(hard, candidates, rng):
+    rows, cols = (4, 5) if hard else (4, 4)
+    corners = ((0, 0), (0, cols - 1), (rows - 1, 0), (rows - 1, cols - 1))
+    for _ in range(120):
+        theme, word = rng.choice(candidates)
+        omitted = set(rng.sample(corners, rows * cols - len(word)))
+        cells = tuple((r, c) for r in range(rows) for c in range(cols) if (r, c) not in omitted)
+        straight, diagonal = [], []
+        for (a, (r, c)), (b, (s, d)) in combinations(enumerate(cells), 2):
+            dr, dc = abs(r - s), abs(c - d)
+            if max(dr, dc) == 1:
+                (diagonal if dr and dc else straight).append((a, b))
+        neighbors = neighbors_of(len(cells), straight + diagonal)
+        path = random_snake_path(neighbors, len(cells), rng)
+        if path is None:
             continue
+        segments = [(cells[a], cells[b]) for a, b in zip(path, path[1:])]
+        steps = [(s - r, d - c) for (r, c), (s, d) in segments]
+        diagonal_squares = [(min(r, s), min(c, d)) for (r, c), (s, d) in segments if r != s and c != d]
+        crossings = len(diagonal_squares) - len(set(diagonal_squares))
+        turns = sum(first != second for first, second in zip(steps, steps[1:]))
+        if len(diagonal_squares) < (8 if hard else 5) or crossings < (2 if hard else 1) or turns < (11 if hard else 8):
+            continue
+        route = {tuple(sorted((a, b))) for a, b in zip(path, path[1:])}
+        edges = straight + [edge for edge in diagonal if edge in route or rng.random() < (.8 if hard else .65)]
+        letters = [""] * len(cells)
+        for cell, letter in zip(path, word, strict=True):
+            letters[cell] = letter
+        yield theme, word, path, dict(rows=rows, cols=cols, cells=cells, letters=tuple(letters), edges=tuple(edges))
+
+
+def schlaengelwort(seed, difficulty, *, snake_version=2):
+    rng = random.Random(seed)
+    hard = difficulty == "schwer"
+    minimum, maximum = (17, 20) if hard else (13, 16)
+    candidates = [(theme, word) for theme, words in long_themes().items() for word in sorted(words)
+                  if minimum <= len(word) <= maximum]
+    legacy = snake_version == 1
+    layouts = (classic_snake_layout if legacy else full_snake_layout)(hard, candidates, rng)
+    rule = ("Folge den gezeichneten Linien und nutze jedes Feld höchstens einmal. Einige Felder dürfen übrig bleiben."
+            if legacy else "Folge den gezeichneten Linien und nutze jedes Feld genau einmal. Kreuzungen ohne Buchstaben sind keine Abzweigung.")
+    for theme, word, path, layout in layouts:
+        if any(other != word for other, _ in snake_readings(layout["letters"], layout["edges"], len(word))):
+            continue
+        if not legacy:
+            layout["snake_version"] = snake_version
         puzzle = make_word_puzzle("schlaengelwort", "Schlängelwort",
-            "Finde ein deutsches Wort zum Thema. Folge den gezeichneten Linien und nutze jedes Feld höchstens einmal. "
-            "Einige Felder dürfen übrig bleiben. Wähle die Buchstaben im Gitter oder tippe das Wort ein.",
-            seed, difficulty, (word,), puzzle_type=LongWordPuzzle, rows=rows, cols=cols,
-            length=len(word), theme=theme, letters=tuple(letters), edges=edges)
+            f"Finde ein deutsches Wort zum Thema. {rule} Wähle die Buchstaben im Gitter oder tippe das Wort ein.",
+            seed, difficulty, (word,), puzzle_type=LongWordPuzzle, length=len(word), theme=theme, **layout)
         puzzle.solution = dict(word=word, path=path)
         return puzzle
     raise LogicalProofMissing("Kein eindeutiges Schlängelwort gefunden.")
@@ -232,7 +272,7 @@ def woerter_im_wort(seed, difficulty):
     minimum, maximum, count = (12, 16, 4) if hard else (10, 12, 3)
     candidates = [(theme, word) for theme, words in long_themes().items() for word in sorted(words)
                   if minimum <= len(word) <= maximum]
-    for theme, word in rng.sample(candidates, len(candidates)):
+    for _, word in rng.sample(candidates, len(candidates)):
         layouts = list(overlapping_sets(word, count))
         rng.shuffle(layouts)
         for spans in layouts:
@@ -249,8 +289,7 @@ def woerter_im_wort(seed, difficulty):
             puzzle = make_word_puzzle("woerter-im-wort", "Wörter im Wort",
                 "Finde das deutsche Wort. Jeder markierte Bereich enthält genau die Buchstaben des dazugehörigen "
                 "Hinweisworts, in beliebiger Reihenfolge. Überlappende Felder zählen für beide Bereiche.",
-                seed, difficulty, (word,), puzzle_type=LongWordPuzzle, length=len(word), clues=tuple(clues),
-                theme=None if hard else theme)
+                seed, difficulty, (word,), puzzle_type=LongWordPuzzle, length=len(word), clues=tuple(clues))
             puzzle.solution = dict(word=word)
             return puzzle
     raise LogicalProofMissing("Kein eindeutiges Wort mit überlappenden Bereichen gefunden.")
