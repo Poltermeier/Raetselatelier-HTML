@@ -10,7 +10,8 @@ import unicodedata
 from .puzzle import Puzzle
 from .solver import Model
 
-WORD_MODES = ("wortspur", "buchstabenwerkstatt", "wortring")
+LONG_WORD_MODES = ("schlaengelwort", "woerter-im-wort")
+WORD_MODES = ("wortspur", "buchstabenwerkstatt", "wortring", *LONG_WORD_MODES)
 ALPHABET = "abcdefghijklmnopqrstuvwxyzäöüß"
 BITS = {letter: 1 << i for i, letter in enumerate(ALPHABET)}
 
@@ -127,8 +128,8 @@ class WordPuzzle(Puzzle):
         return data
 
 
-def make_word_puzzle(mode, title, rules, seed, difficulty, answers, **view):
-    puzzle = WordPuzzle(mode, title, rules, Model({}, []), {}, {},
+def make_word_puzzle(mode, title, rules, seed, difficulty, answers, *, puzzle_type=WordPuzzle, **view):
+    puzzle = puzzle_type(mode, title, rules, Model({}, []), {}, {},
                         dict(kind="activity", mode=mode, **view), seed, difficulty,
                         analysis=dict(unique=mode != "buchstabenwerkstatt", logical_solvable=False, word_list_checked=True))
     puzzle.answer_words = tuple(answers)

@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
 from raetselkalender.catalog import generate
+from raetselkalender.long_word_puzzles import neighbors_of
+from raetselkalender.word_games import display_word
 from raetselkalender.meta_logic_ui import MOVE_LABELS, statement_text
 
 
@@ -216,6 +218,53 @@ def meta_logic_games(page):
     print("Browser: drei neue Rätseltypen gelöst", flush=True)
 
 
+def long_word_games(page):
+    page.set_viewport_size({"width": 360, "height": 850})
+    mode = "schlaengelwort"
+    choose(page, mode, level="Mittel")
+    game_ready(page, mode)
+    puzzle = generate(mode, 42, "mittel")
+    view = puzzle.view
+    path = puzzle.solution["path"]
+    board = page.locator(".tk-role-board")
+    entry = board.get_by_label("Wort eingeben", exact=True)
+
+    def tile(index):
+        row, col = divmod(index, view["cols"])
+        letter = display_word(view["letters"][index])
+        return board.get_by_role("button", name=f"{letter}, Zeile {row+1}, Spalte {col+1}", exact=True)
+
+    tile(path[0]).focus()
+    tile(path[0]).press("Enter")
+    blocked = next(index for index in range(len(view["letters"]))
+                   if index != path[0] and index not in neighbors_of(len(view["letters"]), view["edges"])[path[0]])
+    tile(blocked).click()
+    expect(page.locator(".tk-role-status")).to_contain_text("durch eine Linie")
+    expect(entry).to_have_value(display_word(view["letters"][path[0]]))
+    page.locator("#game-tool-undo button").click()
+    expect(entry).to_have_value("")
+    for index in path:
+        tile(index).click()
+    board.get_by_role("button", name="Wort prüfen", exact=True).click()
+    expect(page.locator(".tk-role-success")).to_be_visible()
+
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.locator("#language-toggle").click()
+    mode = "woerter-im-wort"
+    choose(page, mode, level="Hard")
+    game_ready(page, mode)
+    puzzle = generate(mode, 42, "schwer")
+    entry = board.get_by_label("Enter a word", exact=True)
+    entry.fill("A" * puzzle.view["length"])
+    entry.press("Enter")
+    expect(page.locator(".tk-role-status")).to_contain_text("do not fit all the ranges")
+    entry.fill(display_word(puzzle.solution["word"]))
+    entry.press("Enter")
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    page.locator("#language-toggle").click()
+    print("Browser: beide neuen Wortspiele gelöst", flush=True)
+
+
 def smoke(page):
     for kind in sorted(set(inventory()) - GENERATORS.keys()):
         choose(page, kind)
@@ -312,6 +361,7 @@ def main():
                 lock_and_notepad(page)
                 pinned_notes_and_simulation(page)
                 meta_logic_games(page)
+                long_word_games(page)
                 smoke(page)
                 choose(page, "schachraetsel")
                 game_ready(page, "schachraetsel")

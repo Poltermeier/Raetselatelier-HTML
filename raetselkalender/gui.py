@@ -115,6 +115,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG, foreground=INK, font=("Helvetica", 10))
         style.configure("TButton", font=("Helvetica", 10), padding=(12, 8))
+        style.configure("SnakeLetter.TButton", font=("Helvetica", 16, "bold"), padding=(2, 1))
+        style.configure("SnakeSelected.TButton", font=("Helvetica", 16, "bold"), padding=(2, 1),
+                        background=ACCENT, foreground="white")
         style.configure("MazeDirection.TButton", background="#28584c", foreground="#fff9ea",
                         padding=(4, 4), font=("Helvetica", 16, "bold"))
         style.map("MazeDirection.TButton", background=[("active", "#377462"), ("disabled", "#cbd8ce")],

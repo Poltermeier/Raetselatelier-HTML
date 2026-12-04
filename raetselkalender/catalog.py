@@ -26,6 +26,7 @@ from .line_generators import abknicker,light_rays
 from .workshop_games import cryptogram,target24,circuits,row_shift
 from .pentomino import pentomino
 from .word_games import wortspur, buchstabenwerkstatt, wortring
+from .long_word_puzzles import schlaengelwort, woerter_im_wort
 from .gruppen import gruppen
 from .ermittlungsakte import ermittlungsakte
 from .pipes import pipes,PIPE_SIZES
@@ -173,6 +174,8 @@ CATALOG = [
     PuzzleType('wortspur', 'Wordle', wortspur),
     PuzzleType('buchstabenwerkstatt', 'Spelling Bee', buchstabenwerkstatt),
     PuzzleType('wortring', 'Wortring', wortring),
+    PuzzleType('schlaengelwort', 'Schlängelwort', schlaengelwort),
+    PuzzleType('woerter-im-wort', 'Wörter im Wort', woerter_im_wort),
     PuzzleType('gruppen', 'Gruppen', gruppen),
     PuzzleType('ermittlungsakte', 'Ermittlungsakte', ermittlungsakte),
 ]

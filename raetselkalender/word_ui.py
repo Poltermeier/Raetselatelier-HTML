@@ -3,7 +3,8 @@ import math
 import tkinter as tk
 
 from .board_canvas import BoardEntry
-from .word_games import ALPHABET, display_word, normalize_word, word_feedback
+from .long_word_ui import LongWordsUI
+from .word_games import ALPHABET, LONG_WORD_MODES, display_word, normalize_word, word_feedback
 
 INK, ACCENT, PAPER = "#233a32", "#27644c", "#fffef9"
 MUTED, LINE = "#63736a", "#c5d0c7"
@@ -16,11 +17,16 @@ MARKS = {
 }
 
 
-class WordGamesUI:
+class WordGamesUI(LongWordsUI):
     def render_word_game(self):
         mode = self.puzzle.view["mode"]
         y = 134 if mode == "wortspur" else CIRCLE_INPUT_Y
+        if mode == "schlaengelwort":
+            y = 342
+        elif mode == "woerter-im-wort":
+            y = self.words_in_word_input_y()
         self.spelling_buttons = {}
+        self.snake_buttons = []
         self.word_variable = tk.StringVar()
         self.word_entry = BoardEntry(self.canvas, textvariable=self.word_variable, font=("Helvetica", 17),
                                      bg=PAPER, fg=INK, justify="left", highlightthickness=1,
@@ -41,6 +47,8 @@ class WordGamesUI:
             self.canvas.bind("<Button-1>", self.click_word_ring)
         elif mode == "buchstabenwerkstatt":
             self.create_spelling_letters()
+        elif mode == "schlaengelwort":
+            self.render_snake_letters()
         self.paint_activity()
 
     def create_spelling_letters(self):
@@ -78,8 +86,12 @@ class WordGamesUI:
             return
         self.clear_hint()
         self.activity_state["draft"] = self.word_variable.get()
-        if self.activity_state["path"]:
-            self.activity_state["path"] = []
+        had_path = bool(self.activity_state["path"])
+        self.activity_state["path"] = []
+        if self.puzzle.type_id in LONG_WORD_MODES:
+            self.paint_activity()
+            self.record_history()
+        elif had_path:
             self.paint_activity()
         if self.spelling_buttons:
             self.update_spelling_letters(self.word_game_finished())
@@ -90,8 +102,11 @@ class WordGamesUI:
             return
         self.activity_state.update(draft="", path=[])
         self.clear_hint()
-        self.paint_activity()
-        self.refresh_assist_review()
+        if self.puzzle.type_id in LONG_WORD_MODES:
+            self.on_change()
+        else:
+            self.paint_activity()
+            self.refresh_assist_review()
 
     def submit_word(self, event=None):
         if self.busy or self.showing_solution or self.word_game_finished():
@@ -105,7 +120,11 @@ class WordGamesUI:
             self.status.configure(text=message, foreground="#94412d")
         else:
             state["words"].append(word)
-            state.update(draft="", path=[])
+            if self.puzzle.type_id == "schlaengelwort":
+                state["path"] = list(self.puzzle.snake_path(word, state["path"]))
+            else:
+                state["path"] = []
+            state["draft"] = ""
             self.on_change()
         return "break"
 
@@ -144,6 +163,10 @@ class WordGamesUI:
             height = self.paint_word_trail()
         elif mode == "buchstabenwerkstatt":
             height = self.paint_letter_workshop()
+        elif mode == "schlaengelwort":
+            height = self.paint_snake_word()
+        elif mode == "woerter-im-wort":
+            height = self.paint_words_in_word()
         else:
             height = self.paint_word_ring()
         self.canvas.configure(scrollregion=(0, 0, WORD_WIDTH, height),

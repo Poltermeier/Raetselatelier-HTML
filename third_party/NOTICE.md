@@ -88,6 +88,13 @@ familiar words and regular forms. Editorial exclusions remove unsuitable
 loanwords and doubtful forms for this game. Frequency also helps keep enough
 familiar answers on each board.
 
+Schlängelwort and Wörter im Wort also use the project’s own editorial
+selection in [long_word_themes.json](../raetselkalender/data/long_word_themes.json).
+These longer German compounds are released under CC BY-SA 4.0 alongside the
+existing themes. The two puzzles draw on the existing dictionary for
+validation. Their boards, examples and clue selection are original to this
+project.
+
 To reproduce the dataset, download the pinned
 [OdeNet XML](https://raw.githubusercontent.com/hdaSprachtechnologie/odenet/8ba741223048c28f67d4c38560ea4c0ee89568bb/odenet_oneline.xml),
 [German frequency data](https://raw.githubusercontent.com/hermitdave/FrequencyWords/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/de/de_full.txt),

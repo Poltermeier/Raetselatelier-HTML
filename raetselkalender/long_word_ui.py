@@ -1,0 +1,140 @@
+"""Path and interval boards for the two long-word puzzles."""
+from collections import Counter
+from itertools import combinations
+
+from .long_word_puzzles import neighbors_of, signature
+from .word_games import display_word, normalize_word
+
+
+class LongWordsUI:
+    def snake_centers(self):
+        view = self.puzzle.view
+        return [(230 + (col - (view["cols"] - 1) / 2) * 74, 79 + row * 65)
+                for row in range(view["rows"]) for col in range(view["cols"])]
+
+    def render_snake_letters(self):
+        for index, ((x, y), letter) in enumerate(zip(self.snake_centers(), self.puzzle.view["letters"], strict=True)):
+            button = self.activity_button(display_word(letter), lambda i=index: self.pick_snake_letter(i),
+                                          x, y, 48, height=44, style="SnakeLetter.TButton", tags=("snake-letter",))
+            self.snake_buttons.append(button)
+            self.label_snake_letter(button, index, letter)
+
+    def label_snake_letter(self, button, index, letter):
+        pass
+
+    def set_snake_letter_selected(self, button, selected):
+        button.configure(style="SnakeSelected.TButton" if selected else "SnakeLetter.TButton")
+
+    def pick_snake_letter(self, index):
+        if self.busy or self.showing_solution or self.word_game_finished():
+            return
+        state = self.activity_state
+        view = self.puzzle.view
+        path = state["path"]
+        if path and path[-1] == index:
+            path.pop()
+        elif index in path:
+            self.status.configure(text=self.discovery_text("Dieses Feld liegt schon auf deinem Weg.", "That tile is already on your path."))
+            return
+        elif len(path) >= view["length"]:
+            self.status.configure(text=self.discovery_text("Prüfe das Wort oder nimm einen Schritt zurück.",
+                                                           "Check your word or undo a step."))
+            return
+        elif path and index not in neighbors_of(len(view["letters"]), view["edges"])[path[-1]]:
+            self.status.configure(text=self.discovery_text("Wähle ein Feld, das durch eine Linie verbunden ist.",
+                                                           "Choose a tile joined by a line."))
+            return
+        else:
+            path.append(index)
+        state["draft"] = display_word("".join(view["letters"][cell] for cell in path))
+        self.on_change()
+
+    def paint_snake_word(self):
+        view = self.puzzle.view
+        state = self.activity_state
+        length = view["length"]
+        self.word_text(20, 15, f'Thema: {view["theme"]}', size=14, bold=True, width=420)
+        path = self.puzzle.solution["path"] if self.showing_solution else state["path"]
+        centers = self.snake_centers()
+        for a, b in view["edges"]:
+            self.canvas.create_line(*centers[a], *centers[b], fill="#b0bfb4", width=2, tags=("activity-board",))
+        for a, b in zip(path, path[1:]):
+            self.canvas.create_line(*centers[a], *centers[b], fill="#27644c", width=5, tags=("activity-board",))
+        for index, button in enumerate(self.snake_buttons):
+            # Real buttons remain available in the solution view to display the route.
+            self.set_snake_letter_selected(button, index in path)
+            if index in path:
+                x, y = centers[index]
+                self.word_text(x+26, y-18, str(path.index(index)+1), size=9, bold=True, color="#27644c")
+        if self.showing_solution:
+            self.word_text(20, 323, display_word(self.puzzle.solution["word"]), size=17, bold=True, width=420)
+        else:
+            count = len(normalize_word(state["draft"]))
+            self.word_text(20, 301, self.discovery_text(f"{count} von {length} Buchstaben", f"{count} of {length} letters"), size=11)
+        return 432
+
+    def words_in_word_input_y(self):
+        return 120 + 46 * len(self.puzzle.view["clues"])
+
+    def paint_words_in_word(self):
+        puzzle = self.puzzle
+        view = puzzle.view
+        state = self.activity_state
+        word = puzzle.solution["word"] if self.showing_solution else state["words"][-1] if state["words"] else state["draft"]
+        word = normalize_word(word)
+        length = view["length"]
+        if view["theme"]:
+            self.word_text(20, 16, f'Thema: {view["theme"]}', size=14, bold=True, width=420)
+        else:
+            self.word_text(20, 16, self.discovery_text(f"{length} Buchstaben", f"{length} letters"), size=14, bold=True)
+        pitch = min(36, 420 // length)
+        left = (460 - pitch * length) / 2
+        for index in range(length):
+            x = left + index * pitch
+            self.canvas.create_rectangle(x, 58, x + pitch - 2, 91, fill="#fffef9", outline="#9dad9f", tags=("activity-board",))
+            if index < len(word):
+                self.canvas.create_text(x + (pitch - 2) / 2, 75, text=display_word(word[index]), fill="#233a32",
+                                        font=("Helvetica", 13, "bold"), tags=("activity-board",))
+            self.canvas.create_text(x + (pitch - 2) / 2, 45, text=str(index+1), fill="#52665a",
+                                    font=("Helvetica", 9), tags=("activity-board",))
+        colors = ("#3a7566", "#52678d", "#8b5a28", "#7d547b")
+        for index, (start, end, clue) in enumerate(view["clues"]):
+            y = 110 + index * 46
+            color = colors[index]
+            a, b = left + start * pitch, left + end * pitch - 2
+            self.canvas.create_line(a, y - 5, a, y, b, y, b, y - 5, fill=color, width=3, tags=("activity-board",))
+            done = len(word) >= end and signature(word[start:end]) == signature(clue)
+            mark = "  ✓" if done else ""
+            self.word_text(20, y+7, f"{start+1}–{end}  ·  {display_word(clue)}{mark}", size=12, bold=True, color=color)
+        return self.words_in_word_input_y() + 82
+
+    def snake_hint(self):
+        puzzle = self.puzzle
+        path = self.activity_state["path"]
+        word = puzzle.solution["word"]
+        completion = puzzle.snake_path(word, path)
+        if completion is None:
+            return self.discovery_text("Der gewählte Weg führt zu keinem vollständigen Lösungswort. Nimm einen Buchstaben zurück.",
+                                       "The selected path cannot complete the word. Undo a letter.")
+        if len(path) == len(word):
+            return self.discovery_text("Prüfe jetzt das ausgewählte Wort.", "Check the selected word now.")
+        row, col = divmod(completion[len(path)], puzzle.view["cols"])
+        return self.discovery_text(f"Versuche als Nächstes das Feld in Zeile {row+1}, Spalte {col+1}.",
+                                   f"Try the tile in row {row+1}, column {col+1} next.")
+
+    def intervals_hint(self):
+        clues = self.puzzle.view["clues"]
+        draft = normalize_word(self.activity_state["draft"])
+        overlaps = []
+        for (a, b, first), (c, d, second) in combinations(clues, 2):
+            start, end = max(a, c), min(b, d)
+            if start < end:
+                shared = Counter(first) & Counter(second)
+                matches_draft = len(draft) >= end and not Counter(draft[start:end]) - shared
+                overlaps.append((matches_draft, sum(shared.values()), start, end, shared))
+        _, _, start, end, shared = min(overlaps, key=lambda value: value[:4])
+        letters = ", ".join(display_word(letter) for letter in sorted(shared))
+        return self.discovery_text(
+            f"In den Feldern {start+1}–{end} können nur gemeinsame Buchstaben stehen: {letters}.",
+            f"Tiles {start+1}–{end} can only use letters shared by both clues: {letters}.",
+        )

@@ -203,6 +203,16 @@ class BrowserApp(gui.App):
             if letter == self.puzzle.view["required"]:
                 tk.send("label", button.id, f"Pflichtbuchstabe {display_word(letter)}")
 
+    def label_snake_letter(self, button, index, letter):
+        row, col = divmod(index, self.puzzle.view["cols"])
+        value = display_word(letter)
+        tk.send("label", button.id, self.discovery_text(f"{value}, Zeile {row+1}, Spalte {col+1}",
+                                                       f"{value}, row {row+1}, column {col+1}"))
+
+    def set_snake_letter_selected(self, button, selected):
+        super().set_snake_letter_selected(button, selected)
+        tk.send("pressed", button.id, selected)
+
     def render_deduction(self):
         super().render_deduction()
         if self.puzzle.view["mode"] == "gruppen":

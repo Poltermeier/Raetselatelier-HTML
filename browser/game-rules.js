@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=20";
+import { translate } from "./language.js?v=21";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -105,6 +105,8 @@ pipes|Click a pipe to turn it 90° clockwise or right-click to turn it the other
 wortspur|Guess the {letters}-letter German word in {guesses} attempts. The feedback tells you if each letter is in the right position, in another position or missing. Ä, Ö, Ü and ß count as separate letters.
 buchstabenwerkstatt|Find {words} different German words of at least {length} letters. Use the nine given letters. Every word has to contain the center letter. Each letter tile can be used once per word.
 wortring|Use the theme to find the German word. Start anywhere on the ring and read clockwise or counterclockwise, using every position once. Type the word or select the letters in order.
+schlaengelwort|Find a German word matching the theme. Follow the drawn lines and use each tile at most once. Some tiles may remain unused. Select letters on the grid or type the complete word.
+woerter-im-wort|Find the German word. Each marked range contains exactly the letters of its clue word in any order. Shared tiles count for both ranges.
 gruppen|Sort the German words into four groups of four. Select four words and check whether they belong together. Each word belongs to one group. On Hard, some words may seem to fit several themes before the complete grouping is clear.
 ermittlungsakte|Nordhafen Special Investigations · {caseStory} Everyone is telling the truth. Classify a person only when the revealed clues prove their role. Each confirmed classification reveals a new clue. Diagonally adjacent people also count as neighbors. Use the color palette to mark a person's tile for your own notes.
 schach|Play a regular game of chess against Stockfish. Pick your side and the engine's Elo before starting. After the game, choose Analyze game to review the moves, evaluations and Stockfish's suggested lines. Use Draw arrows to mark the board.

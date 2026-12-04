@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **118 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **120 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -108,6 +108,8 @@ Webport des Rätselkalender-Generators mit **118 spielbaren Rätsel- und Spielty
 - **Kryptogramm** · Entschlüssele den deutschen Text.
 - **Spelling Bee** · Bilde deutsche Wörter mit mindestens vier Buchstaben und dem Pflichtbuchstaben in der Mitte.
 - **Wordle** · Errate ein deutsches Wort.
+- **Schlängelwort** · Finde ein langes deutsches Wort auf einem Gitter und folge den gezeichneten Verbindungen.
+- **Wörter im Wort** · Finde das ganze Wort anhand der Buchstaben in überlappenden Bereichen.
 - **Wortring** · Finde ein deutsches Wort zum Thema.
 
 ### Sudoku

@@ -384,6 +384,10 @@ Die Engine passt.|The engine passes.
 Du musst passen.|You have to pass.
 Verwende nur die angezeigten Buchstaben.|Use only the given letters.
 Verwende jeden Buchstaben im Wort höchstens einmal.|Use each letter at most once in the word.
+Dafür gibt es keinen durchgehenden Weg im Gitter.|There is no continuous path for that word in the grid.
+Die Buchstaben passen noch nicht in alle Bereiche.|The letters do not fit all the ranges yet.
+Suche einen Wortanfang zum Thema und folge den Linien.|Look for the beginning of a word that fits the theme, then follow the lines.
+Vergleiche zuerst zwei Bereiche, die sich überlappen.|Start by comparing two ranges that overlap.
 Dieses Wort steht nicht im deutschen Spielwortschatz.|This word is not in the game's German dictionary.
 Lies den ganzen Ring in einer Richtung, ohne einen Buchstaben zu überspringen.|Read the whole ring in one direction without skipping any letters.
 Diese Lesart passt nicht zum Thema.|That reading does not match the theme.

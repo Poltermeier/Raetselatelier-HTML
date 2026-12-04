@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=20";
+import { locale, translate } from "./language.js?v=21";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -193,7 +193,7 @@ function setOptions(widget, changed) {
         }
     }
     if (kind === "Button") {
-        input.classList.toggle("accent", ["Accent.TButton", "NotesOn.TButton", "DifficultyOn.TButton", "DeductionSelected.TButton", "CardSelected.TButton"].includes(options.style));
+        input.classList.toggle("accent", ["Accent.TButton", "NotesOn.TButton", "DifficultyOn.TButton", "DeductionSelected.TButton", "CardSelected.TButton", "SnakeSelected.TButton"].includes(options.style));
         if ("text" in changed || "image" in changed) {
             input.replaceChildren();
             if (options.image) {

@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=20";
+import { copy, pick } from "./language.js?v=21";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -242,6 +242,20 @@ export function renderPracticeDiagram(target, example, solved, active, picked) {
 }
 
 const miniPuzzles = {
+    schlaengelwort: {
+        prompt: ["Wähle die Buchstaben für BAUM. Folge dabei den gezeichneten Linien.",
+                 "Select the letters for BAUM (tree), following the drawn lines."],
+        why: ["Von A führt die senkrechte Linie zu U. Von dort geht es rechts zu M.",
+              "The vertical line leads from A to U. Then move right to M."],
+        render: snakeWordPractice,
+    },
+    "woerter-im-wort": {
+        prompt: ["Finde einen Ort zum Pflanzen. Die beiden Hinweise geben die Buchstaben für die markierten Bereiche.",
+                 "Find the German word for a place to grow plants. The clues give the letters for the marked ranges."],
+        why: ["GART enthält T, R, A, G. In ARTEN stecken dieselben Buchstaben wie in RATEN.",
+              "GART contains T, R, A, G. ARTEN has the same letters as RATEN."],
+        render: overlappingWordPractice,
+    },
     regelmutation: {
         prompt: ["Setze die Figur zuerst auf D. Ziehe danach zum Stern.",
                  "Move the pawn onto D first, then reach the star."],
@@ -296,6 +310,69 @@ function exerciseButton(label, action) {
     button.textContent = label;
     button.addEventListener("click", action);
     return button;
+}
+
+function snakeWordPractice(target, state, active, grade) {
+    const diagram = document.createElement("div");
+    diagram.className = "practice-diagram";
+    diagram.style.setProperty("--columns", 5);
+    state.snakeWordPath ??= [];
+    const marks = ["B", "─", "A", "─", "T", "│", "", "│", "", "│", "R", "─", "U", "─", "M"];
+    const answer = [0, 2, 12, 14];
+    for (const [index, mark] of marks.entries()) {
+        const letter = /^[A-Z]$/.test(mark);
+        const tile = letter ? exerciseButton(mark, () => {
+            if (index !== answer[state.snakeWordPath.length]) {
+                grade(false);
+                return;
+            }
+            state.snakeWordPath.push(index);
+            if (state.snakeWordPath.length === answer.length) grade(true);
+            else {
+                snakeWordPractice(target, state, active, grade);
+                target.querySelector('[data-next]')?.focus();
+            }
+        }) : document.createElement("span");
+        tile.textContent = mark;
+        if (letter) {
+            tile.disabled = !active || state.snakeWordPath.includes(index);
+            tile.classList.toggle("practice-answer", state.snakeWordPath.includes(index));
+            if (index === answer[state.snakeWordPath.length]) tile.dataset.next = "";
+        }
+        diagram.append(tile);
+    }
+    target.replaceChildren(diagram);
+}
+
+function overlappingWordPractice(target, state, active, grade) {
+    const panel = document.createElement("div");
+    panel.className = "mini-case";
+    for (const clue of ["1–4 · TRAG", "2–6 · RATEN"]) {
+        const row = document.createElement("div");
+        row.textContent = clue;
+        panel.append(row);
+    }
+    const form = document.createElement("form");
+    form.className = "tutorial-answer";
+    const field = document.createElement("input");
+    field.type = "text";
+    field.maxLength = 6;
+    field.value = state.overlapWord ?? "";
+    field.setAttribute("aria-label", pick(["Sechs Buchstaben", "Six letters"]));
+    const check = document.createElement("button");
+    check.type = "submit";
+    check.textContent = copy("check");
+    field.disabled = check.disabled = !active;
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        state.overlapWord = field.value.trim().toUpperCase();
+        const solved = state.overlapWord === "GARTEN";
+        grade(solved);
+        if (!solved) target.querySelector("input")?.focus();
+    });
+    form.append(field, check);
+    panel.append(form);
+    target.replaceChildren(panel);
 }
 
 function mutationPractice(target, state, active, grade) {
