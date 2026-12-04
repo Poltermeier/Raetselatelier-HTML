@@ -18,6 +18,8 @@ Bei mehreren gültigen Lösungen entscheidet die Einhaltung der Rätselregeln. D
 
 Mehrstufige Hinweise weisen zunächst auf relevante Spuren, Felder oder Regeln hin und erklären anschließend eine konkrete Schlussfolgerung. Wo verfügbar, dient der aktuelle Lösungsstand als Grundlage. Bei klassifizierten Rätseln fließt der Propagationsverlauf in die heuristische Einstufung ein. Das Angebot an Stufen und die Einstufung unterscheiden sich je nach Rätseltyp. [Hinweisoberfläche](raetselkalender/assistance_ui.py) · [Schwierigkeitsbewertung](raetselkalender/difficulty.py) · [Verfügbare Stufen](raetselkalender/catalog.py)
 
+Die Stufen sollen unterschiedliche Denkarbeit verlangen. Brettgröße, Anzahl der Züge und Kandidatenzahl liefern Kontext. Eine neue Regelwechselwirkung, eine zusätzliche Abhängigkeit oder ein zu konstruierendes Gegenbeispiel beschreibt konkreter, was der Spieler auf der höheren Stufe leisten muss. [Schwierigkeitsmetriken](ARCHITECTURE.md#modelle-lösungen-und-hinweise) · [Beispiele](raetselkalender/meta_logic.py)
+
 ## 5. Katalog und Spielfeld haben unterschiedliche Aufgaben
 
 Die Startseite bietet Suche, Kategorien, Zeitfilter, Vorschauen, Favoriten, Fortsetzen und eine Zufallsauswahl aus dem gesamten spielbaren Web-Katalog. Varianten wie Entscheidungslogik-Szenarien werden innerhalb ihres Typs gewählt, damit sie dessen Loschancen nicht vervielfachen. Im Spiel werden Titel und Regeln zunächst gezeigt und lassen sich gemeinsam ausblenden. Werkzeuge wie Rückgängig und Tipp liegen am Feld. Technische Daten liegen im Mehr-Menü. Graphbedienung und Hinweise bekommen getrennte Layoutbereiche, damit umgebrochene Bedienelemente keine Hinweise verdecken. [Startseite und Toolbar](browser/atelier.js) · [Layout-Prüfung](tests/browser_quality.py)
@@ -26,9 +28,13 @@ Die Startseite bietet Suche, Kategorien, Zeitfilter, Vorschauen, Favoriten, Fort
 
 Deutsch ist voreingestellt. Englisch ist über Startseite und Einstellungen wählbar und umfasst auch Spielregeln und Meldungen. Wortspiele verwenden einen deutschen Wortschatz. Spelling Bee nutzt eine eigene Auswahl aus belegten DWDS- und OdeNet-Stichwörtern und geprüften häufigen Wortformen. Tutorials sind überspringbar und wieder aufrufbar. Je nach Typ erklären eine kurze Frage, eine geführte Interaktion oder ein Mini-Rätsel die Regeln. [Sprache](browser/language.js) · [Tutorialübungen](browser/tutorial-examples.js) · [Wortdaten](third_party/NOTICE.md#german-word-puzzles)
 
+Kurze Regelfragen eignen sich für Mechaniken mit leicht verständlicher Eingabe. Bei komplexen Rätseln soll die Einführung die zentrale Handlung auf einem Übungsfeld zeigen. Die Vorschau zeigt die tatsächliche Spielmechanik, etwa ein typisches Spielfeld mit relevanten Hinweisen und Bedienelementen. Dadurch kann der Spieler schon im Katalog erkennen, welche Aufgabe ihn erwartet. [Tutorialübungen](browser/tutorial-examples.js) · [Vorschau-Generator](tools/build_previews.py)
+
 ## 7. Fortschritt lokal speichern, freie Notizen temporär halten
 
 Favoriten, Statistiken und unterstützte Spielstände werden im Browser gespeichert. Beim Fortsetzen sind Rätsel-ID, Seed und Generatoroptionen Teil des Checkpoints. Der freie Notizblock bleibt im Tab und leert sich beim Abschluss, Zurücksetzen oder Rätselwechsel. Feldnotizen folgen der jeweiligen Spielmechanik. Das automatische Tutorial-Angebot merkt sich seine Anzeige über ein Cookie für den Projektpfad. [Checkpoint](raetselkalender/checkpoint.py) · [Statistik](browser/statistics.js) · [Notizblock](browser/notepad.js)
+
+Die Rätsel-ID dient als dauerhafter Schlüssel für Katalog, Favoriten, Statistik und Fortsetzen. Der sichtbare Titel kann sich ändern. Bei einer Generatoränderung, die vorhandene Aufgaben aus demselben Seed anders aufbauen würde, können Versionsoptionen ältere Checkpoints auf die frühere Generierung leiten. [Beispiele für Entscheidungslogik und Logikschaltungen](raetselkalender/checkpoint.py)
 
 ## 8. Qualitätsprüfung auf mehreren Ebenen
 

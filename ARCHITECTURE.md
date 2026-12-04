@@ -40,6 +40,23 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 - [browser/notepad.js](browser/notepad.js) hält Text und Zeichenstriche im Speicher des aktuellen Tabs. Der Notizblock wird bei Abschluss, bestätigtem Zurücksetzen oder Rätselwechsel geleert. Auf breiten Browseransichten lässt sich derselbe Notizblock rechts anheften. Feldnotizen zum Spiel gehören zur jeweiligen Rätseloberfläche.
 - Deutsch ist die Standardsprache. Webtexte und dynamische Spielmeldungen werden von den Übersetzungsmodulen in `browser/` auf Englisch dargestellt. Wortspiele verwenden weiterhin deutsche Inhalte.
 
+## Rätseltypen integrieren
+
+| Bereich | Einstieg und vorhandenes Beispiel |
+| --- | --- |
+| Modell und Prüfung | Für ein Constraint-Raster `Model`, `Puzzle.check()` und `certify()` verwenden. Für eigene Zustände oder Züge eine fachliche Prüfung wie in [meta_logic.py](raetselkalender/meta_logic.py) wählen. Regelmutation spielt Befehle nach. Widerspruchsmechanik prüft alle minimalen Reparaturen. Der unzuverlässige Solver wertet Gegenbeispiele anhand der Aussagen aus. |
+| Gemeinsame Spieloberfläche | Für interaktive Aufgaben mit `view.kind == "activity"` die Dispatch-Punkte in [activity_ui.py](raetselkalender/activity_ui.py) prüfen. Die drei Beispiele nutzen [discovery_ui.py](raetselkalender/discovery_ui.py) und [meta_logic_ui.py](raetselkalender/meta_logic_ui.py). Eingaben laufen über `on_change()`. Ein gültiger Abschluss verwendet `show_success()`, damit auch Statistik und Notizblock reagieren. |
+| Spielstand | Prüfen, ob der Zustand in [history_ui.py](raetselkalender/history_ui.py) erfasst und über [checkpoint.py](raetselkalender/checkpoint.py) und [browser/app.py](browser/app.py) wiederhergestellt wird. Für Änderungen an bestehenden Generatoren sind `wager_version` und `circuit_version` Beispiele dafür, wie alte Aufgaben beim Fortsetzen erhalten bleiben. |
+| Katalog und Texte | Die stabile ID in [catalog.py](raetselkalender/catalog.py) und [catalog-source.txt](browser/catalog-source.txt) verwenden. Sichtbare Titel lassen sich unabhängig ändern. Entscheidungslogik behält beispielsweise die ID `wettlogik`. Neben dem Katalogtext die Regeln im laufenden Spiel und dynamischen Text aus Python prüfen. `discovery_text(de, en)` ist der vorhandene Übersetzungsweg für Texte in Discovery-Aktivitäten. |
+| Vorschau und Tutorial | Die Vorschau aus dem ausgelieferten Spielfeld erzeugen. Falls Text im Bild steht, die englische Vorschau ebenfalls prüfen oder erzeugen. `practiceFor(id)` und `miniPuzzleFor(id)` in [tutorial-examples.js](browser/tutorial-examples.js) liefern rätselspezifische Übungen. [atelier.js](browser/atelier.js) verwendet ohne Übung die kurze Katalogfrage. Beispiele für Mini-Rätsel sind Stromnetz, Ermittlungsakte, Quoridor und Schaltmatrix. |
+| Hinweise | [assistance.py](raetselkalender/assistance.py) registriert die verfügbaren Hilfen. [assistance_ui.py](raetselkalender/assistance_ui.py) steuert die beiden Tippstufen. Bei Aktivitätsrätseln führt der Weg über `discovery_hint()` zum Fachmodul. Beim Test prüfen, ob der Hinweis auf die geänderte Spielsituation eingeht. |
+
+### Befunde aus der Erweiterung um drei Logikrätsel
+
+Bei Regelmutation, Widerspruchsmechanik und dem unzuverlässigen Solver wurde die kurze Regelfrage im Browser auf Deutsch und Englisch reproduziert. Für eine geführte Übung bietet sich je ein vollständiger kleiner Schritt an. In Regelmutation einen Schalter betreten und den nächsten tatsächlichen Zug vorhersagen. In Widerspruchsmechanik eine rechte Seite korrigieren und die Eindeutigkeit der Belegung prüfen. Beim unzuverlässigen Solver ein konkretes Gegenbeispiel bauen. [Erweiterung auf GitHub](https://github.com/Poltermeier/Raetselatelier-HTML/commit/1be7bf4)
+
+Die drei Typen bieten Mittel und Schwer. Bei Regelmutation überschneiden sich die Längen der kürzesten Wege in einer Stichprobe der Seeds 0 bis 99. Die zusätzliche Regelwechselwirkung ist daher ein eigener Teil der Schwierigkeit. Wer die Stufen weiterentwickelt, sollte die tatsächlich erforderlichen Regelwechsel und Schlussfolgerungen an mehreren Aufgaben prüfen. Der vertiefte Tipp nennt aktuell einen konkreten nächsten Befehl aus der Wegsuche. Für einen erklärenden Tipp bietet die Auswirkung des aktuellen Regelfelds einen Ansatz, den der Spieler selbst prüfen kann. [Generator](raetselkalender/meta_logic.py) · [Hinweise](raetselkalender/meta_logic_ui.py)
+
 ## Entwicklung und Prüfung
 
 Im Projektordner ausführen.
@@ -60,6 +77,10 @@ python -m pip install playwright
 python -m playwright install chromium
 PYTHONPATH=. python tests/browser_quality.py
 ```
+
+Für gezielte Seed-Stichproben lassen sich `--type`, `--level` und `--samples` kombinieren. Die Vorschau für Englisch entsteht mit `python tools/build_previews.py --language en <rätsel-id>`. Screenshots aus dem normalen Spielablauf ergänzen die Vorschauprüfung, weil das Vorschaubild mit einem eigenen Layout erzeugt wird. Bei laufenden Browsertests gezielt auf das relevante Steuerelement oder die erwartete Rückmeldung warten. [Browserprüfungen](tests/browser_quality.py) · [Vorschaubild-Generator](tools/build_previews.py)
+
+Bestehende Layout-Regressionen liefern konkrete Prüffälle für ähnliche Rätsel. Bei Netzwerktopologie muss zwischen umgebrochenen Kanten-Buttons und der ersten Bedingung Platz bleiben. Im Stromnetz müssen Leitungswerte neben Quell- und Bedarfstexten lesbar bleiben. Beim Kombinationsschloss müssen Teilcodes und führende Nullen über das synthetische Eingabefeld funktionieren. Beim freien Notizblock bleiben Text und Zeichnung beim Wechsel zwischen angedockter und modaler Ansicht erhalten und werden beim Abschluss gelöscht. [Browserprüfungen](tests/browser_quality.py) · [Layout-Test für Netzwerktopologie](tests/test_topology_layout.py)
 
 Bei Push und Pull Request prüft [quality.yml](.github/workflows/quality.yml) Unit-Tests, archivierte Dateien, Seeds und Browserabläufe. Layoutprüfungen laufen bei 360 und 1440 Pixeln. Pixeldifferenzen werden zur Durchsicht veröffentlicht, geometrische Layoutverletzungen schlagen fehl. [quality-nightly.yml](.github/workflows/quality-nightly.yml) führt größere Seed-Stichproben und Benchmarks aus. Die Berichte erfassen unter anderem ursprünglichen Seed, zuletzt geprüften Kandidaten, Anzahl der Versuche, Generatorversion und Fehlerursache.
 

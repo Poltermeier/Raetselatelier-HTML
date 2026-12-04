@@ -4,6 +4,7 @@ Dieses Repository enthält die Browserfassung von Simon’s Rätselatelier und d
 
 ## Wo du anfängst
 
+- Bei einem neuen Chat zuerst den Stand des Checkouts mit `origin/main` vergleichen und vorhandene lokale Änderungen berücksichtigen. Als Ausgangspunkt für die Umsetzung einen bestehenden Rätseltyp mit derselben Eingabeform und Prüfung auswählen. Die Integrationspunkte und Beispiele stehen unter [Rätseltypen integrieren](ARCHITECTURE.md#rätseltypen-integrieren).
 - Katalog, Seeds, Generatoroptionen und Stufen stehen in `raetselkalender/catalog.py`. Browser-Metadaten zusätzlich in `browser/catalog-source.txt`. Bei einem neuen Typ beide Einstiege prüfen. Einzelne Spiele werden direkt über die gemeinsame GUI aufgebaut und folgen dem jeweiligen Spielzustand.
 - Regeln und Generatoren stehen in `raetselkalender/`, die gemeinsame Oberfläche in `gui.py` und den Fachmodulen `*_ui.py`. Für Browserprobleme den Weg über `browser/app.py`, den Tk-Adapter `browser/tkinter.py` und `browser/interface.js` bis zum DOM verfolgen.
 - Startseite, Auswahl, Favoriten, Fortsetzen und Tutorials liegen in `browser/atelier.js`. Die deutschen und englischen Texte liegen je nach Bereich in `language.js`, `game-rules.js`, `game-messages.js`, `localized-clues.js` und `tutorial-examples.js` unter `browser/`. Bei Textänderungen auch dynamische Hinweise, Statusmeldungen und Eingabelabels in beiden Sprachen prüfen.
@@ -43,3 +44,10 @@ Ein neuer Rätseltyp gilt erst als vollständig implementiert, wenn folgende Anf
 - Externe Quellen und Lizenzen wurden dokumentiert.
 
 Nicht anwendbare Anforderungen müssen begründet werden.
+
+### So prüfst du die Fertigstellung
+
+- **Regeln und Stufen.** Vor dem Bau festhalten, was ein legaler Schritt ist, woran der Spieler einen Fehler erkennt und was als Erfolg zählt. Je Stufe eine konkrete Aufgabe mit Lösungsweg durchspielen. Beschreiben, welche zusätzliche Schlussfolgerung die höhere Stufe verlangt. Wenn mehrere Lösungen möglich sind, neben der Referenzlösung mindestens eine zulässige Alternative und eine ähnliche ungültige Eingabe prüfen.
+- **Hilfe und Einstieg.** Das Tutorial aus dem Setup öffnen und selbst zu Ende spielen. Eine komplexe Mechanik anhand einer echten Eingabe üben lassen, etwa in einer geführten Aufgabe oder einem Mini-Rätsel. Ein Katalogtext mit zwei Antworten fällt auf die kurze Regelfrage zurück. Die zwei Tippstufen nach einer tatsächlichen Spielaktion prüfen. Die erste lenkt auf eine Regel oder einen Bereich, die nächste erklärt den konkreten Schluss. Bei einer Sackgasse auf eine überprüfbare Korrektur hinweisen.
+- **Browser aus Spielersicht.** Mindestens einen festen Seed über den sichtbaren Katalog öffnen und bis zum Abschluss bedienen. Relevante Varianten bei etwa 360 px und 1440 px prüfen, in beiden Sprachen und mit den vorgesehenen Eingabemethoden. Prüfen, ob Regeln, Hinweise, Zustandswechsel und Fehlermeldungen verständlich und lesbar sind. Bei Canvas-Text zusätzlich den Screenshot ansehen. Ein sichtbarer Canvas allein bestätigt weder fertig aufgebaute Steuerelemente noch bedienbare Schaltflächen. Für relevante Bedienelemente reale Klicks, Touch oder Tastatur verwenden.
+- **Spielfluss und Abgabe.** Beim unterstützten Fortsetzen einen veränderten Spielstand tatsächlich aus der Startseite wieder laden. Rückgängig, bestätigtes Zurücksetzen und Abschluss einschließlich Statistik und Notizblock über die gemeinsamen Wege prüfen. Bei einem neuen Katalogeintrag auch die Liste und Anzahl in der README aktualisieren. Bei Generatorproblemen Seed, Stufe und Version festhalten. In der Zusammenfassung nennen, welche Fälle geprüft wurden, welche Kriterien offen bleiben und warum Ausnahmen gelten. Eine bestandene CI deckt die dort ausgeführten Fälle ab.
