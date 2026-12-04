@@ -114,6 +114,12 @@ class BrowserApp(gui.App):
         super().discovery_pressed(button, pressed)
         tk.send("pressed", button.id, pressed)
 
+    def label_repair_control(self, control, row, delta):
+        de = "erhöhen" if delta > 0 else "verringern"
+        en = "increase" if delta > 0 else "decrease"
+        tk.send("label", control.id, self.discovery_text(f"Zeile {row}: Ergebnis um 1 {de}",
+                                                       f"Row {row}: {en} result by 1"))
+
     def label_sequence_entry(self, entry):
         tk.send("label", entry.id, self.discovery_text("Fehlende Zahl", "Missing number"))
 
@@ -539,8 +545,8 @@ class BrowserApp(gui.App):
                 form = [puzzle.view["wager_version"], form]
         if puzzle.view.get("circuit_version") == 2:
             form = 2
-        if puzzle.view.get("meta_version") == 2:
-            form = 2
+        if "meta_version" in puzzle.view:
+            form = puzzle.view["meta_version"]
         self.statistics_key = None
         self.statistics_complete = False
         super().load_puzzle(puzzle)

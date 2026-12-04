@@ -1,12 +1,12 @@
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=3";
-import { notepad } from "./notepad.js?v=4";
-import puzzles from "./catalog-data.js?v=9";
-import { preview } from "./previews.js?v=8";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=19";
-import { englishRules } from "./game-rules.js?v=19";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=66";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=16";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=16";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=4";
+import { notepad } from "./notepad.js?v=5";
+import puzzles from "./catalog-data.js?v=10";
+import { preview } from "./previews.js?v=9";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=20";
+import { englishRules } from "./game-rules.js?v=20";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=67";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=17";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=17";
 
 
 const $ = (id) => document.getElementById(id);

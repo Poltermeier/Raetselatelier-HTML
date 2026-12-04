@@ -43,7 +43,7 @@ Webport des Rätselkalender-Generators mit **118 spielbaren Rätsel- und Spielty
 - **Lauter Einser und Zweier 6x6** · Fülle das größere Raster mit Einsen und Zweien.
 - **Leo Laternenmann** · Setze Laternen in die Straßen.
 - **Lichtstrahl** · Zeichne von den Zahlen waagerechte und senkrechte Strahlen.
-- **Regelmutation** · Erreiche den Stern mit drei notwendigen Mutationen für Diagonalzüge, Wandsprünge und den Wechsel zwischen Wänden und Wegen.
+- **Regelmutation** · Plane deinen Weg durch ein verzweigtes Feld. Diagonalzüge und Wandsprünge bleiben aktiv, Wände und Wege lassen sich wiederholt vertauschen.
 - **Der unzuverlässige Solver** · Finde den ersten unbegründeten Schluss unter sechs oder acht auswählbaren Aussagen und baue auf Schwer ein Gegenbeispiel.
 - **Logikschaltungen** · Setze die Eingänge so, dass die Logikgatter die geforderten Ausgänge liefern.
 - **Lügnerdorf** · Bestimme die Rollen anhand aufeinanderfolgender Aussagen.

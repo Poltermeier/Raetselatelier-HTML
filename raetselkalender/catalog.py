@@ -225,7 +225,8 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
         raise ValueError("Unbekannte Netzform")
     options = {}
     if meta_version is not None:
-        if item.id not in VERSIONED_META_TYPES or type(meta_version) is not int or meta_version not in (1, 2):
+        maximum = 3 if item.id == "regelmutation" else 2
+        if item.id not in VERSIONED_META_TYPES or type(meta_version) is not int or not 1 <= meta_version <= maximum:
             raise ValueError("Unbekannte Rätselversion")
         options["meta_version"] = meta_version
     if circuit_version is not None:

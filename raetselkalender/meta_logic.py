@@ -2,6 +2,8 @@
 from collections import defaultdict, deque
 from functools import lru_cache
 from itertools import combinations, product
+import json
+from pathlib import Path
 import random
 
 from .puzzle import LogicalProofMissing, Puzzle
@@ -26,11 +28,15 @@ CONTRARY = {"all": "some_not", "some_not": "all", "none": "some", "some": "none"
 
 
 def mutation_start(view):
-    return 0, *view["initial"], 0
+    return view.get("start", 0), *view["initial"], 0
+
+
+def mutation_goal(view):
+    return view.get("goal", view["rows"] * view["cols"] - 1)
 
 
 def mutation_won(view, state):
-    return state[0] == view["rows"] * view["cols"] - 1 and (view.get("meta_version") == 2 or state[-1] == 7)
+    return state[0] == mutation_goal(view) and (view.get("meta_version", 1) >= 2 or state[-1] == 7)
 
 
 def actual_direction(state, command):
@@ -39,7 +45,7 @@ def actual_direction(state, command):
 
 
 def mutate(view, state, command, *, disabled_switch=None):
-    if view.get("meta_version") == 2:
+    if view.get("meta_version", 1) >= 2:
         return mutate_reachability(view, state, command, disabled_switch)
     if not 0 <= command < 4:
         return None
@@ -66,7 +72,7 @@ def mutate(view, state, command, *, disabled_switch=None):
 
 
 def mutation_wall(view, cell, inverted):
-    special = cell in view["switches"] or cell in (0, view["rows"] * view["cols"] - 1)
+    special = cell in view["switches"] or cell in (view.get("start", 0), mutation_goal(view))
     return not special and ((cell in view["walls"]) != bool(inverted))
 
 
@@ -94,7 +100,9 @@ def mutate_reachability(view, state, command, disabled_switch):
         index = view["switches"].index(target)
         if index != disabled_switch:
             enabled |= 1 << index
-    return target, 0, 0, int(bool(enabled & 4)), enabled
+            if index == 2:
+                inverted = 1 - inverted if view["meta_version"] == 3 else 1
+    return target, 0, 0, inverted, enabled
 
 
 def mutation_path(view, start, *, disabled_switch=None):
@@ -104,13 +112,68 @@ def mutation_path(view, start, *, disabled_switch=None):
         state, path = queue.popleft()
         if mutation_won(view, state):
             return path
-        count = 8 if view.get("meta_version") == 2 and state[-1] & 1 else 4
-        for command in range(count):
-            following = mutate(view, state, command, disabled_switch=disabled_switch)
-            if following is not None and following not in visited:
+        for command, following in mutation_moves(view, state, disabled_switch=disabled_switch):
+            if following not in visited:
                 visited.add(following)
                 queue.append((following, path + (command,)))
     return None
+
+
+def mutation_moves(view, state, *, disabled_switch=None):
+    count = 8 if view.get("meta_version", 1) >= 2 and state[-1] & 1 else 4
+    for command in range(count):
+        following = mutate(view, state, command, disabled_switch=disabled_switch)
+        if following is not None:
+            yield command, following
+
+
+def mutation_route_profile(view, path):
+    """Measure useful alternatives and area on routes up to four moves longer."""
+    start = mutation_start(view)
+    depths = {start: 0}
+    predecessors = defaultdict(list)
+    remaining = {}
+    queue = deque([start])
+    goals = deque()
+    budget = len(path) + 4
+    while queue:
+        state = queue.popleft()
+        if mutation_won(view, state):
+            remaining[state] = 0
+            goals.append(state)
+            continue
+        if depths[state] == budget:
+            continue
+        for _, following in mutation_moves(view, state):
+            predecessors[following].append(state)
+            if following not in depths:
+                depths[following] = depths[state] + 1
+                queue.append(following)
+    while goals:
+        state = goals.popleft()
+        for previous in predecessors[state]:
+            if previous not in remaining:
+                remaining[previous] = remaining[state] + 1
+                goals.append(previous)
+    route_zone = {state[0] for state, left in remaining.items() if depths[state] + left <= budget}
+    state = start
+    route_cells = {state[0]}
+    branches = set()
+    for step, command in enumerate(path):
+        planned = mutate(view, state, command)
+        for option, alternative in mutation_moves(view, state):
+            if option == command or alternative[0] in route_cells:
+                continue
+            # The deviation must have a continuation other than turning back
+            # or immediately rejoining the reference route.
+            if any(following[0] not in route_cells and following[0] != planned[0]
+                   and step + 2 + remaining.get(following, budget) <= budget
+                   for _, following in mutation_moves(view, alternative)):
+                branches.add(state[0])
+                break
+        state = planned
+        route_cells.add(state[0])
+    return len(route_cells), len(branches), len(route_zone)
 
 
 def replay_mutation(view, commands):
@@ -274,9 +337,11 @@ def legacy_rule_mutation(seed, level):
     raise ValueError("Kein erreichbares Mutationsfeld gefunden")
 
 
-def rule_mutation(seed, level, *, meta_version=2):
+def rule_mutation(seed, level, *, meta_version=3):
     if meta_version == 1:
         return legacy_rule_mutation(seed, level)
+    if meta_version == 3:
+        return branched_rule_mutation(seed, level)
     rng = random.Random(seed)
     hard = level == "schwer"
     rows, cols = (6, 7) if hard else (5, 6)
@@ -293,11 +358,87 @@ def rule_mutation(seed, level, *, meta_version=2):
             continue
         if any(mutation_path(view, start, disabled_switch=index) is not None for index in range(3)):
             continue
-        puzzle = meta_puzzle("regelmutation", seed, level, view, {"commands": path}, shortest_path=len(path))
-        puzzle.rules = MUTATION_RULES + (" Mit D und S darfst du auch diagonal springen." if hard else
-                                         " Sprünge sind nur waagerecht oder senkrecht möglich.")
-        return puzzle
+        return make_mutation(seed, level, view, path)
     raise LogicalProofMissing("Kein erreichbares Feld mit drei notwendigen Mutationen gefunden")
+
+
+def make_mutation(seed, level, view, path, **analysis):
+    puzzle = meta_puzzle("regelmutation", seed, level, view, {"commands": path},
+                         shortest_path=len(path), **analysis)
+    jump_rule = (" Mit D und S darfst du auch diagonal springen." if view["interaction"] else
+                 " Sprünge sind nur waagerecht oder senkrecht möglich.")
+    puzzle.rules = MUTATION_RULES + jump_rule
+    if view["meta_version"] == 3:
+        puzzle.rules = (
+            "Erreiche den Stern. D schaltet Diagonalzüge frei, S erlaubt den Sprung über eine Wand. "
+            "Beide bleiben aktiv. W vertauscht Wand und Weg bei jedem Betreten erneut. "
+            "Schalter, Start und Stern bleiben begehbar." + jump_rule
+        )
+    return puzzle
+
+
+@lru_cache(maxsize=1)
+def mutation_layouts():
+    return json.loads(Path(__file__).with_name("data").joinpath("regelmutation.json").read_text(encoding="utf-8"))
+
+
+def mutation_layout(level, pattern, rng):
+    hard = level == "schwer"
+    rows, cols = (7, 8) if hard else (6, 7)
+    mirror_rows, mirror_cols, transpose = (rng.randrange(2) for _ in range(3))
+
+    def orient(index):
+        row, col = divmod(index, cols)
+        row = rows - 1 - row if mirror_rows else row
+        col = cols - 1 - col if mirror_cols else col
+        return col * rows + row if transpose else row * cols + col
+
+    return dict(rows=cols if transpose else rows, cols=rows if transpose else cols,
+                start=orient(0), goal=orient(len(pattern) - 1), interaction=hard, initial=(0, 0, 0),
+                switches=tuple(orient(pattern.index(marker)) for marker in "DSW"),
+                walls=tuple(sorted(orient(index) for index, tile in enumerate(pattern) if tile == "#")),
+                meta_version=3)
+
+
+def assess_mutation(view, require_repeat):
+    start = mutation_start(view)
+    path = mutation_path(view, start)
+    hard = view["interaction"]
+    if path is None or len(path) < (21 if hard else 17):
+        return None
+    if any(mutation_path(view, start, disabled_switch=index) is not None for index in range(3)):
+        return None
+    # The irreversible switch permits every route with zero or one swap.
+    repeat = mutation_path({**view, "meta_version": 2}, start) is None
+    if require_repeat and not repeat:
+        return None
+    cells, branches, area = mutation_route_profile(view, path)
+    if cells < (21 if hard else 17) or branches < (3 if hard else 2) or area < (34 if hard else 26):
+        return None
+    return path, dict(route_cells=cells, route_branches=branches, route_zone_cells=area,
+                      repeated_swap_required=repeat)
+
+
+def branched_rule_mutation(seed, level):
+    rng = random.Random(seed)
+    layouts = mutation_layouts()[level]
+    order = rng.sample(layouts, len(layouts))
+    for pattern, require_repeat in order:
+        base = mutation_layout(level, pattern, rng)
+        fixed = {base["start"], base["goal"], *base["switches"]}
+        editable = [index for index in range(base["rows"] * base["cols"]) if index not in fixed]
+        walls = set(base["walls"])
+        # Revalidate every variation with the same solver, including the base
+        # layout if a local change removes a necessary branch.
+        variants = [tuple(sorted(walls ^ set(rng.sample(editable, rng.randint(1, 3)))))
+                    for _ in range(12)]
+        for variant in (*variants, base["walls"]):
+            view = dict(base, walls=variant)
+            result = assess_mutation(view, require_repeat)
+            if result is not None:
+                path, analysis = result
+                return make_mutation(seed, level, view, path, **analysis)
+    raise LogicalProofMissing("Kein verzweigtes Feld mit drei notwendigen Mutationen gefunden")
 
 
 def contradiction_repair(seed, level):

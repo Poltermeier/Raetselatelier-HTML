@@ -5,7 +5,7 @@ from raetselkalender.catalog import generate
 from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.meta_logic import (
     GENERATORS, counterexample, equation_signatures, first_invalid, holds, mutate,
-    mutation_path, mutation_start, mutation_won, repair_options, replay_mutation,
+    mutation_path, mutation_route_profile, mutation_start, mutation_won, repair_options, replay_mutation,
 )
 
 
@@ -46,6 +46,42 @@ class MetaLogicTests(unittest.TestCase):
                     self.assertTrue(mutation_won(view, (*end[:-1], 0)))
                     for index in range(3):
                         self.assertIsNone(mutation_path(view, start, disabled_switch=index))
+
+    def test_branched_layouts_cover_more_board_and_vary_the_switch_order(self):
+        for level, cells, branches, area in (("mittel", 17, 2, 26), ("schwer", 21, 3, 34)):
+            orders, boards, repeat = set(), set(), set()
+            for seed in range(24):
+                puzzle = generate("regelmutation", seed, level)
+                view, path = puzzle.view, puzzle.solution["commands"]
+                boards.add((view["rows"], view["cols"], view["start"], view["switches"], view["walls"]))
+                metrics = mutation_route_profile(view, path)
+                self.assertTrue(all(measured >= minimum for measured, minimum in zip(metrics, (cells, branches, area))))
+                state = mutation_start(view)
+                order = []
+                for command in path:
+                    following = mutate(view, state, command)
+                    order.extend(i for i in range(3) if (following[-1] ^ state[-1]) & (1 << i))
+                    state = following
+                orders.add(tuple(order))
+                repeat.add(puzzle.analysis["repeated_swap_required"])
+            self.assertEqual(len(boards), 24)
+            self.assertGreaterEqual(len(orders), 3)
+            self.assertEqual(repeat, {False, True})
+
+    def test_wall_switch_toggles_on_each_entry_in_new_layouts(self):
+        view = dict(rows=3, cols=4, walls=(), switches=(5, 6, 1), initial=(0, 0, 0),
+                    interaction=False, meta_version=3)
+        state = mutate(view, mutation_start(view), 1)
+        self.assertEqual(state, (1, 0, 0, 1, 4))
+        state = mutate(view, state, 3)
+        self.assertEqual(mutate(view, state, 1), (1, 0, 0, 0, 4))
+
+    def test_existing_version_two_checkpoint_replays_original_wall_phase(self):
+        legacy = generate("regelmutation", 42, "mittel", meta_version=2)
+        key, seed, level, options, _ = unpack_checkpoint(pack_checkpoint(legacy, {}, [], {}))
+        self.assertEqual(options, {"meta_version": 2})
+        self.assertNotEqual(generate(key, seed, level).view, legacy.view)
+        self.assertEqual(generate(key, seed, level, **options).export(True), legacy.export(True))
 
     def test_diagonal_wall_jump_depends_on_both_rules_on_hard(self):
         view = dict(rows=4, cols=4, walls=(5,), switches=(1, 2, 3), initial=(0, 0, 0),

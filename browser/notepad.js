@@ -1,4 +1,4 @@
-import { copy } from "./language.js?v=19";
+import { copy } from "./language.js?v=20";
 
 const dialog = document.getElementById("notepad-dialog");
 const dock = document.getElementById("notepad-dock");

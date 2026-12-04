@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=19";
+import { translate } from "./language.js?v=20";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -42,7 +42,7 @@ rekonstruktion|Choose the pieces that tile the whole silhouette. You may rotate 
 farbenkarte|Color the rectangles with as few colors as possible. Rectangles sharing an edge need different colors. Rectangles that meet at a single corner may share a color.
 zahlenfolge|Fill in the missing number or pick the number that does not fit. The same rule should apply to the entire sequence.
 zahlenlabyrinth|Start in the top row and reach the bottom row. Repeat the displayed divisibility cycle. Move horizontally or vertically to an unused neighboring cell. Click a cell on your path to go back to it.
-regelmutation|Reach the star. Lettered tiles permanently change what moves are possible. D allows diagonal moves, S jumps over a wall, and W swaps walls and paths. Switches, the start and the star stay passable.{diagonalJumps}
+regelmutation|Reach the star. Lettered tiles change what moves are possible. D allows diagonal moves, S jumps over a wall, and W swaps walls and paths. Switches, the start and the star stay passable.{diagonalJumps}{phaseToggle}
 widerspruchsmechanik|Change as few right-hand sides as possible. Each variable is an integer from 1 to 6. The repaired system must have exactly one assignment. Any minimal repair counts.
 unzuverlaessiger-solver|Mark the first inference that does not necessarily follow from earlier statements. On Hard, also build a counterexample. The objects must satisfy every statement before the selected inference and make that inference false.
 wettlogik|Compare the options against the objective of the task. Accept a fictional points wager only if its expected value is positive.
@@ -133,7 +133,9 @@ const caseStories = [
 
 const quantities = {
     regelmutation: { diagonalJumps: (text) => text.includes("diagonal springen") ?
-        " With D and S, you can also jump diagonally." : " Jumps are horizontal or vertical." },
+        " With D and S, you can also jump diagonally." : " Jumps are horizontal or vertical.",
+        phaseToggle: (text) => text.includes("bei jedem Betreten") ?
+            " D and S stay active. W swaps walls and paths again on every visit." : "" },
     balkenwaage: { upperWeight: /1 und (\d+) g/, testScale: (text) =>
         text.includes("eigene Kombinationen") ? " You can weigh your own combinations against one another." : "" },
     distance: { points: /1 bis (\d+)/ },

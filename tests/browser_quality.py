@@ -184,8 +184,11 @@ def meta_logic_games(page):
     puzzle = generate(kind, 42, "mittel")
     for row, (original, corrected) in enumerate(zip(puzzle.view["right"], puzzle.solution["right"], strict=True), 1):
         for _ in range(abs(corrected - original)):
-            symbol = "+" if corrected > original else "−"
-            board.get_by_role("button", name=f"{symbol} {row}", exact=True).click()
+            plus = corrected > original
+            action = "erhöhen" if plus else "verringern"
+            adjust = board.get_by_role("button", name=f"Zeile {row}: Ergebnis um 1 {action}", exact=True)
+            expect(adjust).to_have_text("+1" if plus else "−1")
+            adjust.click()
     board.get_by_role("button", name="Reparatur prüfen").click()
     expect(page.locator(".tk-role-success")).to_be_visible()
 

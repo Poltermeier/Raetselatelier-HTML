@@ -1,6 +1,6 @@
 """Accessible controls and board rendering for the three meta-logic puzzles."""
 from .meta_logic import (
-    actual_direction, distance, equation_signatures, mutate, mutation_path, mutation_wall,
+    actual_direction, distance, equation_signatures, mutate, mutation_goal, mutation_path, mutation_wall,
     replay_mutation,
 )
 
@@ -31,7 +31,7 @@ class MetaLogicUI:
         button = self.discovery_button
         self.meta_buttons = []
         if mode == "regelmutation":
-            count = 8 if view.get("meta_version") == 2 else 4
+            count = 8 if view.get("meta_version", 1) >= 2 else 4
             self.meta_buttons = [
                 button(*(MOVE_LABELS[i] if count == 8 else (ARROWS[i], ARROWS[i])),
                        lambda i=i: self.move_mutation(i), 53 + (i % 4) * 86, 282 + (i // 4) * 44, 81)
@@ -39,13 +39,14 @@ class MetaLogicUI:
             ]
         elif mode == "widerspruchsmechanik":
             for i, _ in enumerate(view["right"]):
-                y = 62 + i * 43
+                y = 83 + i * 43
                 for delta, symbol in ((-1, "−"), (1, "+")):
-                    button(f"{symbol} {i+1}", f"{symbol} {i+1}",
-                           lambda i=i, delta=delta: self.adjust_equation(i, delta), 271 + 52 * (delta > 0),
-                           y, 46, style="TButton")
+                    control = button(f"{symbol}1", f"{symbol}1",
+                                     lambda i=i, delta=delta: self.adjust_equation(i, delta),
+                                     271 + 52 * (delta > 0), y, 46, style="TButton")
+                    self.label_repair_control(control, i + 1, delta)
             button("Reparatur prüfen", "Check repair", self.check_discovery, 182,
-                   81 + 43 * len(view["right"]), 200)
+                   102 + 43 * len(view["right"]), 200)
         else:
             choices_start = 89 + 23 * view["premises"]
             for i in range(view["premises"], len(view["chain"])):
@@ -67,6 +68,9 @@ class MetaLogicUI:
                     ])
                 top += 63 + 42 * view["slots"]
             button("Antwort prüfen", "Check answer", self.check_discovery, 182, top + 12, 180)
+
+    def label_repair_control(self, control, row, delta):
+        pass
 
     def update_meta_entries(self, entries, *, submitted=False):
         if self.busy or self.showing_solution:
@@ -113,14 +117,14 @@ class MetaLogicUI:
         step = 46 if view["cols"] == 7 else 49
         step = min(step, 238 // view["rows"])
         left = (364 - step * view["cols"]) // 2
-        current = view.get("meta_version") == 2
+        current = view.get("meta_version", 1) >= 2
         targets = {following[0]: command for command in range(8)
                    if (following := mutate(view, state, command)) is not None} if current else {}
         for index in range(view["rows"] * view["cols"]):
             row, col = divmod(index, view["cols"])
             x, y = left + col * step, 14 + row * step
             switch = view["switches"].index(index) if index in view["switches"] else None
-            goal = index == view["rows"] * view["cols"] - 1
+            goal = index == mutation_goal(view)
             wall = mutation_wall(view, index, inverted)
             box = (x, y, x + step - 3, y + step - 3)
             available = index in targets and not self.showing_solution
@@ -145,7 +149,7 @@ class MetaLogicUI:
                 button.configure(text=f"{ARROWS[command]} · {ARROWS[actual]}")
             button.configure(state="normal" if permitted and not self.showing_solution and not self.busy else "disabled")
         if current:
-            return self.paint_mutation_legend(view, used, commands)
+            return self.paint_mutation_legend(view, used, inverted, commands)
         self.discovery_label(14, 328, f"Regelfelder {used.bit_count()}/3 · Züge {len(commands)}",
                              f"Rule tiles {used.bit_count()}/3 · Moves {len(commands)}", bold=True)
         self.discovery_label(14, 356, "Pfeile: Befehl · tatsächliche Richtung",
@@ -164,7 +168,7 @@ class MetaLogicUI:
             return 532
         return 455
 
-    def paint_mutation_legend(self, view, used, commands):
+    def paint_mutation_legend(self, view, used, inverted, commands):
         self.discovery_label(14, 352, "Grüne Zielfelder antippen oder Richtung wählen.",
                              "Tap a green destination or choose a direction.", size=11)
         effects = (("D · Diagonalzüge", "D · Diagonal moves"),
@@ -172,9 +176,15 @@ class MetaLogicUI:
                    ("W · Wand und Weg vertauschen", "W · Swap walls and paths"))
         for index, (de, en) in enumerate(effects):
             active = bool(used & (1 << index))
-            self.discovery_label(14, 378 + index * 23,
-                                 f"{de} · {'aktiv' if active else 'inaktiv'}",
-                                 f"{en} · {'on' if active else 'off'}", size=11)
+            if index == 2 and view["meta_version"] == 3:
+                de_status = "vertauscht" if inverted else "Grundstellung"
+                en_status = "swapped" if inverted else "original layout"
+                self.discovery_label(14, 378 + index * 23, f"W · Wechselt bei jedem Betreten · {de_status}",
+                                     f"W · Toggles on every visit · {en_status}", size=10)
+            else:
+                self.discovery_label(14, 378 + index * 23,
+                                     f"{de} · {'aktiv' if active else 'inaktiv'}",
+                                     f"{en} · {'on' if active else 'off'}", size=11)
         if view["interaction"]:
             self.discovery_label(14, 449, "D und S zusammen erlauben diagonale Sprünge.",
                                  "D and S together allow diagonal jumps.", size=10)
@@ -190,15 +200,19 @@ class MetaLogicUI:
         right = entries.get("right", view["right"])
         changed = distance(right, view["right"])
         self.discovery_label(14, 12, f"Geänderte Zahlen: {changed}", f"Changed numbers: {changed}", bold=True)
+        self.discovery_label(14, 37, "−1 und +1 ändern nur das Ergebnis der Zeile.",
+                             "−1 and +1 change only the result in that row.", size=11, width=336)
         for index, (terms, value) in enumerate(zip(view["coefficients"], right, strict=True)):
-            y = 62 + 43 * index
+            y = 83 + 43 * index
             original = view["right"][index]
             self.tile((13, y-18, 243, y+18), "#e8f2e7" if value != original else "#f5f4ed")
             expression = " + ".join(LETTERS[i] for i in terms)
-            self.word_text(20, y-10, f"{index+1}. {expression} = {value}", size=13, tags=TAGS)
+            self.word_text(20, y-10, f"{index+1}. {expression}", size=13, tags=TAGS)
+            self.word_text(155, y-10, "=", size=13, tags=TAGS)
+            self.word_text(173, y-10, str(value), size=13, bold=True, tags=TAGS)
             if value != original:
-                self.word_text(197, y-9, f"({original})", size=10, tags=TAGS)
-        end = 117 + 43 * len(right)
+                self.word_text(203, y-9, f"({original})", size=10, tags=TAGS)
+        end = 138 + 43 * len(right)
         if self.activity_state["submitted"]:
             solutions = equation_signatures(view["coefficients"]).get(tuple(right), ())
             if len(solutions) == 1:
@@ -266,7 +280,7 @@ class MetaLogicUI:
             path = mutation_path(view, state) if state is not None else None
             if path:
                 command = path[0]
-                if view.get("meta_version") == 2:
+                if view.get("meta_version", 1) >= 2:
                     de, en = MOVE_LABELS[command]
                     return self.discovery_text(f"Ziehe nach {de.lower()}. Von dort bleibt der Stern erreichbar.",
                                                f"Move {en.lower()}. The star remains reachable from there.")

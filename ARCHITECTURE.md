@@ -57,6 +57,8 @@ Bei Regelmutation, Widerspruchsmechanik und dem unzuverlässigen Solver wurde di
 
 Die drei Typen bieten Mittel und Schwer. Bei Regelmutation überschneiden sich die Längen der kürzesten Wege in einer Stichprobe der Seeds 0 bis 99. Die zusätzliche Regelwechselwirkung ist daher ein eigener Teil der Schwierigkeit. Wer die Stufen weiterentwickelt, sollte die tatsächlich erforderlichen Regelwechsel und Schlussfolgerungen an mehreren Aufgaben prüfen. Der vertiefte Tipp nennt aktuell einen konkreten nächsten Befehl aus der Wegsuche. Für einen erklärenden Tipp bietet die Auswirkung des aktuellen Regelfelds einen Ansatz, den der Spieler selbst prüfen kann. [Generator](raetselkalender/meta_logic.py) · [Hinweise](raetselkalender/meta_logic_ui.py)
 
+Neue Regelmutationen mischen geprüfte Ausgangslayouts aus `raetselkalender/data/regelmutation.json` mit Spiegelungen, Transpositionen und lokalen Wandänderungen. Die Zustandssuche prüft die Notwendigkeit aller drei Effekte, Abzweigungen auf möglichen Lösungsrouten und die Zahl erreichter Felder auf Routen mit höchstens vier Zusatzschritten. W wechselt die Wandphase bei jedem Betreten. Ein Teil der Layouts erfordert mehrere Wechsel. `meta_version` bewahrt ältere Aufgaben beim Fortsetzen.
+
 ## Entwicklung und Prüfung
 
 Im Projektordner ausführen.
