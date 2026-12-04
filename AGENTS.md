@@ -1,6 +1,6 @@
 # Arbeitsanleitung für das Rätselatelier
 
-Dieses Repository enthält die Browserfassung von Simon’s Rätselatelier und die gemeinsame Python-Engine mit lokalem CLI- und Tk-Einstieg. Die Webfassung läuft statisch auf GitHub Pages und ist die Oberfläche für Änderungen am Atelier. [Architektur](ARCHITECTURE.md) · [Entscheidungen](DECISIONS.md) · [Roadmap](ROADMAP.md) · [README](README.md)
+Dieses Repository enthält die Browserfassung von Simon’s Rätselatelier und die gemeinsame Python-Engine mit lokalem CLI- und Tk-Einstieg. Die Webfassung läuft statisch auf GitHub Pages und ist die Oberfläche für Änderungen am Atelier. [Architektur](ARCHITECTURE.md) · [Entscheidungen](DECISIONS.md) · [Roadmap](ROADMAP.md) · [README](README.md) · [Übergabe für neue Chats](Handover.md)
 
 ## Wo du anfängst
 

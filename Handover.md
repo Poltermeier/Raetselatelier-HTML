@@ -1,0 +1,29 @@
+# Übergabe für den nächsten Chat
+
+Stand der Prüfung am 4. Dezember 2026. Die Angaben zum Code und zu den Läufen beziehen sich auf `f8b9a89`. Vor der nächsten Änderung den aktuellen Stand von `origin/main` prüfen. [Repository](https://github.com/Poltermeier/Raetselatelier-HTML) · [Öffentliches Atelier](https://poltermeier.github.io/Raetselatelier-HTML/) · [Geprüfter Stand](https://github.com/Poltermeier/Raetselatelier-HTML/commit/f8b9a89)
+
+## Einstieg
+
+1. [AGENTS.md](AGENTS.md) lesen. Dort stehen Arbeitsablauf, Veröffentlichungsweg und Definition of Done.
+2. Für den betroffenen Bereich [ARCHITECTURE.md](ARCHITECTURE.md) und [DECISIONS.md](DECISIONS.md) nutzen. Die [README](README.md) enthält den Katalog und den lokalen Startbefehl.
+3. Die nächste konkrete Aufgabe mit dem Nutzerauftrag abgleichen. [ROADMAP.md](ROADMAP.md) enthält die bereits freigegebenen Prioritäten. Änderungen an der Roadmap zuerst im Chat abstimmen.
+
+Der Browser ist die primäre Oberfläche. GitHub Pages liefert die Website von `main` aus. Die gemeinsame Python-Engine läuft dort in Pyodide. Python- oder Katalogänderungen erfordern den Runtime-Build. Bei Browser-Assets die Versionsparameter der Imports prüfen. Spieländerungen nach dem Push auf der öffentlichen Seite kontrollieren. [Entwicklung und Prüfung](ARCHITECTURE.md#entwicklung-und-prüfung)
+
+## Letzter Arbeitsstand
+
+- **Regelmutation, Widerspruchsmechanik und der unzuverlässige Solver** gehören zum Katalog mit 118 Typen. Die ursprüngliche Fassung bot für alle drei nur eine Regelfrage. Regelmutation und der unzuverlässige Solver haben inzwischen eigene interaktive Übungen. Widerspruchsmechanik verwendet weiterhin die kurze Regelfrage. Beim unzuverlässigen Solver übt das Tutorial die Auswahl der ungültigen Folgerung. Das eigenständige Bauen eines Gegenbeispiels gehört auf Schwer zum Hauptspiel. [Tutorials](browser/tutorial-examples.js) · [Spielregeln](browser/game-rules.js)
+- **Regelmutation** verwendet geprüfte Ausgangslayouts und Varianten. Die Suche prüft, welche Regelwirkungen für den Zielweg erforderlich sind. W wechselt die Wandphase bei jedem Betreten. Widerspruchsmechanik akzeptiert jede minimale Reparatur mit eindeutig belegtem Gleichungssystem. Beim unzuverlässigen Solver wird ein Gegenbeispiel nach den Aussagen geprüft. Alte Spielstände der versionierten Typen werden mit der passenden Generatorversion geladen. [Generatoren und Prüfung](raetselkalender/meta_logic.py) · [Spielstand](raetselkalender/checkpoint.py)
+- **Entscheidungslogik** hat weiterhin die interne ID `wettlogik`. Szenarien werden innerhalb des Typs gewählt, damit der Zufallsknopf den Typ nur einmal gewichtet. Ausgewählte Szenarien bieten nach der Antwort ein Experiment. **Logikschaltungen** verwenden für neu erzeugte Aufgaben einen versionierten Generator. Die Schwierigkeitsmetriken ausgewählter Rätsel beschreiben den Modellpfad und dienen als Grundlage für eine spätere Kalibrierung. [Katalog](raetselkalender/catalog.py) · [Simulation](browser/decision-simulation.js) · [Schwierigkeit](raetselkalender/difficulty.py)
+- **Kombinationsschloss und Notizblock** sind als Regression im Browser abgedeckt. Bei der Codeeingabe müssen Teilcodes und führende Nullen funktionieren. Der gemeinsame Notizblock unterstützt Text und Zeichnung, auf breiten Ansichten auch angedockt. Inhalte bleiben im aktuellen Tab und werden bei Abschluss, bestätigtem Zurücksetzen oder Rätselwechsel gelöscht. [Browserprüfungen](tests/browser_quality.py) · [Notizblock](browser/notepad.js)
+
+## Was noch geprüft oder umgesetzt werden kann
+
+- **Hinweise.** Die freigegebene Roadmap beginnt mit Netzwerktopologie, Spiral Galaxien und Battleships. Aus dem aktuellen Spielstand erst die relevante Regel oder den Bereich zeigen, dann eine konkrete prüfbare Folgerung erklären. Der vertiefte Tipp bei Regelmutation nennt noch eine nächste Richtung aus der Wegsuche. Bei seiner Weiterentwicklung erklären, welche Regelwirkung oder welcher Engpass die Richtung begründet. [Roadmap](ROADMAP.md) · [Beispiel aus dem Code](raetselkalender/meta_logic_ui.py)
+- **Schwierigkeit und Prüfung.** Die frühere Stichprobe mit Seeds 0 bis 99 bezog sich auf den ersten Generator für Regelmutation. Nach den Generatoränderungen neu messen und erforderliche Regelwechsel, erreichbare Abzweigungen und Laufzeiten betrachten. Mathematische Eindeutigkeit und einen vollständigen didaktischen Lösungsweg separat prüfen. [Architektur](ARCHITECTURE.md#modelle-lösungen-und-hinweise)
+- **Browser-Abnahme.** Einen festen Seed über den sichtbaren Katalog öffnen. Die zentrale Spielhandlung, beide Tippstufen, Tutorial, gültige und ungültige Eingaben, Rückgängig, Fortsetzen und Abschluss entsprechend der Spielmechanik durchspielen. Deutsch und Englisch sowie kleine und große Ansichten prüfen. Bei Canvas-Rätseln zusätzlich ansehen, ob Spielinhalt und Bedienelemente lesbar sind. Ein grüner CI-Lauf deckt die dort ausgeführten Fälle ab. [Prüfablauf](AGENTS.md#so-prüfst-du-die-fertigstellung)
+- **Letzter CI-Stand.** Für `f8b9a89` waren die reguläre Rätselqualität und die Pages-Bereitstellung erfolgreich. Der Nachtlauf scheiterte im Seed-Shard `mass-generation (15)`. Der Download des zugehörigen Berichts war in dieser Umgebung gesperrt. Betroffener Typ, Seed und Ursache sind daher noch offen. Beim Aufgreifen im Nachtlauf den Bericht `mass-15` prüfen. [Reguläre CI](https://github.com/Poltermeier/Raetselatelier-HTML/actions/runs/47252630781) · [Nachtlauf](https://github.com/Poltermeier/Raetselatelier-HTML/actions/runs/47346547431)
+
+## Einstiegstext zum Kopieren
+
+> Setze Simon’s Rätselatelier im Repository https://github.com/Poltermeier/Raetselatelier-HTML fort. Prüfe den aktuellen Stand von `origin/main` und lies zuerst `AGENTS.md` und `Handover.md`. Ziehe für die betroffene Stelle `ARCHITECTURE.md` und `DECISIONS.md` heran. Meine nächste Aufgabe ist …
