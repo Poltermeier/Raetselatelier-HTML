@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=18";
+import { copy, pick } from "./language.js?v=19";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -242,6 +242,20 @@ export function renderPracticeDiagram(target, example, solved, active, picked) {
 }
 
 const miniPuzzles = {
+    regelmutation: {
+        prompt: ["Setze die Figur zuerst auf D. Ziehe danach zum Stern.",
+                 "Move the pawn onto D first, then reach the star."],
+        why: ["Von D aus liegt der Stern diagonal. Erst D macht diesen Zug möglich.",
+              "The star is diagonally adjacent to D. Landing on D unlocks that move."],
+        render: mutationPractice,
+    },
+    "unzuverlaessiger-solver": {
+        prompt: ["Prüfe die drei Folgerungen. Tippe auf die erste, die aus den Vorgaben nicht zwingend folgt.",
+                 "Check the three inferences. Select the first one that does not necessarily follow from the givens."],
+        why: ["Ein Objekt kann zu C und D gehören, solange es nicht in B liegt. Die Vorgaben schließen diese Belegung nicht aus.",
+              "An object can be in C and D as long as it is outside B. The givens allow that counterexample."],
+        render: solverPractice,
+    },
     stromnetz: {
         prompt: ["Verteile fünf Einheiten von Q über A und B. X braucht drei, Y zwei. Jeder Verteiler gibt genau weiter, was er erhält.",
                  "Route five units from Q through A and B. X needs three and Y needs two. Each junction sends on exactly what it receives."],
@@ -282,6 +296,64 @@ function exerciseButton(label, action) {
     button.textContent = label;
     button.addEventListener("click", action);
     return button;
+}
+
+function mutationPractice(target, state, active, grade) {
+    const grid = document.createElement("div");
+    grid.className = "practice-diagram";
+    grid.style.setProperty("--columns", 3);
+    const position = state.mutationPosition ?? 0;
+    for (const [index, mark] of ["", "D", "■", "■", "■", "★"].entries()) {
+        const move = index === 1 || index === 5;
+        const tile = move ? exerciseButton(mark, () => {
+            if (index === 1) {
+                state.mutationPosition = index;
+                mutationPractice(target, state, active, grade);
+                target.querySelector('[data-goal]')?.focus();
+            } else if (position === 1) {
+                state.mutationPosition = index;
+                grade(true);
+            } else {
+                grade(false);
+            }
+        }) : document.createElement("span");
+        tile.textContent = position === index ? (mark === "" ? "●" : `● ${mark}`) : mark;
+        tile.classList.toggle("practice-fixed", mark === "■");
+        tile.classList.toggle("practice-answer", position === index);
+        if (move) {
+            tile.disabled = !active || (index === 1 && position === 1);
+            tile.setAttribute("aria-label", index === 1 ? pick(["Regelfeld D", "Rule tile D"]) : pick(["Stern", "Star"]));
+            if (index === 5) tile.dataset.goal = "";
+        }
+        grid.append(tile);
+    }
+    target.replaceChildren(grid);
+}
+
+function solverPractice(target, state, active, grade) {
+    const panel = document.createElement("div");
+    panel.className = "mini-case";
+    const givens = [["Alle A sind B.", "All A are B."], ["Einige A sind D.", "Some A are D."],
+                    ["Kein B ist C.", "No B are C."]];
+    for (const statement of givens) {
+        const line = document.createElement("div");
+        line.textContent = pick(statement);
+        panel.append(line);
+    }
+    const inferences = [["Einige B sind D.", "Some B are D."], ["Kein D ist C.", "No D are C."],
+                        ["Kein A ist C.", "No A are C."]];
+    for (const [index, statement] of inferences.entries()) {
+        const line = document.createElement("div");
+        const button = exerciseButton(`${index+1}. ${pick(statement)}`, () => {
+            state.solverChoice = index;
+            grade(index === 1);
+        });
+        button.disabled = !active;
+        button.classList.toggle("accent", state.solverChoice === index);
+        line.append(button);
+        panel.append(line);
+    }
+    target.replaceChildren(panel);
 }
 
 function flowPractice(target, state, active, grade) {

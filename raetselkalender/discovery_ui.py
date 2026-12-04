@@ -386,6 +386,9 @@ class DiscoveryUI(MetaLogicUI):
         if key is None:
             return
         mode, view = self.puzzle.type_id, self.puzzle.view
+        if mode == "regelmutation":
+            self.move_mutation(int(key))
+            return
         state = self.activity_state
         entries = state["entries"]
         i = int(key)

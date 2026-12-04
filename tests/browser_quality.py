@@ -3,6 +3,7 @@ import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
+import re
 from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
@@ -10,7 +11,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
 from raetselkalender.catalog import generate
-from raetselkalender.meta_logic import actual_direction, mutate, mutation_start
+from raetselkalender.meta_logic_ui import MOVE_LABELS, statement_text
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -163,21 +164,18 @@ def pinned_notes_and_simulation(page):
 def meta_logic_games(page):
     page.set_viewport_size({"width": 390, "height": 850})
     board = page.locator(".tk-role-board")
-    arrows = "↑→↓←"
     kind = "regelmutation"
     choose(page, kind, level="Mittel")
     game_ready(page, kind)
     puzzle = generate(kind, 42, "mittel")
-    state = mutation_start(puzzle.view)
     route = puzzle.solution["commands"]
     for index, command in enumerate(route):
-        move = board.get_by_role("button", name=f"{arrows[command]} · {arrows[actual_direction(state, command)]}", exact=True)
+        move = board.get_by_role("button", name=MOVE_LABELS[command][0], exact=True)
         if index == 0:
             move.focus()
             move.press("Enter")
             page.locator("#game-tool-undo button").click()
         move.click()
-        state = mutate(puzzle.view, state, command)
     expect(page.locator(".tk-role-success")).to_be_visible()
 
     kind = "widerspruchsmechanik"
@@ -192,17 +190,26 @@ def meta_logic_games(page):
     expect(page.locator(".tk-role-success")).to_be_visible()
 
     kind = "unzuverlaessiger-solver"
-    page.set_viewport_size({"width": 1440, "height": 900})
-    choose(page, kind, level="Schwer")
-    game_ready(page, kind)
-    puzzle = generate(kind, 42, "schwer")
-    board.get_by_role("button", name=f"Schritt {puzzle.solution['index']+1}", exact=True).click()
-    for row, mask in enumerate(puzzle.solution["objects"], 1):
-        for group, letter in enumerate("ABCD"):
-            if mask & (1 << group):
-                board.get_by_role("button", name=f"{letter}{row} –", exact=True).click()
-    board.get_by_role("button", name="Antwort prüfen").click()
-    expect(page.locator(".tk-role-success")).to_be_visible()
+    for level, label, count in (("mittel", "Mittel", 6), ("schwer", "Schwer", 8)):
+        choose(page, kind, level=label)
+        game_ready(page, kind)
+        puzzle = generate(kind, 42, level)
+        choices = board.get_by_role("button", name=re.compile(r"^\d+\. "))
+        expect(choices).to_have_count(count)
+        if level == "mittel":
+            choices.first.click()
+            board.get_by_role("button", name="Antwort prüfen").click()
+            expect(page.locator(".tk-role-success")).to_be_hidden()
+        index = puzzle.solution["index"]
+        statement = statement_text(puzzle.view["chain"][index])[0]
+        board.get_by_role("button", name=f"{index+1}. {statement}", exact=True).click()
+        if level == "schwer":
+            for row, mask in enumerate(puzzle.solution["objects"], 1):
+                for group, letter in enumerate("ABCDE"):
+                    if mask & (1 << group):
+                        board.get_by_role("button", name=f"{letter}{row} –", exact=True).click()
+        board.get_by_role("button", name="Antwort prüfen").click()
+        expect(page.locator(".tk-role-success")).to_be_visible()
     print("Browser: drei neue Rätseltypen gelöst", flush=True)
 
 

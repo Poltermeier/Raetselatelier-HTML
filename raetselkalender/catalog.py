@@ -40,7 +40,7 @@ from .placement_puzzles import chess_placement, harakiri, water
 from .spatial_puzzles import SPATIAL_TITLES, aquarium, battleships, galaxies
 from .network_puzzles import NETWORK_TITLES, TOPOLOGY_FAMILIES, power_grid, topology
 from .switch_matrix import switch_matrix
-from .meta_logic import GENERATORS as META_GENERATORS, TITLES as META_TITLES
+from .meta_logic import GENERATORS as META_GENERATORS, TITLES as META_TITLES, VERSIONED_META_TYPES
 from .discovery_puzzles import GENERATORS as DISCOVERY_GENERATORS, TITLES as DISCOVERY_TITLES
 from .picture_nonogram import PICTURE_TITLE, PICTURE_TYPE, picture_nonogram
 from .logic_lab import DIVISOR_LEVELS, GENERATORS as LAB_GENERATORS, TITLES as LAB_TITLES
@@ -204,7 +204,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, on_attempt=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, on_attempt=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -224,6 +224,10 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
     if family is not None and (item.id != "netzwerktopologie" or type(family) is not str or family not in TOPOLOGY_FAMILIES):
         raise ValueError("Unbekannte Netzform")
     options = {}
+    if meta_version is not None:
+        if item.id not in VERSIONED_META_TYPES or type(meta_version) is not int or meta_version not in (1, 2):
+            raise ValueError("Unbekannte Rätselversion")
+        options["meta_version"] = meta_version
     if circuit_version is not None:
         if item.id != "logikschaltungen" or type(circuit_version) is not int or circuit_version not in (1, 2):
             raise ValueError("Unbekannte Schaltungsversion")

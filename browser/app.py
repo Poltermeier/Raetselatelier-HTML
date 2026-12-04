@@ -293,7 +293,7 @@ class BrowserApp(gui.App):
         elif einstein and self.einstein_wide:
             # Fit the grid and its check button while allowing the full clue list to scroll.
             zoom = max(.9, min(1.35, width_zoom, (height - 8) / (self.lab_bottom + 60)))
-        elif self.puzzle.view["kind"] == "logic-lab":
+        elif self.puzzle.view["kind"] == "logic-lab" or self.puzzle.type_id == "unzuverlaessiger-solver":
             # Long clue lists use scrolling without shrinking the assignment controls.
             zoom = max(.7, min(1.15, width_zoom))
         else:
@@ -538,6 +538,8 @@ class BrowserApp(gui.App):
             if puzzle.view.get("wager_version", 1) >= 3:
                 form = [puzzle.view["wager_version"], form]
         if puzzle.view.get("circuit_version") == 2:
+            form = 2
+        if puzzle.view.get("meta_version") == 2:
             form = 2
         self.statistics_key = None
         self.statistics_complete = False

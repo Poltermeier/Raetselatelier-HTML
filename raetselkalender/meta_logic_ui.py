@@ -1,12 +1,15 @@
 """Accessible controls and board rendering for the three meta-logic puzzles."""
 from .meta_logic import (
-    actual_direction, distance, equation_signatures, mutate, mutation_path, mutation_start,
+    actual_direction, distance, equation_signatures, mutate, mutation_path, mutation_wall,
     replay_mutation,
 )
 
 ARROWS = "↑→↓←"
+MOVE_LABELS = (("Oben", "Up"), ("Rechts", "Right"), ("Unten", "Down"), ("Links", "Left"),
+               ("Oben links", "Up left"), ("Oben rechts", "Up right"),
+               ("Unten links", "Down left"), ("Unten rechts", "Down right"))
 MARKS = ("↔", "↻", "⇄")
-LETTERS = "ABCD"
+LETTERS = "ABCDE"
 TAGS = ("activity-board",)
 
 
@@ -28,9 +31,11 @@ class MetaLogicUI:
         button = self.discovery_button
         self.meta_buttons = []
         if mode == "regelmutation":
+            count = 8 if view.get("meta_version") == 2 else 4
             self.meta_buttons = [
-                button(arrow, arrow, lambda i=i: self.move_mutation(i), 53 + i * 86, 294, 72)
-                for i, arrow in enumerate(ARROWS)
+                button(*(MOVE_LABELS[i] if count == 8 else (ARROWS[i], ARROWS[i])),
+                       lambda i=i: self.move_mutation(i), 53 + (i % 4) * 86, 282 + (i // 4) * 44, 81)
+                for i in range(count)
             ]
         elif mode == "widerspruchsmechanik":
             for i, _ in enumerate(view["right"]):
@@ -42,18 +47,23 @@ class MetaLogicUI:
             button("Reparatur prüfen", "Check repair", self.check_discovery, 182,
                    81 + 43 * len(view["right"]), 200)
         else:
+            choices_start = 89 + 23 * view["premises"]
             for i in range(view["premises"], len(view["chain"])):
-                self.meta_buttons.append(button(f"Schritt {i+1}", f"Step {i+1}",
+                number = i - view["premises"]
+                de, en = statement_text(view["chain"][i])
+                self.meta_buttons.append(button(f"{i+1}. {de}", f"{i+1}. {en}",
                                                 lambda i=i: self.select_invalid_step(i),
-                                                291, 54 + 36 * i, 113, style="TButton"))
-            top = 60 + 36 * len(view["chain"])
+                                                182, choices_start + 43 * number, 336, style="TButton"))
+            top = choices_start + 43 * len(self.meta_buttons)
             self.counterexample_buttons = []
             if view["construct"]:
                 for row in range(view["slots"]):
+                    columns = view.get("groups", 4)
+                    pitch = 52 if columns == 5 else 64
                     self.counterexample_buttons.append([
                         button(letter, letter, lambda row=row, group=group: self.toggle_membership(row, group),
-                               104 + group * 64, top + 55 + row * 42, 56, style="TButton")
-                        for group, letter in enumerate(LETTERS)
+                               104 + group * pitch, top + 55 + row * 42, pitch - 7, style="TButton")
+                        for group, letter in enumerate(LETTERS[:columns])
                     ])
                 top += 63 + 42 * view["slots"]
             button("Antwort prüfen", "Check answer", self.check_discovery, 182, top + 12, 180)
@@ -103,28 +113,39 @@ class MetaLogicUI:
         step = 46 if view["cols"] == 7 else 49
         step = min(step, 238 // view["rows"])
         left = (364 - step * view["cols"]) // 2
+        current = view.get("meta_version") == 2
+        targets = {following[0]: command for command in range(8)
+                   if (following := mutate(view, state, command)) is not None} if current else {}
         for index in range(view["rows"] * view["cols"]):
             row, col = divmod(index, view["cols"])
             x, y = left + col * step, 14 + row * step
             switch = view["switches"].index(index) if index in view["switches"] else None
             goal = index == view["rows"] * view["cols"] - 1
-            special = switch is not None or index == 0 or goal
-            wall = not special and ((index in view["walls"]) != bool(inverted))
-            self.tile((x, y, x + step - 3, y + step - 3), "#83918b" if wall else "#eef4ec")
-            symbol = "★" if goal else MARKS[switch] if switch is not None else ""
+            wall = mutation_wall(view, index, inverted)
+            box = (x, y, x + step - 3, y + step - 3)
+            available = index in targets and not self.showing_solution
+            fill = "#83918b" if wall else "#cdebd3" if available else "#eef4ec"
+            self.tile(box, fill, outline="#4a8a62" if available else "#8da399", width=2 if available else 1)
+            if available:
+                self.discovery_boxes[str(targets[index])] = box
+            marks = ("D", "S", "W") if current else MARKS
+            symbol = "★" if goal else marks[switch] if switch is not None else ""
             color = "#856816" if goal else "#4b6478"
-            if switch is not None and used & (1 << switch):
+            if not current and switch is not None and used & (1 << switch):
                 color = "#63716b"
                 symbol = "✓"
             if symbol:
-                self.word_text(x+9, y+5, symbol, size=17, bold=True, color=color, tags=TAGS)
+                self.word_text(x+5, y+3, symbol, size=15, bold=True, color=color, tags=TAGS)
             if index == cell:
-                self.canvas.create_oval(x+11, y+11, x+step-13, y+step-13, fill="#2d6a53", outline="", tags=TAGS)
+                self.canvas.create_oval(x+17, y+16, x+step-7, y+step-7, fill="#2d6a53", outline="", tags=TAGS)
         for command, button in enumerate(self.meta_buttons):
-            actual = actual_direction(state, command)
             permitted = mutate(view, state, command) is not None
-            button.configure(text=f"{ARROWS[command]} · {ARROWS[actual]}",
-                             state="normal" if permitted and not self.showing_solution and not self.busy else "disabled")
+            if not current:
+                actual = actual_direction(state, command)
+                button.configure(text=f"{ARROWS[command]} · {ARROWS[actual]}")
+            button.configure(state="normal" if permitted and not self.showing_solution and not self.busy else "disabled")
+        if current:
+            return self.paint_mutation_legend(view, used, commands)
         self.discovery_label(14, 328, f"Regelfelder {used.bit_count()}/3 · Züge {len(commands)}",
                              f"Rule tiles {used.bit_count()}/3 · Moves {len(commands)}", bold=True)
         self.discovery_label(14, 356, "Pfeile: Befehl · tatsächliche Richtung",
@@ -142,6 +163,28 @@ class MetaLogicUI:
             self.word_text(14, 478, arrows, size=11, width=336)
             return 532
         return 455
+
+    def paint_mutation_legend(self, view, used, commands):
+        self.discovery_label(14, 352, "Grüne Zielfelder antippen oder Richtung wählen.",
+                             "Tap a green destination or choose a direction.", size=11)
+        effects = (("D · Diagonalzüge", "D · Diagonal moves"),
+                   ("S · Sprung über eine Wand", "S · Jump over one wall"),
+                   ("W · Wand und Weg vertauschen", "W · Swap walls and paths"))
+        for index, (de, en) in enumerate(effects):
+            active = bool(used & (1 << index))
+            self.discovery_label(14, 378 + index * 23,
+                                 f"{de} · {'aktiv' if active else 'inaktiv'}",
+                                 f"{en} · {'on' if active else 'off'}", size=11)
+        if view["interaction"]:
+            self.discovery_label(14, 449, "D und S zusammen erlauben diagonale Sprünge.",
+                                 "D and S together allow diagonal jumps.", size=10)
+        if self.showing_solution:
+            self.discovery_label(14, 475, "Eine kürzeste Zugfolge", "One shortest route", bold=True)
+            de = " · ".join(MOVE_LABELS[command][0] for command in commands)
+            en = " · ".join(MOVE_LABELS[command][1] for command in commands)
+            self.discovery_label(14, 500, de, en, size=11, width=336)
+            return 500 + self.wager_text_height((de, en), 336, 11) + 18
+        return 474
 
     def paint_repair(self, view, entries):
         right = entries.get("right", view["right"])
@@ -168,17 +211,16 @@ class MetaLogicUI:
         return end
 
     def paint_solver_audit(self, view, entries):
-        self.discovery_label(15, 12, "Schlusskette des Helfers", "Helper’s chain of reasoning", bold=True)
-        for index, statement in enumerate(view["chain"]):
-            y = 54 + index * 36
+        self.discovery_label(15, 12, "Gegebene Aussagen", "Given statements", bold=True)
+        for index, statement in enumerate(view["chain"][:view["premises"]]):
             de, en = statement_text(statement)
-            if index < view["premises"]:
-                self.discovery_label(15, y-10, f"{index+1}. Gegeben: {de}", f"{index+1}. Given: {en}", size=11)
-            else:
-                self.discovery_label(15, y-10, f"{index+1}. {de}", f"{index+1}. {en}", size=11)
-                button = self.meta_buttons[index - view["premises"]]
-                self.discovery_pressed(button, entries.get("index") == index)
-        top = 60 + len(view["chain"]) * 36
+            self.discovery_label(15, 36 + index * 23, f"{index+1}. {de}", f"{index+1}. {en}", size=11)
+        self.discovery_label(15, 44 + view["premises"] * 23,
+                             "Welche Folgerung ist zuerst unbegründet?",
+                             "Which inference is the first unsupported one?", bold=True, size=11)
+        for index, button in enumerate(self.meta_buttons, view["premises"]):
+            self.discovery_pressed(button, entries.get("index") == index)
+        top = 89 + view["premises"] * 23 + 43 * len(self.meta_buttons)
         if view["construct"]:
             self.discovery_label(15, top+5, "Gegenbeispiel · Gruppen je Objekt wählen",
                                  "Counterexample · choose each object’s groups", bold=True, size=11)
@@ -224,6 +266,10 @@ class MetaLogicUI:
             path = mutation_path(view, state) if state is not None else None
             if path:
                 command = path[0]
+                if view.get("meta_version") == 2:
+                    de, en = MOVE_LABELS[command]
+                    return self.discovery_text(f"Ziehe nach {de.lower()}. Von dort bleibt der Stern erreichbar.",
+                                               f"Move {en.lower()}. The star remains reachable from there.")
                 direction = ARROWS[actual_direction(state, command)]
                 return self.discovery_text(f"Mit {ARROWS[command]} ziehst du jetzt {direction}. Von dort bleibt das Ziel erreichbar.",
                                            f"Command {ARROWS[command]} moves you {direction} now. The goal is still reachable from there.")

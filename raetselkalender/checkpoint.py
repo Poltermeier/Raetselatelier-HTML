@@ -1,6 +1,8 @@
 """Lossless JSON for the values, notes and moves in a puzzle checkpoint."""
 import json
 
+from .meta_logic import VERSIONED_META_TYPES
+
 
 def encode(value):
     kind = type(value)
@@ -37,6 +39,8 @@ def pack_checkpoint(puzzle, state, undo, extras):
             options["wager_scenario"] = puzzle.view["requested_scenario"]
     if puzzle.type_id == "logikschaltungen":
         options["circuit_version"] = puzzle.view.get("circuit_version", 1)
+    if puzzle.type_id in VERSIONED_META_TYPES:
+        options["meta_version"] = puzzle.view.get("meta_version", 1)
     if puzzle.view.get("requested_family"):
         options["family"] = puzzle.view["requested_family"]
     return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, options, encode((state, undo, extras))],
@@ -53,4 +57,6 @@ def unpack_checkpoint(payload):
         options.setdefault("wager_version", 1)
     if key == "logikschaltungen":
         options.setdefault("circuit_version", 1)
+    if key in VERSIONED_META_TYPES:
+        options.setdefault("meta_version", 1)
     return key, seed, level, options, decode(progress)

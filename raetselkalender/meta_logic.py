@@ -4,7 +4,7 @@ from functools import lru_cache
 from itertools import combinations, product
 import random
 
-from .puzzle import Puzzle
+from .puzzle import LogicalProofMissing, Puzzle
 from .solver import Model
 
 TITLES = {
@@ -17,7 +17,11 @@ RULES = {
     "widerspruchsmechanik": "Ändere möglichst wenige rechte Seiten. Jede Variable ist eine ganze Zahl von 1 bis 6. Nach der Reparatur muss das System genau eine Belegung erlauben. Jede minimale Reparatur zählt.",
     "unzuverlaessiger-solver": "Markiere die erste Folgerung, die nicht zwingend aus den bisherigen Aussagen folgt. Auf Schwer baust du zusätzlich ein Gegenbeispiel. Die Objekte müssen alle Aussagen vor dem markierten Schritt erfüllen und die markierte Aussage widerlegen.",
 }
-DIRECTIONS = ((-1, 0), (0, 1), (1, 0), (0, -1))
+DIRECTIONS = ((-1, 0), (0, 1), (1, 0), (0, -1), (-1, -1), (-1, 1), (1, -1), (1, 1))
+VERSIONED_META_TYPES = frozenset({"regelmutation", "unzuverlaessiger-solver"})
+MUTATION_RULES = ("Erreiche den Stern. Die Buchstabenfelder ändern dauerhaft, welche Züge möglich sind. "
+                  "D erlaubt diagonale Züge, S überspringt eine Wand, W vertauscht Wand und Weg. "
+                  "Schalter, Start und Stern bleiben begehbar.")
 CONTRARY = {"all": "some_not", "some_not": "all", "none": "some", "some": "none"}
 
 
@@ -26,7 +30,7 @@ def mutation_start(view):
 
 
 def mutation_won(view, state):
-    return state[0] == view["rows"] * view["cols"] - 1 and state[-1] == 7
+    return state[0] == view["rows"] * view["cols"] - 1 and (view.get("meta_version") == 2 or state[-1] == 7)
 
 
 def actual_direction(state, command):
@@ -34,7 +38,11 @@ def actual_direction(state, command):
     return ((3 - command if swapped else command) + rotation) % 4
 
 
-def mutate(view, state, command):
+def mutate(view, state, command, *, disabled_switch=None):
+    if view.get("meta_version") == 2:
+        return mutate_reachability(view, state, command, disabled_switch)
+    if not 0 <= command < 4:
+        return None
     cell, swapped, rotation, inverted, used = state
     dr, dc = DIRECTIONS[actual_direction(state, command)]
     row, col = divmod(cell, view["cols"])
@@ -42,8 +50,7 @@ def mutate(view, state, command):
     if not (0 <= row < view["rows"] and 0 <= col < view["cols"]):
         return None
     target = row * view["cols"] + col
-    special = target in view["switches"] or target in (0, view["rows"] * view["cols"] - 1)
-    if not special and ((target in view["walls"]) != bool(inverted)):
+    if mutation_wall(view, target, inverted):
         return None
     if target in view["switches"]:
         index = view["switches"].index(target)
@@ -58,15 +65,48 @@ def mutate(view, state, command):
     return target, swapped, rotation, inverted, used
 
 
-def mutation_path(view, start):
+def mutation_wall(view, cell, inverted):
+    special = cell in view["switches"] or cell in (0, view["rows"] * view["cols"] - 1)
+    return not special and ((cell in view["walls"]) != bool(inverted))
+
+
+def mutate_reachability(view, state, command, disabled_switch):
+    cell, _, _, inverted, enabled = state
+    if not 0 <= command < (8 if enabled & 1 else 4):
+        return None
+    cols, rows = view["cols"], view["rows"]
+    dr, dc = DIRECTIONS[command]
+    row, col = divmod(cell, cols)
+    row, col = row + dr, col + dc
+    if not (0 <= row < rows and 0 <= col < cols):
+        return None
+    target = row * cols + col
+    if mutation_wall(view, target, inverted):
+        if not (enabled & 2 and (command < 4 or view["interaction"])):
+            return None
+        row, col = row + dr, col + dc
+        if not (0 <= row < rows and 0 <= col < cols):
+            return None
+        target = row * cols + col
+        if mutation_wall(view, target, inverted):
+            return None
+    if target in view["switches"]:
+        index = view["switches"].index(target)
+        if index != disabled_switch:
+            enabled |= 1 << index
+    return target, 0, 0, int(bool(enabled & 4)), enabled
+
+
+def mutation_path(view, start, *, disabled_switch=None):
     queue = deque([(start, ())])
     visited = {start}
     while queue:
         state, path = queue.popleft()
         if mutation_won(view, state):
             return path
-        for command in range(4):
-            following = mutate(view, state, command)
+        count = 8 if view.get("meta_version") == 2 and state[-1] & 1 else 4
+        for command in range(count):
+            following = mutate(view, state, command, disabled_switch=disabled_switch)
             if following is not None and following not in visited:
                 visited.add(following)
                 queue.append((following, path + (command,)))
@@ -76,7 +116,7 @@ def mutation_path(view, start):
 def replay_mutation(view, commands):
     state = mutation_start(view)
     for command in commands:
-        if type(command) is not int or command not in range(4):
+        if type(command) is not int or command not in range(len(DIRECTIONS)):
             return None
         state = mutate(view, state, command)
         if state is None:
@@ -108,20 +148,45 @@ def condition(statement, mask):
     return in_a and (in_b if kind in ("some", "none") else not in_b)
 
 
-def counterexample(statements, conclusion):
+def counterexample(statements, conclusion, *, compact=False):
     kind, a, b = conclusion
     constraints = [*statements, (CONTRARY[kind], a, b)]
-    universe = [mask for mask in range(16)
+    group_count = max(4, 1 + max(max(x, y) for _, x, y in constraints))
+    universe = [mask for mask in range(1 << group_count)
                 if all(not condition(rule, mask) for rule in constraints if rule[0] in ("all", "none"))]
+    existential = [rule for rule in constraints if rule[0] in ("some", "some_not")]
     witnesses = []
-    for rule in constraints:
-        if rule[0] in ("some", "some_not"):
-            witness = next((mask for mask in universe if condition(rule, mask)), None)
-            if witness is None:
-                return None
-            if witness not in witnesses:
-                witnesses.append(witness)
-    return tuple(witnesses) or ((universe[0],) if universe else None)
+    for rule in existential:
+        witness = next((mask for mask in universe if condition(rule, mask)), None)
+        if witness is None:
+            return None
+        if witness not in witnesses:
+            witnesses.append(witness)
+    if not witnesses:
+        return (universe[0],) if universe else None
+    if compact:
+        return smallest_witness_set(universe, existential)
+    return tuple(witnesses)
+
+
+def smallest_witness_set(universe, existential):
+    options = {}
+    for mask in universe:
+        coverage = sum(1 << i for i, rule in enumerate(existential) if condition(rule, mask))
+        options.setdefault(coverage, mask)
+    goal = (1 << len(existential)) - 1
+    queue = deque([(0, ())])
+    visited = {0}
+    while queue:
+        covered, witnesses = queue.popleft()
+        if covered == goal:
+            return witnesses
+        for coverage, mask in options.items():
+            following = covered | coverage
+            if following not in visited:
+                visited.add(following)
+                queue.append((following, witnesses + (mask,)))
+    raise AssertionError("Each existential statement has a compatible witness")
 
 
 def first_invalid(chain, premises):
@@ -169,7 +234,7 @@ class MetaLogicPuzzle(Puzzle):
             objects = entries.get("objects")
             if not isinstance(objects, (tuple, list)) or len(objects) != view["slots"]:
                 return "incomplete", []
-            if any(type(mask) is not int or not 0 <= mask < 16 for mask in objects):
+            if any(type(mask) is not int or not 0 <= mask < (1 << view.get("groups", 4)) for mask in objects):
                 return "invalid", []
             if not all(holds(rule, objects) for rule in chain[:index]) or holds(chain[index], objects):
                 return "wrong", []
@@ -182,7 +247,7 @@ def meta_puzzle(kind, seed, level, view, solution, **analysis):
                            analysis={"rules_verified": True, **analysis})
 
 
-def rule_mutation(seed, level):
+def legacy_rule_mutation(seed, level):
     rng = random.Random(seed)
     hard = level == "schwer"
     rows, cols = (6, 7) if hard else (5, 6)
@@ -207,6 +272,32 @@ def rule_mutation(seed, level):
                     continue
             return meta_puzzle("regelmutation", seed, level, view, {"commands": path}, shortest_path=len(path))
     raise ValueError("Kein erreichbares Mutationsfeld gefunden")
+
+
+def rule_mutation(seed, level, *, meta_version=2):
+    if meta_version == 1:
+        return legacy_rule_mutation(seed, level)
+    rng = random.Random(seed)
+    hard = level == "schwer"
+    rows, cols = (6, 7) if hard else (5, 6)
+    interior = range(1, rows * cols - 1)
+    for _ in range(2000):
+        switches = tuple(rng.sample(interior, 3))
+        available = [cell for cell in interior if cell not in switches]
+        walls = tuple(sorted(rng.sample(available, len(available) // 2)))
+        view = dict(rows=rows, cols=cols, switches=switches, walls=walls,
+                    initial=(0, 0, 0), interaction=hard, meta_version=2)
+        start = mutation_start(view)
+        path = mutation_path(view, start)
+        if path is None or len(path) < (12 if hard else 8):
+            continue
+        if any(mutation_path(view, start, disabled_switch=index) is not None for index in range(3)):
+            continue
+        puzzle = meta_puzzle("regelmutation", seed, level, view, {"commands": path}, shortest_path=len(path))
+        puzzle.rules = MUTATION_RULES + (" Mit D und S darfst du auch diagonal springen." if hard else
+                                         " Sprünge sind nur waagerecht oder senkrecht möglich.")
+        return puzzle
+    raise LogicalProofMissing("Kein erreichbares Feld mit drei notwendigen Mutationen gefunden")
 
 
 def contradiction_repair(seed, level):
@@ -242,7 +333,7 @@ def contradiction_repair(seed, level):
     raise ValueError("Kein minimales Reparaturrätsel gefunden")
 
 
-def unreliable_solver(seed, level):
+def legacy_unreliable_solver(seed, level):
     rng = random.Random(seed)
     construct = level == "schwer"
     # Generate a consistent set of premises from a small example world. The
@@ -279,6 +370,54 @@ def unreliable_solver(seed, level):
                            {"index": index, "objects": model + (0,) * (slots - len(model))},
                            mathematically_unique=not construct)
     raise ValueError("Keine prüfbare Schlusskette gefunden")
+
+
+def unreliable_solver(seed, level, *, meta_version=2):
+    if meta_version == 1:
+        return legacy_unreliable_solver(seed, level)
+    rng = random.Random(seed)
+    hard = level == "schwer"
+    premise_count, choice_count = (5, 8) if hard else (4, 6)
+    group_count = 5
+    statements = [(kind, a, b) for kind in CONTRARY
+                  for a, b in product(range(group_count), repeat=2)
+                  if a != b and (kind in ("all", "some_not") or a < b)]
+    for _ in range(300):
+        world = rng.sample(range(1, 1 << group_count), 3)
+        true_statements = [rule for rule in statements if holds(rule, world)]
+        givens = rng.sample(true_statements, premise_count)
+        if not any(rule[0] in ("some", "some_not") for rule in givens):
+            continue
+        if any(counterexample(givens[:i] + givens[i+1:], rule) is None for i, rule in enumerate(givens)):
+            continue
+        sound = [rule for rule in true_statements if rule not in givens and counterexample(givens, rule) is None]
+        if len(sound) < choice_count - 1:
+            continue
+        used_groups = {group for _, a, b in givens for group in (a, b)}
+        if len(used_groups) < group_count:
+            continue
+        rng.shuffle(sound)
+        deductions = sound[:choice_count - 1]
+        insert_at = rng.randrange(1, choice_count - 1)
+        prefix = givens + deductions[:insert_at]
+        candidates = [rule for rule in statements if rule not in prefix]
+        rng.shuffle(candidates)
+        for rule in candidates:
+            model = counterexample(prefix, rule, compact=True)
+            if model is None or hard and len(model) < 2:
+                continue
+            kind, a, b = rule
+            if counterexample(prefix, (CONTRARY[kind], a, b)) is None:
+                continue  # Avoid a statement the givens directly rule out.
+            draws = deductions[:insert_at] + [rule] + deductions[insert_at:]
+            chain = (*givens, *draws)
+            slots = max(3, len(model))
+            return meta_puzzle("unzuverlaessiger-solver", seed, level,
+                               dict(chain=chain, premises=premise_count, construct=hard,
+                                    slots=slots, groups=group_count, meta_version=2),
+                               {"index": premise_count + insert_at, "objects": model + (0,) * (slots - len(model))},
+                               mathematically_unique=not hard)
+    raise LogicalProofMissing("Keine ausreichend lange Schlusskette mit plausiblem Fehlschluss gefunden")
 
 
 GENERATORS = dict(zip(TITLES, (rule_mutation, contradiction_repair, unreliable_solver), strict=True))

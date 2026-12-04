@@ -1,10 +1,11 @@
+import json
 import unittest
 
 from raetselkalender.catalog import generate
 from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.meta_logic import (
     GENERATORS, counterexample, equation_signatures, first_invalid, holds, mutate,
-    mutation_path, mutation_start, repair_options, replay_mutation,
+    mutation_path, mutation_start, mutation_won, repair_options, replay_mutation,
 )
 
 
@@ -33,6 +34,52 @@ class MetaLogicTests(unittest.TestCase):
         route = puzzle.solution["commands"]
         self.assertEqual(len(route), len(mutation_path(puzzle.view, mutation_start(puzzle.view))))
         self.assertEqual(puzzle.check({"commands": route[:1]})[0], "incomplete")
+
+    def test_new_mutations_are_necessary_for_physical_reachability(self):
+        for level in ("mittel", "schwer"):
+            for seed in (18, 42, 49):
+                with self.subTest(level=level, seed=seed):
+                    puzzle = generate("regelmutation", seed, level)
+                    view = puzzle.view
+                    start = mutation_start(view)
+                    end = replay_mutation(view, puzzle.solution["commands"])
+                    self.assertTrue(mutation_won(view, (*end[:-1], 0)))
+                    for index in range(3):
+                        self.assertIsNone(mutation_path(view, start, disabled_switch=index))
+
+    def test_diagonal_wall_jump_depends_on_both_rules_on_hard(self):
+        view = dict(rows=4, cols=4, walls=(5,), switches=(1, 2, 3), initial=(0, 0, 0),
+                    interaction=True, meta_version=2)
+        for enabled in (0, 1, 2):
+            self.assertIsNone(mutate(view, (0, 0, 0, 0, enabled), 7))
+        self.assertEqual(mutate(view, (0, 0, 0, 0, 3), 7), (10, 0, 0, 0, 3))
+        self.assertIsNone(mutate(dict(view, interaction=False), (0, 0, 0, 0, 3), 7))
+
+    def test_existing_checkpoints_keep_the_original_layout(self):
+        for kind in ("regelmutation", "unzuverlaessiger-solver"):
+            legacy = generate(kind, 42, "mittel", meta_version=1)
+            raw = json.loads(pack_checkpoint(legacy, {}, [], {}))
+            raw[4].clear()
+            key, seed, level, options, _ = unpack_checkpoint(json.dumps(raw))
+            self.assertEqual(options, {"meta_version": 1})
+            self.assertEqual(generate(key, seed, level, **options).export(True), legacy.export(True))
+            self.assertNotEqual(generate(key, seed, level).solution, legacy.solution)
+
+    def test_solver_always_has_choices_before_and_after_the_first_invalid_step(self):
+        for level, given_count, choices in (("mittel", 4, 6), ("schwer", 5, 8)):
+            for seed in range(20):
+                with self.subTest(level=level, seed=seed):
+                    puzzle = generate("unzuverlaessiger-solver", seed, level)
+                    chain = puzzle.view["chain"]
+                    self.assertEqual(puzzle.view["premises"], given_count)
+                    self.assertEqual(len(chain), given_count + choices)
+                    invalid, _ = first_invalid(chain, given_count)
+                    self.assertGreater(invalid, given_count)
+                    self.assertLess(invalid, len(chain) - 1)
+                    self.assertEqual(puzzle.solution["index"], invalid)
+                    trusted = (*chain[:invalid], *chain[invalid+1:])
+                    self.assertEqual(sum(counterexample(chain[:given_count], step) is None
+                                         for step in trusted[given_count:]), choices - 1)
 
     def test_repair_rejects_contradictions_and_accepts_all_optima(self):
         for level, minimum in (("mittel", 1), ("schwer", 2)):

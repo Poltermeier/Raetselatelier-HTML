@@ -50,7 +50,7 @@ HINT_ORIENTATION = {
     "farbenkarte": "Suche ein Rechteck mit vielen Nachbarn und prüfe seine Kanten.",
     "zahlenfolge": "Eine Regel muss sowohl vor als auch nach der gesuchten Stelle gelten.",
     "zahlenlabyrinth": "Vergleiche Nachbarzahlen mit dem nächsten Teiler in der Folge.",
-    "regelmutation": "Prüfe, welche Regelfelder noch fehlen und wohin die Pfeile gerade führen.",
+    "regelmutation": "Prüfe, welche Regelfelder du als Nächstes erreichen kannst.",
     "widerspruchsmechanik": "Vergleiche die paarweisen Summen mit der Gesamtsumme.",
     "unzuverlaessiger-solver": "Prüfe die Folgerungen in Reihenfolge. Eine wahre Aussage kann trotzdem unbegründet sein.",
     "wettlogik": "Lies zuerst das Ziel der Aufgabe. Welche Größe musst du vergleichen?",
