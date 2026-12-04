@@ -114,7 +114,7 @@ class PentominoDragUI:
             self.paint_activity()
             return
         name = self.activity_selected
-        if name is None:
+        if name is None or name in self.activity_state["placements"]:
             return
         row, col = cell
         view = self.puzzle.view

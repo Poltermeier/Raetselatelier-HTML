@@ -326,10 +326,17 @@ def pentomino_touch(page, output):
         return cells.length === before.length && JSON.stringify(cells) !== JSON.stringify(before);
     }""", arg=footprint)
     expect(status).to_contain_text("1 von 12")
+    rotated = canvas_items(board, "pentomino-piece")
+    box = board.locator(".tk-canvas-surface").bounding_box()
+    page.touchscreen.tap(*rect_center(rotated[0], box))
+    for cell in footprint:
+        if cell not in rotated:
+            page.touchscreen.tap(*rect_center(cell, box))
     put_back.tap()
     expect(status).to_contain_text("0 von 12")
     page.locator("#game-tool-undo button").tap()
     expect(status).to_contain_text("1 von 12")
+    assert canvas_items(board, "pentomino-piece") == rotated, "Retapping moved the rotated piece"
     board.screenshot(path=str(output / "pentomino-360-touch.png"), animations="disabled")
     page.reload()
     page.locator("#resume-puzzle").click()

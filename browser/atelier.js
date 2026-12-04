@@ -3,8 +3,8 @@ import { notepad } from "./notepad.js?v=7";
 import puzzles from "./catalog-data.js?v=11";
 import { preview } from "./previews.js?v=11";
 import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=22";
-import { englishRules } from "./game-rules.js?v=22";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=70";
+import { englishRules } from "./game-rules.js?v=23";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=71";
 import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=19";
 import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=19";
 
