@@ -20,7 +20,7 @@ Mehrstufige Hinweise weisen zunächst auf relevante Spuren, Felder oder Regeln h
 
 ## 5. Katalog und Spielfeld haben unterschiedliche Aufgaben
 
-Die Startseite bietet Suche, Kategorien, Zeitfilter, Vorschauen, Favoriten, Fortsetzen und eine Zufallsauswahl aus dem gesamten spielbaren Web-Katalog. Varianten wie Wettlogik-Szenarien werden innerhalb ihres Typs gewählt, damit sie dessen Loschancen nicht vervielfachen. Im Spiel werden Titel und Regeln zunächst gezeigt und lassen sich gemeinsam ausblenden. Werkzeuge wie Rückgängig und Tipp liegen am Feld. Technische Daten liegen im Mehr-Menü. Graphbedienung und Hinweise bekommen getrennte Layoutbereiche, damit umgebrochene Bedienelemente keine Hinweise verdecken. [Startseite und Toolbar](browser/atelier.js) · [Layout-Prüfung](tests/browser_quality.py)
+Die Startseite bietet Suche, Kategorien, Zeitfilter, Vorschauen, Favoriten, Fortsetzen und eine Zufallsauswahl aus dem gesamten spielbaren Web-Katalog. Varianten wie Entscheidungslogik-Szenarien werden innerhalb ihres Typs gewählt, damit sie dessen Loschancen nicht vervielfachen. Im Spiel werden Titel und Regeln zunächst gezeigt und lassen sich gemeinsam ausblenden. Werkzeuge wie Rückgängig und Tipp liegen am Feld. Technische Daten liegen im Mehr-Menü. Graphbedienung und Hinweise bekommen getrennte Layoutbereiche, damit umgebrochene Bedienelemente keine Hinweise verdecken. [Startseite und Toolbar](browser/atelier.js) · [Layout-Prüfung](tests/browser_quality.py)
 
 ## 6. Tutorials, Sprache und Wortschatz
 

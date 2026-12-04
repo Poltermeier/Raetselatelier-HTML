@@ -370,6 +370,21 @@ class BrowserApp(gui.App):
                                       and self.nonogram_lives != getattr(self, "checkpoint_lives", None)):
             self.save_progress()
 
+        if self.puzzle and self.puzzle.type_id == "wettlogik" and self.statistics_key is not None:
+            self.report_decision_simulation()
+
+    def report_decision_simulation(self):
+        view = self.puzzle.view
+        experiment = None
+        if self.activity_state["submitted"]:
+            if "profit" in view:
+                experiment = ["points", view["wins"] / view["total"], view["profit"], view["stake"]]
+            elif view.get("scenario_id") == "bus":
+                experiment = ["bus", 0.3]
+            elif view.get("scenario_id") == "monty_hall":
+                experiment = ["doors", 2 / 3]
+        tk.send("decision-simulation", self.main.id, experiment)
+
     def report_unfinished_board(self):
         view = self.puzzle.view
         zoom = self.canvas.zoom
@@ -520,8 +535,10 @@ class BrowserApp(gui.App):
             form = "bee-2"
         if puzzle.type_id == "wettlogik":
             form = puzzle.view.get("scenario_id")
-            if puzzle.view.get("wager_version") == 3:
-                form = [3, form]
+            if puzzle.view.get("wager_version", 1) >= 3:
+                form = [puzzle.view["wager_version"], form]
+        if puzzle.view.get("circuit_version") == 2:
+            form = 2
         self.statistics_key = None
         self.statistics_complete = False
         super().load_puzzle(puzzle)
@@ -547,7 +564,10 @@ class BrowserApp(gui.App):
         self.statistics_key = json.dumps([puzzle.type_id, level, seed, puzzle.view.get("size"), form])
         tk.send("chess-puzzle", self.canvas.id, puzzle.type_id in ANNOTATED_CHESS_TYPES)
         tk.send("puzzle-ready", self.main.id, puzzle.type_id, puzzle.difficulty,
-                puzzle.view["kind"], self.meta.cget("text"), self.rules.cget("text"), self.statistics_key, progress is not None)
+                puzzle.view["kind"], self.meta.cget("text"), self.rules.cget("text"), self.statistics_key, progress is not None,
+                puzzle.analysis.get("difficulty_metrics"))
+        if puzzle.type_id == "wettlogik":
+            self.report_decision_simulation()
         if self.statistics_complete:
             tk.send("puzzle-solved", self.main.id, self.statistics_key)
         else:

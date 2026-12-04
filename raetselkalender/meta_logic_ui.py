@@ -1,0 +1,241 @@
+"""Accessible controls and board rendering for the three meta-logic puzzles."""
+from .meta_logic import (
+    actual_direction, distance, equation_signatures, mutate, mutation_path, mutation_start,
+    replay_mutation,
+)
+
+ARROWS = "↑→↓←"
+MARKS = ("↔", "↻", "⇄")
+LETTERS = "ABCD"
+TAGS = ("activity-board",)
+
+
+def statement_text(statement):
+    kind, a, b = statement
+    a, b = LETTERS[a], LETTERS[b]
+    return {
+        "all": (f"Alle {a} sind {b}.", f"All {a} are {b}."),
+        "none": (f"Kein {a} ist {b}.", f"No {a} are {b}."),
+        "some": (f"Einige {a} sind {b}.", f"Some {a} are {b}."),
+        "some_not": (f"Einige {a} sind keine {b}.", f"Some {a} are not {b}."),
+    }[kind]
+
+
+class MetaLogicUI:
+    def render_meta_logic(self):
+        view = self.puzzle.view
+        mode = self.puzzle.type_id
+        button = self.discovery_button
+        self.meta_buttons = []
+        if mode == "regelmutation":
+            self.meta_buttons = [
+                button(arrow, arrow, lambda i=i: self.move_mutation(i), 53 + i * 86, 294, 72)
+                for i, arrow in enumerate(ARROWS)
+            ]
+        elif mode == "widerspruchsmechanik":
+            for i, _ in enumerate(view["right"]):
+                y = 62 + i * 43
+                for delta, symbol in ((-1, "−"), (1, "+")):
+                    button(f"{symbol} {i+1}", f"{symbol} {i+1}",
+                           lambda i=i, delta=delta: self.adjust_equation(i, delta), 271 + 52 * (delta > 0),
+                           y, 46, style="TButton")
+            button("Reparatur prüfen", "Check repair", self.check_discovery, 182,
+                   81 + 43 * len(view["right"]), 200)
+        else:
+            for i in range(view["premises"], len(view["chain"])):
+                self.meta_buttons.append(button(f"Schritt {i+1}", f"Step {i+1}",
+                                                lambda i=i: self.select_invalid_step(i),
+                                                291, 54 + 36 * i, 113, style="TButton"))
+            top = 60 + 36 * len(view["chain"])
+            self.counterexample_buttons = []
+            if view["construct"]:
+                for row in range(view["slots"]):
+                    self.counterexample_buttons.append([
+                        button(letter, letter, lambda row=row, group=group: self.toggle_membership(row, group),
+                               104 + group * 64, top + 55 + row * 42, 56, style="TButton")
+                        for group, letter in enumerate(LETTERS)
+                    ])
+                top += 63 + 42 * view["slots"]
+            button("Antwort prüfen", "Check answer", self.check_discovery, 182, top + 12, 180)
+
+    def update_meta_entries(self, entries, *, submitted=False):
+        if self.busy or self.showing_solution:
+            return
+        self.activity_state["entries"].update(entries)
+        self.activity_state["submitted"] = submitted
+        self.on_change()
+
+    def move_mutation(self, command):
+        view = self.puzzle.view
+        commands = self.activity_state["entries"].get("commands", [])
+        state = replay_mutation(view, commands)
+        if state is not None and mutate(view, state, command) is not None:
+            self.update_meta_entries({"commands": [*commands, command]}, submitted=True)
+
+    def adjust_equation(self, index, delta):
+        view = self.puzzle.view
+        right = list(self.activity_state["entries"].get("right", view["right"]))
+        right[index] = max(1, min(6 * len(view["coefficients"][index]), right[index] + delta))
+        self.update_meta_entries({"right": right})
+
+    def select_invalid_step(self, index):
+        self.update_meta_entries({"index": index})
+
+    def toggle_membership(self, row, group):
+        view = self.puzzle.view
+        objects = list(self.activity_state["entries"].get("objects", [0] * view["slots"]))
+        objects[row] ^= 1 << group
+        self.update_meta_entries({"objects": objects})
+
+    def paint_meta_logic(self):
+        mode = self.puzzle.type_id
+        view, entries = self.puzzle.view, self.activity_state["entries"]
+        if mode == "regelmutation":
+            return self.paint_mutation(view, entries)
+        if mode == "widerspruchsmechanik":
+            return self.paint_repair(view, entries)
+        return self.paint_solver_audit(view, entries)
+
+    def paint_mutation(self, view, entries):
+        commands = entries.get("commands", ())
+        state = replay_mutation(view, commands)
+        cell, swapped, rotation, inverted, used = state
+        step = 46 if view["cols"] == 7 else 49
+        step = min(step, 238 // view["rows"])
+        left = (364 - step * view["cols"]) // 2
+        for index in range(view["rows"] * view["cols"]):
+            row, col = divmod(index, view["cols"])
+            x, y = left + col * step, 14 + row * step
+            switch = view["switches"].index(index) if index in view["switches"] else None
+            goal = index == view["rows"] * view["cols"] - 1
+            special = switch is not None or index == 0 or goal
+            wall = not special and ((index in view["walls"]) != bool(inverted))
+            self.tile((x, y, x + step - 3, y + step - 3), "#83918b" if wall else "#eef4ec")
+            symbol = "★" if goal else MARKS[switch] if switch is not None else ""
+            color = "#856816" if goal else "#4b6478"
+            if switch is not None and used & (1 << switch):
+                color = "#63716b"
+                symbol = "✓"
+            if symbol:
+                self.word_text(x+9, y+5, symbol, size=17, bold=True, color=color, tags=TAGS)
+            if index == cell:
+                self.canvas.create_oval(x+11, y+11, x+step-13, y+step-13, fill="#2d6a53", outline="", tags=TAGS)
+        for command, button in enumerate(self.meta_buttons):
+            actual = actual_direction(state, command)
+            permitted = mutate(view, state, command) is not None
+            button.configure(text=f"{ARROWS[command]} · {ARROWS[actual]}",
+                             state="normal" if permitted and not self.showing_solution and not self.busy else "disabled")
+        self.discovery_label(14, 328, f"Regelfelder {used.bit_count()}/3 · Züge {len(commands)}",
+                             f"Rule tiles {used.bit_count()}/3 · Moves {len(commands)}", bold=True)
+        self.discovery_label(14, 356, "Pfeile: Befehl · tatsächliche Richtung",
+                             "Arrows: command · actual direction")
+        self.discovery_label(14, 382, "↔ Achsen tauschen · ⇄ Wand und Weg tauschen",
+                             "↔ Swap axes · ⇄ Swap walls and paths", size=11)
+        rotate = "↻ Gegen den Uhrzeigersinn bei getauschten Achsen" if view["interaction"] else "↻ Befehle im Uhrzeigersinn drehen"
+        rotate_en = "↻ Counterclockwise when axes are swapped" if view["interaction"] else "↻ Rotate commands clockwise"
+        self.discovery_label(14, 406, rotate, rotate_en, size=10, width=336)
+        self.discovery_label(14, 430, f"Achsen {'getauscht' if swapped else 'normal'} · Drehung {90*rotation}° · {'invertiert' if inverted else 'normal'}",
+                             f"Axes {'swapped' if swapped else 'normal'} · Rotation {90*rotation}° · {'inverted' if inverted else 'normal'}", size=10)
+        if self.showing_solution:
+            arrows = " ".join(ARROWS[command] for command in commands)
+            self.discovery_label(14, 455, "Eine kürzeste Befehlsfolge", "One shortest sequence of commands", bold=True)
+            self.word_text(14, 478, arrows, size=11, width=336)
+            return 532
+        return 455
+
+    def paint_repair(self, view, entries):
+        right = entries.get("right", view["right"])
+        changed = distance(right, view["right"])
+        self.discovery_label(14, 12, f"Geänderte Zahlen: {changed}", f"Changed numbers: {changed}", bold=True)
+        for index, (terms, value) in enumerate(zip(view["coefficients"], right, strict=True)):
+            y = 62 + 43 * index
+            original = view["right"][index]
+            self.tile((13, y-18, 243, y+18), "#e8f2e7" if value != original else "#f5f4ed")
+            expression = " + ".join(LETTERS[i] for i in terms)
+            self.word_text(20, y-10, f"{index+1}. {expression} = {value}", size=13, tags=TAGS)
+            if value != original:
+                self.word_text(197, y-9, f"({original})", size=10, tags=TAGS)
+        end = 117 + 43 * len(right)
+        if self.activity_state["submitted"]:
+            solutions = equation_signatures(view["coefficients"]).get(tuple(right), ())
+            if len(solutions) == 1:
+                assignment = " · ".join(f"{letter} = {value}" for letter, value in zip(LETTERS, solutions[0]))
+                self.word_text(15, end, assignment, size=12, tags=TAGS)
+            else:
+                self.discovery_label(15, end, "Widerspruch" if not solutions else "Mehrere Belegungen",
+                                     "Contradiction" if not solutions else "Multiple assignments")
+            end += 28
+        return end
+
+    def paint_solver_audit(self, view, entries):
+        self.discovery_label(15, 12, "Schlusskette des Helfers", "Helper’s chain of reasoning", bold=True)
+        for index, statement in enumerate(view["chain"]):
+            y = 54 + index * 36
+            de, en = statement_text(statement)
+            if index < view["premises"]:
+                self.discovery_label(15, y-10, f"{index+1}. Gegeben: {de}", f"{index+1}. Given: {en}", size=11)
+            else:
+                self.discovery_label(15, y-10, f"{index+1}. {de}", f"{index+1}. {en}", size=11)
+                button = self.meta_buttons[index - view["premises"]]
+                self.discovery_pressed(button, entries.get("index") == index)
+        top = 60 + len(view["chain"]) * 36
+        if view["construct"]:
+            self.discovery_label(15, top+5, "Gegenbeispiel · Gruppen je Objekt wählen",
+                                 "Counterexample · choose each object’s groups", bold=True, size=11)
+            objects = entries.get("objects", [0] * view["slots"])
+            for row, buttons in enumerate(self.counterexample_buttons):
+                self.discovery_label(14, top+43+row*42, f"Objekt {row+1}", f"Object {row+1}", size=10)
+                for group, button in enumerate(buttons):
+                    present = bool(objects[row] & (1 << group))
+                    label = f"{LETTERS[group]}{row+1} {'✓' if present else '–'}"
+                    button.configure(text=label)
+                    self.discovery_pressed(button, present)
+            top += 63 + view["slots"] * 42
+        if self.showing_solution and not view["construct"]:
+            groups = ["".join(letter for group, letter in enumerate(LETTERS) if mask & (1 << group))
+                      for mask in entries["objects"] if mask]
+            model = " / ".join(groups) or "∅"
+            self.discovery_label(15, top+41, f"Gegenbeispiel · Gruppen je Objekt: {model}",
+                                 f"Counterexample · groups per object: {model}", width=330, size=11)
+            return top + 84
+        return top + 45
+
+    def meta_logic_feedback(self):
+        puzzle = self.puzzle
+        entries = self.activity_state["entries"]
+        if puzzle.type_id == "widerspruchsmechanik":
+            view = puzzle.view
+            right = entries.get("right", view["right"])
+            models = equation_signatures(view["coefficients"]).get(tuple(right), ())
+            if len(models) == 1:
+                return "Die Reparatur ist eindeutig. Geht es mit weniger Änderungen?", "The repair is unique. Can you change fewer numbers?"
+            return "Die Belegung muss eindeutig sein.", "The system must have exactly one assignment."
+        if puzzle.type_id == "unzuverlaessiger-solver":
+            if "index" not in entries:
+                return "Wähle zuerst einen Schritt.", "Choose a step first."
+            return ("Prüfe den markierten Schritt und gegebenenfalls dein Gegenbeispiel.",
+                    "Check the selected step and your counterexample, if required.")
+        return "", ""
+
+    def meta_logic_hint(self):
+        view, entries = self.puzzle.view, self.activity_state["entries"]
+        if self.puzzle.type_id == "regelmutation":
+            state = replay_mutation(view, entries.get("commands", ()))
+            path = mutation_path(view, state) if state is not None else None
+            if path:
+                command = path[0]
+                direction = ARROWS[actual_direction(state, command)]
+                return self.discovery_text(f"Mit {ARROWS[command]} ziehst du jetzt {direction}. Von dort bleibt das Ziel erreichbar.",
+                                           f"Command {ARROWS[command]} moves you {direction} now. The goal is still reachable from there.")
+            return self.discovery_text("Gehe einen Zug zurück, wenn du feststeckst.",
+                                       "If you are stuck, undo a move.")
+        if self.puzzle.type_id == "widerspruchsmechanik":
+            right = entries.get("right", view["right"])
+            models = equation_signatures(view["coefficients"]).get(tuple(right), ())
+            if len(models) > 1:
+                return self.discovery_text("Mehrere Belegungen passen. Prüfe, wie die Grenzen 1 und 6 eine Variable festlegen können.",
+                                           "Several assignments fit. Check how the bounds 1 and 6 can force a variable.")
+            return self.discovery_text("Addiere die paarweisen Summen. Jede Variable kommt gleich oft vor. Vergleiche mit der Gesamtsumme.",
+                                       "Add the pairwise sums. Each variable occurs equally often. Compare with the total.")
+        return self.discovery_text("Suche für den gewählten Schritt ein Objekt, das die Folgerung widerlegt und alle vorherigen Aussagen respektiert.",
+                                   "For the selected step, look for an object that refutes the conclusion while respecting the earlier statements.")

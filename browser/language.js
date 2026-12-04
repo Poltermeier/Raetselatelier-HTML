@@ -1,10 +1,12 @@
-import puzzles from "./catalog-data.js?v=6";
+import puzzles from "./catalog-data.js?v=8";
 import { translateClue } from "./localized-clues.js?v=2";
-import { translateMessage } from "./game-messages.js?v=3";
+import { translateMessage } from "./game-messages.js?v=4";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {
     notepad: ["Notizblock", "Notepad"],
+    notepadPin: ["Rechts anheften", "Pin to the right"],
+    notepadUnpin: ["Abheften", "Unpin"],
     notepadText: ["Textnotizen", "Written notes"],
     notepadDraw: ["Freihand zeichnen", "Freehand drawing"],
     notepadUndo: ["Letzten Strich zurücknehmen", "Undo last stroke"],

@@ -29,7 +29,8 @@ from .word_games import wortspur, buchstabenwerkstatt, wortring
 from .gruppen import gruppen
 from .ermittlungsakte import ermittlungsakte
 from .pipes import pipes,PIPE_SIZES
-from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, STANDARD_LEVELS, tune_difficulty
+from .solver import SearchLimit
+from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, STANDARD_LEVELS, measure_difficulty, tune_difficulty
 from .puzzle import LogicalProofMissing
 from .chess_engine import CHESS_PUZZLE_TITLE,stockfish_path,stockfish_missing_message
 from .new_puzzles import distance, sum_product, twiddle
@@ -39,6 +40,7 @@ from .placement_puzzles import chess_placement, harakiri, water
 from .spatial_puzzles import SPATIAL_TITLES, aquarium, battleships, galaxies
 from .network_puzzles import NETWORK_TITLES, TOPOLOGY_FAMILIES, power_grid, topology
 from .switch_matrix import switch_matrix
+from .meta_logic import GENERATORS as META_GENERATORS, TITLES as META_TITLES
 from .discovery_puzzles import GENERATORS as DISCOVERY_GENERATORS, TITLES as DISCOVERY_TITLES
 from .picture_nonogram import PICTURE_TITLE, PICTURE_TYPE, picture_nonogram
 from .logic_lab import DIVISOR_LEVELS, GENERATORS as LAB_GENERATORS, TITLES as LAB_TITLES
@@ -84,6 +86,7 @@ class PuzzleType:
 
 CATALOG = [
     *(PuzzleType(type_id, title, DISCOVERY_GENERATORS[type_id]) for type_id, title in DISCOVERY_TITLES.items()),
+    *(PuzzleType(type_id, title, META_GENERATORS[type_id]) for type_id, title in META_TITLES.items()),
     *(PuzzleType(type_id, title, LAB_GENERATORS[type_id]) for type_id, title in LAB_TITLES.items()),
     PuzzleType("spiral-galaxien", SPATIAL_TITLES["spiral-galaxien"], galaxies),
     PuzzleType("aquarium", SPATIAL_TITLES["aquarium"], aquarium),
@@ -186,6 +189,8 @@ BY_ID['lauter-einser-und-zweier'] = BY_ID['lauter-einser-und-zweier-5x5']
 
 
 def puzzle_levels(type_id):
+    if type_id in META_TITLES:
+        return STANDARD_LEVELS
     if type_id == "hearts":
         return HEARTS_LEVELS
     item = BY_ID.get(type_id)
@@ -199,7 +204,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, on_attempt=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, on_attempt=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -219,13 +224,17 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
     if family is not None and (item.id != "netzwerktopologie" or type(family) is not str or family not in TOPOLOGY_FAMILIES):
         raise ValueError("Unbekannte Netzform")
     options = {}
+    if circuit_version is not None:
+        if item.id != "logikschaltungen" or type(circuit_version) is not int or circuit_version not in (1, 2):
+            raise ValueError("Unbekannte Schaltungsversion")
+        options["circuit_version"] = circuit_version
     if wager_version is not None:
-        if item.id != "wettlogik" or type(wager_version) is not int or wager_version not in (1, 2, 3):
-            raise ValueError("Unbekannte Wettlogik-Version")
+        if item.id != "wettlogik" or type(wager_version) is not int or wager_version not in (1, 2, 3, 4):
+            raise ValueError("Unbekannte Szenarioversion")
         options["wager_version"] = wager_version
     if wager_scenario is not None:
         if item.id != "wettlogik" or type(wager_scenario) is not str or wager_version in (1, 2):
-            raise ValueError("Unbekanntes Wettlogik-Szenario")
+            raise ValueError("Unbekanntes Szenario")
         options["wager_scenario"] = wager_scenario
     if size is not None:
         options["size"] = size
@@ -248,6 +257,12 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
             if time.monotonic() > deadline:
                 break
             continue
+        if item.id in GRADED_TYPES or puzzle.view.get("circuit_version") == 2:
+            try:
+                puzzle.analysis["difficulty_metrics"] = measure_difficulty(
+                    puzzle, deadline=time.monotonic() + 0.75)
+            except SearchLimit:
+                puzzle.analysis["difficulty_metrics_status"] = "timeout"
         puzzle.seed = seed
         puzzle.analysis.update(generation_attempts=attempt+1, generation_seed=candidate_seed)
         return puzzle

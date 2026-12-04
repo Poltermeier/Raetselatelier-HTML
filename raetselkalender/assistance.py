@@ -6,6 +6,7 @@ from math import prod
 from .discovery_puzzles import TITLES as DISCOVERY_TITLES
 from .jump_puzzle import shortest_path_graph
 from .logic_lab import TITLES as LAB_TITLES
+from .meta_logic import TITLES as META_TITLES
 from .network_puzzles import FlowBalance, NETWORK_TITLES, TopologyRule
 from .spatial_puzzles import GalaxyRegions, SPATIAL_TITLES
 from .solver import AllDifferent, Contradiction, Sum, deduce
@@ -23,7 +24,7 @@ MODEL_HINTS = frozenset("""
 """.split())
 
 SPECIAL_HINTS = {
-    **dict.fromkeys(DISCOVERY_TITLES, "discovery_hint"),
+    **dict.fromkeys(DISCOVERY_TITLES.keys() | META_TITLES.keys(), "discovery_hint"),
     **dict.fromkeys(LAB_TITLES, "logic_lab_hint"),
     **dict.fromkeys(SPATIAL_TITLES.keys() | NETWORK_TITLES.keys(), "spatial_hint"),
     "distance": "distance_hint", "summe-produkt": "sum_product_hint",
@@ -49,6 +50,9 @@ HINT_ORIENTATION = {
     "farbenkarte": "Suche ein Rechteck mit vielen Nachbarn und prüfe seine Kanten.",
     "zahlenfolge": "Eine Regel muss sowohl vor als auch nach der gesuchten Stelle gelten.",
     "zahlenlabyrinth": "Vergleiche Nachbarzahlen mit dem nächsten Teiler in der Folge.",
+    "regelmutation": "Prüfe, welche Regelfelder noch fehlen und wohin die Pfeile gerade führen.",
+    "widerspruchsmechanik": "Vergleiche die paarweisen Summen mit der Gesamtsumme.",
+    "unzuverlaessiger-solver": "Prüfe die Folgerungen in Reihenfolge. Eine wahre Aussage kann trotzdem unbegründet sein.",
     "wettlogik": "Lies zuerst das Ziel der Aufgabe. Welche Größe musst du vergleichen?",
 
     "schaltmatrix": "Zwei Betätigungen desselben Schalters heben sich auf. Überlege für jede Lampe, wie oft sie insgesamt kippen soll.",

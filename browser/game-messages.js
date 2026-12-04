@@ -542,6 +542,9 @@ Vergleiche das markierte Feld mit {where}.|Compare the highlighted cell with {wh
 Die Vorgabe für {where} ist {n}.|The clue for {where} is {n}.
 Nach Abzug der feststehenden Werte bleiben {n}.|After subtracting the fixed values, {n} remains.
 Prüfe „{equation}“ und grenze damit den Wert für {field} ein.|Use “{equation}” to narrow down the value for {field}.
+Prüfe, welche Regelfelder noch fehlen und wohin die Pfeile gerade führen.|Check which rule tiles are still inactive and where the arrows lead now.
+Vergleiche die paarweisen Summen mit der Gesamtsumme.|Compare the pair sums with the total.
+Prüfe die Folgerungen in Reihenfolge. Eine wahre Aussage kann trotzdem unbegründet sein.|Check the inferences in order. Even a true statement can be unsupported.
 Verfolge den markierten Eingang {n} zu den blauen und gelben Messpunkten.|Follow the highlighted input {n} to the blue and yellow readings.
 Gehe die Aussagen von {name} der Reihe nach durch.|Work through {name}'s statements in order.
 Prüfe das Zahlenfeld bei {where} mit der {n}.|Check the clue of {n} at {where}.

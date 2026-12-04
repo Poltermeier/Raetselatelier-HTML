@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=16";
+import { translate } from "./language.js?v=18";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -42,7 +42,10 @@ rekonstruktion|Choose the pieces that tile the whole silhouette. You may rotate 
 farbenkarte|Color the rectangles with as few colors as possible. Rectangles sharing an edge need different colors. Rectangles that meet at a single corner may share a color.
 zahlenfolge|Fill in the missing number or pick the number that does not fit. The same rule should apply to the entire sequence.
 zahlenlabyrinth|Start in the top row and reach the bottom row. Repeat the displayed divisibility cycle. Move horizontally or vertically to an unused neighboring cell. Click a cell on your path to go back to it.
-wettlogik|Follow the objective of each task. For a wager, accept only if the expected net gain is positive. For a strategy question, compare the available choices. All stakes and winnings are fictional points.
+regelmutation|Reach the star and activate all rule tiles on the way. Arrows are commands. The current rules may change the actual direction. A rule tile changes future moves the first time you enter it. The start, star and rule tiles are always passable.
+widerspruchsmechanik|Change as few right-hand sides as possible. Each variable is an integer from 1 to 6. The repaired system must have exactly one assignment. Any minimal repair counts.
+unzuverlaessiger-solver|Mark the first inference that does not necessarily follow from earlier statements. On Hard, also build a counterexample. The objects must satisfy every statement before the selected inference and make that inference false.
+wettlogik|Compare the options against the objective of the task. Accept a fictional points wager only if its expected value is positive.
 schaltmatrix|Turn every light off. + toggles its lamp and the orthogonal neighbors. × toggles diagonals and its own lamp. — toggles the entire row. Two presses cancel out.
 netzwerktopologie|Switch the dashed connections on or off. Thick fixed connections remain. The shortest route counts links. Keep the network connected after removing any single active connection and satisfy all the conditions below the board.
 stromnetz|Use the Lines panel to set each flow in the direction of its arrow. The second number is the upper limit. Sources supply the stated amounts. Junctions pass on everything they receive. Consumers must receive exactly their demand. You can group several nodes and balance only the lines that cross the group's boundary.

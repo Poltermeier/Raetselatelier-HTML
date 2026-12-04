@@ -3,7 +3,7 @@ import random
 import time
 
 from .puzzle import LogicalProofMissing
-from .solver import Propagation, SearchLimit
+from .solver import AllDifferent, Propagation, SearchLimit
 
 CLASSIC_LEVELS = ("leicht", "mittel", "schwer", "experte")
 STANDARD_LEVELS = CLASSIC_LEVELS[1:3]
@@ -99,3 +99,65 @@ def tune_difficulty(puzzle, target, *, deadline):
     puzzle.analysis.update(difficulty_note="Einstufung anhand der Regelanwendungen im nachgewiesenen Lösungsweg.",
                            difficulty_technique=method, difficulty_rule_waves=rounds)
     return puzzle
+
+
+def measure_difficulty(puzzle, *, deadline):
+    """Measure a batched deduction path with each round evaluated from one snapshot."""
+    model = puzzle.model
+    domains = {key: {puzzle.givens[key]} if key in puzzle.givens else values.copy()
+               for key, values in model.domains.items()}
+    techniques = ("peer_elimination", "hidden_single", "hall_pairs")
+    difficulty_order = {name: index for index, name in enumerate(
+        (*techniques[:2], "local_constraint", techniques[2]))}
+    hardest = None
+    depths = dict.fromkeys(domains, 0)
+    length = bottlenecks = 0
+    availability = []
+    while any(len(values) > 1 for values in domains.values()):
+        moves = {}
+        for rule in model.constraints:
+            if time.monotonic() > deadline:
+                raise SearchLimit("Zeitlimit bei der Erfassung der Schwierigkeitsmetriken")
+            rule_depth = 1 + max((depths[key] for key in rule.keys), default=0)
+            if isinstance(rule, AllDifferent):
+                passes = zip(techniques, ((False, False), (True, False), (True, True)))
+            else:
+                passes = [("local_constraint", None)]
+            for technique, flags in passes:
+                trial = {key: domains[key].copy() for key in rule.keys}
+                if flags is None:
+                    rule.reduce(trial)
+                else:
+                    hidden, pairs = flags
+                    rule.reduce_with_techniques(trial, hidden=hidden, pairs=pairs)
+                rank = difficulty_order[technique]
+                for key in trial:
+                    for value in domains[key] - trial[key]:
+                        removed = moves.setdefault(key, {})
+                        candidate = (rank, rule_depth)
+                        removed[value] = min(removed.get(value, candidate), candidate)
+        availability.append(len(moves))
+        if not moves:
+            break
+        # Exhaust the current weakest technique before accepting a stronger one.
+        rank = min(strength for removed in moves.values() for strength, _ in removed.values())
+        hardest = rank if hardest is None else max(hardest, rank)
+        bottlenecks += int(len(moves) == 1 and rank > 0)
+        for key, removed in moves.items():
+            applicable = {value: depth for value, (strength, depth) in removed.items() if strength == rank}
+            if applicable:
+                domains[key].difference_update(applicable)
+                depths[key] = max(depths[key], max(applicable.values()))
+                length += 1
+
+    # Circuit givens are measurements on gates rather than prefilled inputs.
+    editable = sum(key not in puzzle.givens and len(values) > 1 for key, values in model.domains.items())
+    return {
+        "hardest_technique": None if hardest is None else tuple(difficulty_order)[hardest],
+        "deduction_depth": max(depths.values(), default=0),
+        "forced_moves_available": availability,
+        "bottleneck_count": bottlenecks,
+        "proof_length": length,
+        "information_density": len(puzzle.givens) / editable if editable else None,
+        "complete": all(len(values) == 1 for values in domains.values()),
+    }

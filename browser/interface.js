@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=16";
+import { locale, translate } from "./language.js?v=18";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -866,6 +866,7 @@ function applyOperations(operations) {
             announce("puzzle", args);
             break;
         case "board-unfinished": remindAboutHiddenFields(widget, args[0]); break;
+        case "decision-simulation": announce("decision-simulation", args[0]); break;
         case "puzzle-progress": announce("progress", args); break;
         case "resume-failed": announce("resume-failed", args[0]); break;
         case "puzzle-solved": announce("solved", args[0]); break;

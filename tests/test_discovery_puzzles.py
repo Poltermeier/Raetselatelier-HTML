@@ -138,6 +138,18 @@ class DiscoveryPuzzleTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate("wettlogik", 0, "leicht", wager_scenario="kelly")
 
+    def test_decision_revision_round_trips_without_reframing_legacy_seeds(self):
+        for level, scenario in (("leicht", "bus"), ("experte", "monty_hall")):
+            with self.subTest(scenario=scenario):
+                old = generate("wettlogik", 42, level, wager_version=3, wager_scenario=scenario)
+                new = generate("wettlogik", 42, level, wager_scenario=scenario)
+                self.assertIn("stake", old.view)
+                self.assertIn("choices", new.view)
+                self.assertFalse(new.analysis["mathematically_unique"])
+                for puzzle in (old, new):
+                    key, seed, level, options, _ = unpack_checkpoint(pack_checkpoint(puzzle, {}, [], {}))
+                    self.assertEqual(generate(key, seed, level, **options).export(True), puzzle.export(True))
+
     def test_paradox_probability_examples(self):
         dice = ((0, 0, 4, 4, 4, 4), (3,)*6, (2, 2, 2, 2, 6, 6), (1, 1, 1, 5, 5, 5))
         for a, b in zip(dice, dice[1:]+dice[:1]):

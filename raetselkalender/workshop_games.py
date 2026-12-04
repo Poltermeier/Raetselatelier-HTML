@@ -9,7 +9,7 @@ import string
 
 from .card_code_matches import validate_entries
 from .puzzle import Puzzle
-from .solver import Model,Table
+from .solver import Model, Table, deduce
 
 WORKSHOP_MODES=('crypto','target24','circuit','pentomino','row-shift','pipes')
 ALPHABET=string.ascii_uppercase
@@ -185,9 +185,14 @@ class CircuitPuzzle(Puzzle):
         return super().check(values)
 
 
-def circuits(seed,difficulty):
-    rng=random.Random(seed);n=4 if difficulty=='mittel' else 6;inputs=list(ALPHABET[:n]);layers=3 if n==4 else 4
-    width=3 if n==4 else 4
+def circuits(seed, difficulty, *, circuit_version=2):
+    medium = difficulty == "mittel"
+    if circuit_version == 1:
+        n, width, layers = (4, 3, 3) if medium else (6, 4, 4)
+    else:
+        n, width, layers = (3, 3, 2) if medium else (5, 4, 3)
+    rng = random.Random(seed)
+    inputs = list(ALPHABET[:n])
     for _ in range(1600):
         gates=[];previous=inputs.copy()
         for layer in range(layers):
@@ -200,9 +205,22 @@ def circuits(seed,difficulty):
                 if {key for gate in group for key in gate['inputs']}==set(previous):break
             else:break
             gates.extend(group);previous=[g['id'] for g in group]
-        if len(gates)!=width*layers or {g['op'] for g in gates}!={'AND','OR','NOT','XOR'}:continue
+        if len(gates) != width * layers:
+            continue
+        required_ops = 4 if circuit_version == 1 or not medium else 3
+        if len({g["op"] for g in gates}) < required_ops:
+            continue
         view=dict(kind='activity',mode='circuit',inputs=inputs,gates=gates,layers=layers)
         keys=inputs+[g['id'] for g in gates]
+        domains = {key: {0, 1} for key in keys}
+        if circuit_version == 2:
+            local_rules = []
+            for gate in gates:
+                parents = tuple(gate["inputs"])
+                rows_for_gate = tuple(bits + (gate_value(gate["op"], bits),)
+                                      for bits in product((0, 1), repeat=len(parents)))
+                local_rules.append(Table(parents + (gate["id"],), rows_for_gate))
+            local_model = Model(domains, local_rules)
         rows=tuple(tuple(circuit_values(view,dict(zip(inputs,bits))).values()) for bits in product((0,1),repeat=n))
         output_keys=[g['id'] for g in gates if g['layer']==layers-1]
         positions={key:i for i,key in enumerate(keys)}
@@ -220,28 +238,38 @@ def circuits(seed,difficulty):
                     targets.append(key);helpers.append(key)
                 if len(helpers)>=2:break
             if len(matching(targets,source))!=1:continue
-            if len(matching(helpers,source))<(4 if n==4 else 8):continue
+            if len(matching(helpers,source)) < (4 if medium else 8):continue
             needed=[key for key in output_keys if len(matching([k for k in targets if k!=key],source))>1]
             if len(needed)<2:continue
             # A small intermediate measurement may help, but cannot replace
             # reasoning back from the final stage.
-            if not helpers and n==4:
+            if not helpers and circuit_version == 1 and medium:
                 for key in candidates:
                     helpful=targets+[key]
                     if len(matching([key],source))>=4 and sum(len(matching([k for k in helpful if k!=out],source))>1 for out in output_keys)>=2:
                         targets=helpful;helpers=[key];break
+            if circuit_version == 2 and not deduce(
+                    local_model, {key: source[positions[key]] for key in targets}, trace=False).solved:
+                continue
             selected=chosen,targets,helpers;break
         if selected is None:continue
         chosen,targets,helpers=selected;solution=dict(zip(keys,rows[chosen]));givens={k:solution[k] for k in targets}
         view.update(targets=givens.copy(),output_targets=output_keys,helper_targets=helpers)
+        if circuit_version == 2:
+            view["circuit_version"] = 2
+        model = local_model if circuit_version == 2 else Model(domains, [Table(tuple(keys), rows)])
         p=CircuitPuzzle('logikschaltungen','Logikschaltungen',
             'Bestimme die 0/1-Eingänge durch Zurückfolgern aus den vorgegebenen Ausgängen der letzten Stufe. '
             'Zusätzliche gelbe Zwischenmessungen dienen als Hilfe. AND (UND) liefert 1, wenn beide Eingänge 1 sind; '
             'OR (ODER), wenn mindestens einer 1 ist. NOT (NICHT) kehrt 0 und 1 um; '
             'XOR liefert 1, wenn genau einer der beiden Eingänge 1 ist. '
             'Klicke die Eingabefelder: leer / 0 / 1 / leer.',
-            Model({k:{0,1} for k in keys},[Table(tuple(keys),rows)]),solution,givens,view,seed,difficulty)
-        p.certify();p.analysis.update(rules_verified=True,model_role='accepted_answers');return p
+            model,solution,givens,view,seed,difficulty)
+        p.certify()
+        p.analysis.update(rules_verified=True)
+        if circuit_version == 1:
+            p.analysis["model_role"] = "accepted_answers"
+        return p
     raise ValueError('Keine eindeutige Logikschaltung mit relevanten Endausgängen gefunden')
 
 

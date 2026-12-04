@@ -2,8 +2,10 @@ import time
 import unittest
 
 from raetselkalender.catalog import generate
-from raetselkalender.difficulty import CLASSIC_LEVELS, grade
-from raetselkalender.solver import Propagation
+from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
+from raetselkalender.difficulty import CLASSIC_LEVELS, grade, measure_difficulty
+from raetselkalender.puzzle import Puzzle
+from raetselkalender.solver import AllDifferent, Model, Propagation, Table
 
 
 class DifficultyTests(unittest.TestCase):
@@ -21,3 +23,44 @@ class DifficultyTests(unittest.TestCase):
                 self.assertEqual(puzzle.analysis["difficulty_technique"], technique)
                 self.assertTrue(puzzle.analysis["unique"])
                 self.assertTrue(puzzle.analysis["logical_solvable"])
+
+    def test_metrics_use_local_steps_for_grids_and_circuits(self):
+        for kind, seed in (("formen-sudoku", 729), ("logikschaltungen", 42)):
+            with self.subTest(kind=kind):
+                puzzle = generate(kind, seed, "mittel")
+                metrics = puzzle.analysis["difficulty_metrics"]
+                available = metrics["forced_moves_available"]
+                self.assertTrue(metrics["complete"])
+                self.assertTrue(all(count > 0 for count in available))
+                self.assertLessEqual(metrics["deduction_depth"], len(available))
+                self.assertLessEqual(metrics["proof_length"], sum(available))
+                self.assertGreaterEqual(metrics["proof_length"], metrics["deduction_depth"])
+                self.assertGreater(metrics["information_density"], 0)
+
+    def test_circuit_versions_preserve_old_checkpoints_and_reduce_depth(self):
+        for level, old_depth, new_depth in (("mittel", 3, 2), ("schwer", 4, 3)):
+            with self.subTest(level=level):
+                legacy = generate("logikschaltungen", 42, level, circuit_version=1)
+                payload = pack_checkpoint(legacy, {}, [], {}).replace('{"circuit_version": 1}', '{}')
+                kind, seed, restored_level, options, _ = unpack_checkpoint(payload)
+                restored = generate(kind, seed, restored_level, **options)
+                self.assertEqual(restored.view, legacy.view)
+                self.assertEqual(restored.view["layers"], old_depth)
+                current = generate(kind, seed, level)
+                self.assertEqual(current.view["layers"], new_depth)
+                self.assertTrue(current.analysis["didactic_logical"])
+                self.assertEqual(current.check({key: current.solution[key] for key in current.editable})[0], "correct")
+
+    def test_available_moves_count_distinct_fields_before_applying_a_round(self):
+        inequality = AllDifferent(("a", "b"))
+        copy_value = Table(("b", "c"), ((0, 0), (1, 1)))
+        model = Model({key: {0, 1} for key in "abcd"},
+                      [inequality, copy_value, inequality, AllDifferent(("a", "d"))])
+        puzzle = Puzzle("example", "Example", "", model,
+                        {"a": 0, "b": 1, "c": 1, "d": 1}, {"a": 0}, {}, 0, "mittel")
+        metrics = measure_difficulty(puzzle, deadline=time.monotonic() + 2)
+        self.assertEqual(metrics["forced_moves_available"], [2, 1])
+        self.assertEqual(metrics["deduction_depth"], 2)
+        self.assertEqual(metrics["bottleneck_count"], 1)
+        self.assertEqual(metrics["proof_length"], 3)
+        self.assertEqual(metrics["hardest_technique"], "local_constraint")

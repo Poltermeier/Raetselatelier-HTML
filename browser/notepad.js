@@ -1,4 +1,10 @@
+import { copy } from "./language.js?v=18";
+
 const dialog = document.getElementById("notepad-dialog");
+const dock = document.getElementById("notepad-dock");
+const panel = document.getElementById("notepad-panel");
+const pin = document.getElementById("notepad-pin");
+const wide = matchMedia("(min-width: 1150px)");
 const text = document.getElementById("notepad-text");
 const drawing = document.getElementById("notepad-drawing");
 const undo = document.getElementById("notepad-undo");
@@ -61,8 +67,39 @@ drawing.addEventListener("pointermove", (event) => {
     stroke.push(next);
 });
 for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) drawing.addEventListener(event, stop);
+function close(restoreFocus = false) {
+    pointer = null;
+    if (dialog.open) dialog.close();
+    if (!dock.hidden) {
+        dock.hidden = true;
+        dialog.append(panel);
+        pin.dataset.copy = "notepadPin";
+        pin.textContent = copy("notepadPin");
+        if (restoreFocus) document.getElementById("game-notepad").focus();
+    }
+}
+
 dialog.addEventListener("close", () => { pointer = null; });
-document.getElementById("notepad-close").addEventListener("click", () => dialog.close());
+document.getElementById("notepad-close").addEventListener("click", () => close(true));
+wide.addEventListener("change", () => {
+    if (!wide.matches && !dock.hidden) {
+        close();
+        if (!document.getElementById("game-page").hidden) dialog.showModal();
+    }
+});
+pin.addEventListener("click", () => {
+    if (!dock.hidden) {
+        close();
+        dialog.showModal();
+        return;
+    }
+    dialog.close();
+    dock.append(panel);
+    dock.hidden = false;
+    pin.dataset.copy = "notepadUnpin";
+    pin.textContent = copy("notepadUnpin");
+    pin.focus();
+});
 undo.addEventListener("click", () => {
     pointer = null;
     strokes.pop();
@@ -70,7 +107,7 @@ undo.addEventListener("click", () => {
 });
 
 function clear() {
-    if (dialog.open) dialog.close();
+    close();
     text.value = "";
     pointer = null;
     strokes.length = 0;
@@ -79,7 +116,9 @@ function clear() {
 
 export const notepad = {
     open() {
-        if (!finished && !dialog.open) dialog.showModal();
+        if (finished) return;
+        if (!dock.hidden) text.focus();
+        else if (!dialog.open) dialog.showModal();
     },
     start(key, restored = false) {
         if (restored && key === puzzleKey) return;

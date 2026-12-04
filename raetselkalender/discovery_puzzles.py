@@ -8,12 +8,17 @@ import random
 from .difficulty import CLASSIC_LEVELS
 from .puzzle import LogicalProofMissing, Puzzle
 from .solver import Model
-from .wager_decisions import WAGER_DECISIONS, WagerDecision
+from .wager_decisions import DECISION_REVISIONS, NEW_DECISIONS, WAGER_DECISIONS, WagerDecision
 from .wager_scenarios import WAGER_SCENARIOS
 
 
-WAGER_POOLS = dict(zip(CLASSIC_LEVELS, (standard + decisions
+LEGACY_WAGER_POOLS = dict(zip(CLASSIC_LEVELS, (standard + decisions
                                        for standard, decisions in zip(WAGER_SCENARIOS, WAGER_DECISIONS, strict=True))))
+
+WAGER_POOLS = {
+    level: tuple(DECISION_REVISIONS.get(entry.key, entry) for entry in LEGACY_WAGER_POOLS[level]) + new
+    for level, new in zip(CLASSIC_LEVELS, NEW_DECISIONS, strict=True)
+}
 
 TITLES = {
     "musterwiedererkennung": "Musterwiedererkennung",
@@ -21,7 +26,7 @@ TITLES = {
     "farbenkarte": "Farbenkarte",
     "zahlenfolge": "Zahlenfolge",
     "zahlenlabyrinth": "Zahlenlabyrinth",
-    "wettlogik": "Wettlogik",
+    "wettlogik": "Entscheidungslogik",
 }
 
 RULES = {
@@ -30,7 +35,7 @@ RULES = {
     "farbenkarte": "Färbe die Rechtecke mit möglichst wenigen Farben. Zwei Rechtecke mit einer gemeinsamen Kante brauchen verschiedene Farben. An einer einzelnen Ecke dürfen sich gleiche Farben berühren.",
     "zahlenfolge": "Setze die fehlende Zahl ein oder wähle die Zahl aus, die nicht zur Folge passt. Dieselbe Regel soll für die gesamte Folge gelten.",
     "zahlenlabyrinth": "Beginne in der obersten Zeile und erreiche die unterste. Wiederhole die angezeigte Teilbarkeitsfolge. Gehe waagerecht oder senkrecht auf ein freies Nachbarfeld. Mit einem Klick auf ein Feld im Pfad kannst du bis dorthin zurückgehen.",
-    "wettlogik": "Entscheide nach dem Ziel der Aufgabe. Bei einer Punktewette nimmst du nur bei positivem Erwartungswert an. Bei einer Strategiewahl vergleichst du die angebotenen Möglichkeiten. Alle Einsätze und Gewinne sind fiktive Punkte.",
+    "wettlogik": "Vergleiche die Möglichkeiten anhand des Ziels der Aufgabe. Nimm eine fiktive Punktewette nur bei positivem Erwartungswert an.",
 }
 
 
@@ -513,27 +518,31 @@ def legacy_wager_event(rng, level):
                    "Your first choice is wrong with probability 2/3. In those cases, switching always wins."))
 
 
-def betting_logic(seed, difficulty, *, wager_version=3, wager_scenario=None):
+def betting_logic(seed, difficulty, *, wager_version=4, wager_scenario=None):
     rng = random.Random(seed)
     level = stage(difficulty)
     details = {}
-    if wager_version == 3:
-        pool = WAGER_POOLS[difficulty]
+    if wager_version in (3, 4):
+        pools = LEGACY_WAGER_POOLS if wager_version == 3 else WAGER_POOLS
+        pool = pools[difficulty]
         selected = rng.choice(pool)
         if wager_scenario is not None:
             selected = next((entry for entry in pool if entry.key == wager_scenario), None)
             if selected is None:
-                raise ValueError("Dieses Wettlogik-Szenario ist auf der gewählten Stufe nicht verfügbar.")
+                raise ValueError("Dieses Szenario ist auf der gewählten Stufe nicht verfügbar.")
             details["requested_scenario"] = wager_scenario
         details["wager_version"] = wager_version
         if isinstance(selected, WagerDecision):
             flip = rng.randrange(2)
             choices = selected.choices[::-1] if flip else selected.choices
-            return make_puzzle("wettlogik", seed, difficulty,
+            puzzle = make_puzzle("wettlogik", seed, difficulty,
                                dict(scenario=selected.prompt, argument=selected.explanation, choices=choices,
                                     hint=selected.hint, scenario_id=selected.key, scenario_title=selected.title,
                                     **details),
                                {"answer": selected.answer ^ flip}, unique=True)
+            if wager_version == 4:
+                puzzle.analysis["mathematically_unique"] = False
+            return puzzle
     elif wager_version == 2:
         selected = rng.choice(WAGER_SCENARIOS[level])
     if wager_version == 1:

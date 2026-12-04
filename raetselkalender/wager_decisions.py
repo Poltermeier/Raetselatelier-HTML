@@ -181,3 +181,53 @@ WAGER_DECISIONS = (
              "After skipping r applicants, if the best arrives at position k > r, the previous record must be among the first r, with chance r/(k−1). Averaging over k gives about 37.1% for r = 37 and just 5.2% for r = 1. For large lists the optimal fraction approaches 1/e, about 37%.")),
     ),
 )
+
+
+# These cases replace the wager framing while keeping their scenario IDs.
+DECISION_REVISIONS = {
+    "bus": WagerDecision("bus", ("Busfahrplan", "Bus timetable"),
+        ("Ein Bus fährt alle zehn Minuten. Deine Ankunft ist im Intervall gleichverteilt. Wie wahrscheinlich ist eine Wartezeit von höchstens drei Minuten?",
+         "A bus leaves every ten minutes. You arrive at a uniformly random time within the interval. How likely are you to wait at most three minutes?"),
+        (("30 %", "30%"), ("70 %", "70%")), 0,
+        ("Betrachte die letzten drei Minuten vor der Abfahrt.", "Consider the last three minutes before departure."),
+        ("Drei der zehn Minuten liegen höchstens drei Minuten vor der Abfahrt.", "Three of the ten minutes are at most three minutes before departure.")),
+    "monty_hall": WagerDecision("monty_hall", ("Drei Türen", "Three doors"),
+        ("Hinter einer zufälligen Tür liegt ein Preis. Nach deiner Wahl öffnet der Gastgeber immer eine der anderen Türen ohne Preis und bietet dir den Wechsel an. Welche Strategie findet den Preis häufiger?",
+         "A prize is behind a uniformly random door. After your choice, the host always opens another door without the prize and offers you a switch. Which strategy finds the prize more often?"),
+        (("Wechseln", "Switch"), ("Bleiben", "Stay")), 0,
+        ("Wann lagst du mit der ersten Wahl falsch?", "When was your first pick wrong?"),
+        ("Mit Wahrscheinlichkeit 2/3 lagst du zuerst falsch. In genau diesen Fällen führt der Wechsel zum Preis.", "Your first choice is wrong with probability 2/3. Switching wins in exactly those cases.")),
+    "quality_check": WagerDecision("quality_check", ("Qualitätskontrolle", "Quality inspection"),
+        ("Ein Prüfer markiert alle 20 defekten Teile und zusätzlich 49 intakte. Welcher Anteil der markierten Teile ist tatsächlich defekt?",
+         "An inspector flags all 20 faulty parts and 49 good parts. What fraction of the flagged parts is actually faulty?"),
+        (("20 von 69", "20 out of 69"), ("49 von 69", "49 out of 69")), 0,
+        ("Zähle nur die Teile mit Markierung.", "Count only flagged parts."),
+        ("Von den 69 markierten Teilen sind 20 defekt.", "Of the 69 flagged parts, 20 are faulty.")),
+}
+
+NEW_DECISIONS = (
+    (WagerDecision("umbrella", ("Regenschauer", "Rain shower"),
+        ("Morgen regnet es mit einer Wahrscheinlichkeit von 30 %. Ohne Schirm kostet dich ein Schauer 20 Minuten. Einen Schirm mitzunehmen kostet dich immer 4 Minuten. Was kostet im Mittel weniger Zeit?",
+         "Tomorrow there is a 30% chance of rain. Without an umbrella, a shower costs you 20 minutes. Carrying an umbrella always costs you 4 minutes. Which costs less time on average?"),
+        (("Schirm mitnehmen", "Take an umbrella"), ("Ohne Schirm gehen", "Go without an umbrella")), 0,
+        ("Wende die Regenwahrscheinlichkeit auf die 20 Minuten an.", "Apply the rain probability to the 20 minutes."),
+        ("Ohne Schirm verlierst du im Mittel 0,30 × 20 = 6 Minuten. Mit Schirm sind es 4 Minuten.", "Without an umbrella the average cost is 0.30 × 20 = 6 minutes. With an umbrella it is 4 minutes.")),),
+    (WagerDecision("route_delay", ("Zwei Arbeitswege", "Two commutes"),
+        ("Weg A dauert immer 24 Minuten. Weg B dauert in drei von vier Fällen 20 Minuten, sonst 40 Minuten. Welcher Weg ist im Mittel schneller?",
+         "Route A always takes 24 minutes. Route B takes 20 minutes three times out of four and 40 minutes otherwise. Which route is faster on average?"),
+        (("Weg A", "Route A"), ("Weg B", "Route B")), 0,
+        ("Gewichte beide möglichen Zeiten auf Weg B.", "Weight both possible times on route B."),
+        ("Weg B dauert im Mittel (3 × 20 + 40) / 4 = 25 Minuten. Weg A ist eine Minute schneller.", "Route B averages (3 × 20 + 40) / 4 = 25 minutes. Route A is one minute faster.")),),
+    (WagerDecision("flood_alarm", ("Pegelalarm", "Water level alarm"),
+        ("An 10 von 1000 Tagen gibt es Hochwasser. Der Alarm meldet 9 dieser Tage und zusätzlich 99 Tage ohne Hochwasser. Ist bei einem Alarm Hochwasser wahrscheinlicher als kein Hochwasser?",
+         "On 10 out of 1,000 days there is a flood. The alarm flags 9 of those days and another 99 days without flooding. When the alarm goes off, is flooding more likely than no flooding?"),
+        (("Ja", "Yes"), ("Nein", "No")), 1,
+        ("Vergleiche echte und falsche Alarme.", "Compare true and false alarms."),
+        ("Nur 9 der 108 Alarme melden tatsächliches Hochwasser. Das entspricht 1/12.", "Only 9 of the 108 alarms indicate actual flooding. That is 1/12.")),),
+    (WagerDecision("capacity", ("Ersatzgerät", "Backup device"),
+        ("Zwei Geräte fallen unabhängig mit je 10 % Wahrscheinlichkeit aus. Alternativ gibt es ein Gerät mit 98 % Zuverlässigkeit. Der Betrieb läuft, wenn mindestens ein Gerät funktioniert. Welche Variante ist zuverlässiger?",
+         "Two devices fail independently with probability 10% each. Alternatively, one device has 98% reliability. Operation continues when at least one device works. Which setup is more reliable?"),
+        (("Zwei Geräte", "Two devices"), ("Ein Gerät", "One device")), 0,
+        ("Berechne zuerst, wann beide Geräte ausfallen.", "First calculate when both devices fail."),
+        ("Beide Geräte fallen mit 0,1 × 0,1 = 1 % aus. Die Zuverlässigkeit beträgt also 99 % gegenüber 98 %.", "Both devices fail with probability 0.1 × 0.1 = 1%. Reliability is 99% compared with 98%.")),),
+)

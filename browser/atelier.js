@@ -1,11 +1,12 @@
-import { notepad } from "./notepad.js?v=1";
-import puzzles from "./catalog-data.js?v=6";
-import { preview } from "./previews.js?v=5";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=16";
-import { englishRules } from "./game-rules.js?v=16";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=63";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=13";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=13";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=2";
+import { notepad } from "./notepad.js?v=3";
+import puzzles from "./catalog-data.js?v=8";
+import { preview } from "./previews.js?v=7";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=18";
+import { englishRules } from "./game-rules.js?v=18";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=65";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=15";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=15";
 
 
 const $ = (id) => document.getElementById(id);
@@ -252,6 +253,7 @@ function applyLocale() {
     if (lesson) renderLesson();
     if ($("statistics-dialog").open) renderStatistics(puzzles);
     if (current) updateGameDetails();
+    renderSimulation();
     renderPreview($("catalog-art"), byId.get("pontifex-hashikake"));
 }
 
@@ -417,7 +419,9 @@ function makeGameToolbar(main) {
     const technicalText = document.createElement("p");
     technicalText.id = "game-tech-text";
     technicalText.className = "game-tech";
-    technical.append(technicalTitle, technicalText);
+    const metrics = document.createElement("dl");
+    metrics.id = "game-difficulty-metrics";
+    technical.append(technicalTitle, technicalText, metrics);
     const pin = document.createElement("button");
     pin.type = "button";
     pin.className = "mobile-pin-toolbar";
@@ -489,6 +493,39 @@ function updateGameDetails() {
     gameDetailsToggleLabel();
     const { puzzle, meta, rules, kind } = current;
     $("game-tech-text").textContent = translate(meta);
+    const metricsList = $("game-difficulty-metrics");
+    metricsList.replaceChildren();
+    if (current.metrics) {
+        const m = current.metrics;
+        const labels = {
+            peer_elimination: ["Ausschluss durch feste Werte", "Peer elimination"],
+            hidden_single: ["Einzige Position", "Hidden single"],
+            local_constraint: ["Lokale Rätselregel", "Local puzzle rule"],
+            hall_pairs: ["Kandidatenpaare", "Candidate pairs"],
+        };
+        const steps = m.forced_moves_available;
+        const range = steps.length ? `${Math.min(...steps)}–${Math.max(...steps)}` : "0";
+        const single = steps.filter(count => count === 1).length;
+        const availability = pick([`${range} · ${single} von ${steps.length} Runden mit nur einem Schritt`,
+            `${range} · ${single} of ${steps.length} rounds with only one move`]);
+        const density = m.information_density === null ? "–" :
+            new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 1 }).format(m.information_density);
+        const rows = [
+            [["Schwierigste Technik", "Hardest technique"], m.hardest_technique ? pick(labels[m.hardest_technique]) : "–"],
+            [["Tiefe der Schlusskette", "Deduction depth"], m.deduction_depth],
+            [["Verfügbare nächste Schritte je Runde", "Available next moves per round"], availability],
+            [["Engpässe", "Bottlenecks"], m.bottleneck_count],
+            [["Schritte im Lösungsweg", "Proof steps"], m.proof_length],
+            [["Vorgaben im Verhältnis zu offenen Feldern", "Givens relative to open fields"], density],
+        ];
+        for (const [label, value] of rows) {
+            const term = document.createElement("dt");
+            const description = document.createElement("dd");
+            term.textContent = pick(label);
+            description.textContent = String(value);
+            metricsList.append(term, description);
+        }
+    }
     $("game-rules-text").textContent = locale() === "en" ? englishRules(puzzle, rules) : rules || puzzle.rules[0];
     $("game-tool-undo").hidden = ["chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "hearts"].includes(kind);
     // Keep unavailable actions out of menus while leaving their native commands intact.
@@ -541,12 +578,13 @@ document.addEventListener("atelier:generation-cancellable", () => {
     $("setup-loading-cancel").hidden = !setup.open;
     $("resume-feedback-cancel").hidden = !restoring;
 });
-document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key, restored] }) => {
+document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key, restored, metrics] }) => {
     const puzzle = byId.get(id);
     if (!puzzle) return;
     const previous = restored ? checkpoint : null;
     notepad.start(key, restored);
-    current = { puzzle, difficulty, kind, meta, rules, key, completed: false };
+    setSimulation(null);
+    current = { puzzle, difficulty, kind, meta, rules, key, metrics, completed: false };
     startPuzzleStatistics(id, key, previous);
     if (!restored) {
         checkpoint = null;
@@ -561,6 +599,8 @@ document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, me
     if (setup.open) setup.close();
     showGame();
 });
+
+document.addEventListener("atelier:decision-simulation", ({ detail }) => setSimulation(detail));
 
 document.addEventListener("atelier:assistance", ({ detail }) => {
     useAssistance(detail);

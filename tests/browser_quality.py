@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
+from raetselkalender.catalog import generate
+from raetselkalender.meta_logic import actual_direction, mutate, mutation_start
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -99,6 +101,109 @@ def lock_and_notepad(page):
     expect(undo).to_be_disabled()
     assert not drawing.evaluate("canvas => canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(Boolean)")
     print("Browser: führende Null, Zahlenprüfung und Notizblock-Lebenszyklus geprüft", flush=True)
+
+
+def pinned_notes_and_simulation(page):
+    page.set_viewport_size({"width": 1440, "height": 900})
+    choose(page, "kombinationsschloss", seed="0", level="Mittel")
+    game_ready(page, "kombinationsschloss")
+    notes = page.locator("#game-notepad")
+    notes.click()
+    field = page.locator("#notepad-text")
+    field.fill("Notiz bleibt beim Anheften erhalten")
+    page.locator("#notepad-drawing").click(position={"x": 40, "y": 45})
+    page.locator("#notepad-pin").click()
+    dock = page.locator("#notepad-dock")
+    expect(dock).to_be_visible()
+    expect(page.locator("#notepad-dialog")).to_be_hidden()
+    assert dock.bounding_box()["x"] > page.locator("#atelier").bounding_box()["x"]
+    code = page.get_by_label("Dein vierstelliger Code", exact=True)
+    code.fill("02")
+    expect(field).to_have_value("Notiz bleibt beim Anheften erhalten")
+    expect(page.locator("#notepad-undo")).to_be_enabled()
+    page.set_viewport_size({"width": 390, "height": 850})
+    expect(page.locator("#notepad-dialog")).to_be_visible()
+    expect(field).to_have_value("Notiz bleibt beim Anheften erhalten")
+    expect(page.locator("#notepad-undo")).to_be_enabled()
+    page.locator("#notepad-close").click()
+    code.fill("0258")
+    expect(field).to_have_value("")
+
+    page.locator("#back-to-catalog").click()
+    page.locator('.puzzle-card[data-puzzle="wettlogik"]').evaluate("(card) => card.click()")
+    expect(page.locator("#setup-title")).to_have_text("Entscheidungslogik")
+    expect(page.locator("#setup-start button")).to_be_enabled(timeout=40000)
+    page.locator("#setup-options").get_by_role("button", name="Leicht", exact=True).click()
+    page.get_by_role("combobox", name="Szenario").select_option(label="Busfahrplan")
+    page.locator("#setup-start button").click()
+    game_ready(page, "wettlogik")
+    simulation = page.locator("#decision-simulation")
+    expect(simulation).to_be_hidden()
+    page.get_by_role("button", name="70 %", exact=True).click()
+    expect(simulation).to_be_visible()
+    simulation.get_by_role("combobox").select_option("100")
+    simulation.get_by_role("button", name="Experiment simulieren").click()
+    expect(simulation.get_by_role("status")).to_contain_text("von 100 Ankünften")
+    page.locator("#back-to-catalog").click()
+    page.locator('.puzzle-card[data-puzzle="wettlogik"]').evaluate("(card) => card.click()")
+    expect(page.locator("#setup-start button")).to_be_enabled(timeout=40000)
+    page.get_by_role("combobox", name="Szenario").select_option(label="Kartenziehen")
+    page.locator("#setup-start button").click()
+    game_ready(page, "wettlogik")
+    page.get_by_role("button", name="Annehmen", exact=True).click()
+    expect(simulation).to_be_visible()
+    slider = simulation.get_by_role("slider")
+    slider.fill("1")
+    simulation.get_by_role("combobox").select_option("100")
+    simulation.get_by_role("button", name="Experiment simulieren").click()
+    expect(simulation.get_by_role("status")).to_contain_text("100 Erfolge")
+    print("Browser: Notizblock angedockt und zwei Szenarien simuliert", flush=True)
+
+
+def meta_logic_games(page):
+    page.set_viewport_size({"width": 390, "height": 850})
+    board = page.locator(".tk-role-board")
+    arrows = "↑→↓←"
+    kind = "regelmutation"
+    choose(page, kind, level="Mittel")
+    game_ready(page, kind)
+    puzzle = generate(kind, 42, "mittel")
+    state = mutation_start(puzzle.view)
+    route = puzzle.solution["commands"]
+    for index, command in enumerate(route):
+        move = board.get_by_role("button", name=f"{arrows[command]} · {arrows[actual_direction(state, command)]}", exact=True)
+        if index == 0:
+            move.focus()
+            move.press("Enter")
+            page.locator("#game-tool-undo button").click()
+        move.click()
+        state = mutate(puzzle.view, state, command)
+    expect(page.locator(".tk-role-success")).to_be_visible()
+
+    kind = "widerspruchsmechanik"
+    choose(page, kind, level="Mittel")
+    game_ready(page, kind)
+    puzzle = generate(kind, 42, "mittel")
+    for row, (original, corrected) in enumerate(zip(puzzle.view["right"], puzzle.solution["right"], strict=True), 1):
+        for _ in range(abs(corrected - original)):
+            symbol = "+" if corrected > original else "−"
+            board.get_by_role("button", name=f"{symbol} {row}", exact=True).click()
+    board.get_by_role("button", name="Reparatur prüfen").click()
+    expect(page.locator(".tk-role-success")).to_be_visible()
+
+    kind = "unzuverlaessiger-solver"
+    page.set_viewport_size({"width": 1440, "height": 900})
+    choose(page, kind, level="Schwer")
+    game_ready(page, kind)
+    puzzle = generate(kind, 42, "schwer")
+    board.get_by_role("button", name=f"Schritt {puzzle.solution['index']+1}", exact=True).click()
+    for row, mask in enumerate(puzzle.solution["objects"], 1):
+        for group, letter in enumerate("ABCD"):
+            if mask & (1 << group):
+                board.get_by_role("button", name=f"{letter}{row} –", exact=True).click()
+    board.get_by_role("button", name="Antwort prüfen").click()
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    print("Browser: drei neue Rätseltypen gelöst", flush=True)
 
 
 def smoke(page):
@@ -195,6 +300,8 @@ def main():
             try:
                 cancellation(page)
                 lock_and_notepad(page)
+                pinned_notes_and_simulation(page)
+                meta_logic_games(page)
                 smoke(page)
                 choose(page, "schachraetsel")
                 game_ready(page, "schachraetsel")

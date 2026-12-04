@@ -27,7 +27,7 @@ from raetselkalender.paired_maze import MAZE_TITLES, generate_maze
 from raetselkalender.placement_puzzles import valid_chess_placement, valid_water_placement
 
 
-FAST = {"wettlogik", "zahlenfolge", "zahlenlabyrinth", "gemeinsamer-teiler", "fehlende-zahl",
+FAST = {"wettlogik", "regelmutation", "widerspruchsmechanik", "unzuverlaessiger-solver", "zahlenfolge", "zahlenlabyrinth", "gemeinsamer-teiler", "fehlende-zahl",
         "farbenkarte", "rekonstruktion", "musterwiedererkennung"}
 MEDIUM = {"mini-sudoku", "distance", "twiddle", "friedman-zahlen", "schaltmatrix", "gruppen"}
 # These interactive games don't use a catalog generator. Browser smoke tests
@@ -115,6 +115,9 @@ def work(channel):
             row = {"status": "ok", "attempts": puzzle.analysis["generation_attempts"],
                    "candidate_seed": puzzle.analysis.get("generation_seed", seed),
                    "seconds": round(generation_seconds, 6)}
+            for key in ("difficulty_metrics", "difficulty_metrics_status"):
+                if key in puzzle.analysis:
+                    row[key] = puzzle.analysis[key]
         except Exception as error:
             row = {"status": "error", "cause": f"{type(error).__name__}: {error}",
                    "traceback": traceback.format_exc(), "seconds": round(time.monotonic() - started, 6)}

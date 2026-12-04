@@ -4,6 +4,8 @@ import tkinter as tk
 from tkinter import font as tk_font
 
 from .board_canvas import BoardEntry
+from .meta_logic import TITLES as META_TITLES
+from .meta_logic_ui import MetaLogicUI
 from .discovery_puzzles import TITLES, dimensions, pattern_at, reconstruct, valid_maze_step
 
 INK = "#233a32"
@@ -14,7 +16,7 @@ GLYPHS = ("●", "▲", "◆", "■", "✚")
 BOARD_TAG = ("activity-board",)
 
 
-class DiscoveryUI:
+class DiscoveryUI(MetaLogicUI):
     @staticmethod
     def discovery_text(german, english):
         return german
@@ -38,7 +40,9 @@ class DiscoveryUI:
         mode = self.puzzle.view["mode"]
         self.discovery_buttons = []
         self.discovery_feedback = None
-        if mode == "musterwiedererkennung":
+        if mode in META_TITLES:
+            self.render_meta_logic()
+        elif mode == "musterwiedererkennung":
             self.discovery_button("↻ Drehen", "↻ Rotate", self.rotate_discovery_pattern, 284, 67, 133)
         elif mode == "farbenkarte":
             for i, glyph in enumerate(GLYPHS[:4]):
@@ -138,9 +142,9 @@ class DiscoveryUI:
             "zahlenlabyrinth": self.paint_number_maze,
             "wettlogik": self.paint_betting_logic,
         }
-        height = painters[mode]()
-        self.canvas.configure(scrollregion=(0, 0, 364, height), cursor="hand2" if self.discovery_boxes else "")
         self.update_activity_controls()
+        height = self.paint_meta_logic() if mode in META_TITLES else painters[mode]()
+        self.canvas.configure(scrollregion=(0, 0, 364, height), cursor="hand2" if self.discovery_boxes else "")
         if mode == "wettlogik" and self.activity_state["submitted"]:
             for button in self.discovery_buttons:
                 button.configure(state="disabled")
@@ -437,7 +441,9 @@ class DiscoveryUI:
         self.dismiss_error(reset=True)
         feedback = self.discovery_feedback
         self.discovery_feedback = None
-        if state["submitted"] and mode != "wettlogik":
+        if state["submitted"] and mode in META_TITLES:
+            feedback = self.meta_logic_feedback()
+        elif state["submitted"] and mode != "wettlogik":
             if status == "incomplete":
                 feedback = ("Vervollständige zuerst deine Eingabe.", "Complete your answer first.")
             elif mode == "rekonstruktion":
@@ -452,7 +458,7 @@ class DiscoveryUI:
                 feedback = ("Prüfe, ob deine Regel bei allen anderen Zahlen gilt.",
                             "Check whether your rule fits all the other numbers.")
         if mode == "wettlogik" and state["submitted"]:
-            feedback = ("Die Begründung steht unter der Wette.", "The explanation appears below the bet.")
+            feedback = ("Die Begründung steht unter den Antwortmöglichkeiten.", "The explanation appears below the answer choices.")
         self.status.configure(text=self.discovery_text(*(feedback or ("", ""))), foreground=INK)
 
     def discovery_hint(self):
@@ -490,6 +496,8 @@ class DiscoveryUI:
             divisor = view["cycle"][len(entries) % len(view["cycle"])]
             return self.discovery_text(f"Beim nächsten Schritt ist der Teiler {divisor}. Prüfe auch, ob danach ein weiterer Schritt möglich ist.",
                                        f"The next divisor is {divisor}. Check if another step is possible after that.")
+        if mode in META_TITLES:
+            return self.meta_logic_hint()
         if "hint" in view:
             return self.discovery_text(*view["hint"])
         return self.discovery_text("Multipliziere Gewinn und Verlust jeweils mit ihrer Wahrscheinlichkeit. Welcher Beitrag ist größer?",

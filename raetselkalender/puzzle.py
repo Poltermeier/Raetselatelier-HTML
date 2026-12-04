@@ -74,6 +74,8 @@ class Puzzle:
         transparent = {"AllDifferent", "Sum", "FlowBalance", "GalaxyRegions", "TopologyRule"}
         if self.type_id in {"aquarium", "battleships", "nonogramm", "bild-nonogramm"}:
             transparent.add("Table")
+        if self.type_id == "logikschaltungen" and self.view.get("circuit_version") == 2:
+            transparent.add("Table")
         didactic = logical.solved and all(step["rule"] in transparent for step in logical.steps)
         self.analysis.update(unique=True, logical_solvable=logical.solved,
                              mathematically_unique=True, didactic_logical=didactic,

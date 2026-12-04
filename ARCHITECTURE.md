@@ -29,13 +29,15 @@ Das Rätselatelier wird als statische Anwendung auf GitHub Pages ausgeliefert. D
 
 `Puzzle.certify()` unterscheidet mathematische Eindeutigkeit, Lösbarkeit durch Constraint-Propagation und den engeren didaktischen Nachweis. Letzterer setzt einen vollständigen Pfad mit den als nachvollziehbar eingestuften Regeltypen voraus. Die Schwierigkeitsschätzung in `difficulty.py` ist heuristisch und gilt für ausgewählte Typen. Die verfügbaren Schwierigkeitsstufen werden pro Typ im Katalog bestimmt.
 
+Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficulty.py` zusätzlich Metriken im JSON-Export und in den Qualitätsberichten. Pro Runde werden alle Regeln auf demselben Kandidatenstand geprüft. Mehrere gleichzeitig erkennbare Streichungen für dasselbe Feld ergeben einen möglichen Schritt. Der Pfad schöpft einfachere Techniken aus, bevor er zu schwierigeren greift. Erfasst werden die stärkste benötigte Technik, die Tiefe der aus den beteiligten Kandidatenständen abgeleiteten Schlusskette, die verfügbaren Schritte je Runde, die tatsächlich ausgeführten Schritte insgesamt sowie die Vorgaben je offenem Modellfeld. Als Engpass zählt eine Runde mit genau einem verfügbaren Feld, wenn die Herleitung über einfache Ausschlüsse durch feste Werte hinausgeht. Die Metriken beschreiben diesen Modellpfad und verändern die bisherigen Stufengrenzen noch nicht.
+
 `assistance.py` und `assistance_ui.py` wählen verfügbare Hilfe und mehrstufige Hinweise. Fachmodule können Regeln aus dem aktuellen Spielstand erklären. Beispielsweise berücksichtigt Aquarium mögliche Wasserstände und Randzahlen. Netzwerktopologie kann bei der Erzeugung Kandidatennetze auflisten. Das Spielmodell prüft die veröffentlichten Bedingungen mit eigenen Graphregeln und Summen.
 
 ## Browserzustand und Sprache
 
 - Einstellungen, Favoriten, Statistik und unterstützte Checkpoints liegen im lokalen Browserspeicher. [checkpoint.py](raetselkalender/checkpoint.py) kodiert Seed, Stufe, Generatoroptionen und Fortschritt, damit das Rätsel beim Fortsetzen rekonstruiert werden kann. Einige Spiele halten einen laufenden Zustand nur im aktuellen Tab.
 - Der Status gesehener Tutorials wird in einem Cookie für den Projektpfad gespeichert. Tutorials bleiben über das Hilfemenü erreichbar. Die Erklärungen reichen von Regelfragen über geführte Interaktionen bis zu vollständig lösbaren Mini-Rätseln.
-- [browser/notepad.js](browser/notepad.js) hält Text und Zeichenstriche im Speicher des aktuellen Tabs. Der Notizblock wird bei Abschluss, bestätigtem Zurücksetzen oder Rätselwechsel geleert. Feldnotizen zum Spiel gehören zur jeweiligen Rätseloberfläche.
+- [browser/notepad.js](browser/notepad.js) hält Text und Zeichenstriche im Speicher des aktuellen Tabs. Der Notizblock wird bei Abschluss, bestätigtem Zurücksetzen oder Rätselwechsel geleert. Auf breiten Browseransichten lässt sich derselbe Notizblock rechts anheften. Feldnotizen zum Spiel gehören zur jeweiligen Rätseloberfläche.
 - Deutsch ist die Standardsprache. Webtexte und dynamische Spielmeldungen werden von den Übersetzungsmodulen in `browser/` auf Englisch dargestellt. Wortspiele verwenden weiterhin deutsche Inhalte.
 
 ## Entwicklung und Prüfung

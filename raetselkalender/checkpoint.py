@@ -35,6 +35,8 @@ def pack_checkpoint(puzzle, state, undo, extras):
         options["wager_version"] = puzzle.view.get("wager_version", 2 if "scenario_id" in puzzle.view else 1)
         if "requested_scenario" in puzzle.view:
             options["wager_scenario"] = puzzle.view["requested_scenario"]
+    if puzzle.type_id == "logikschaltungen":
+        options["circuit_version"] = puzzle.view.get("circuit_version", 1)
     if puzzle.view.get("requested_family"):
         options["family"] = puzzle.view["requested_family"]
     return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, options, encode((state, undo, extras))],
@@ -49,4 +51,6 @@ def unpack_checkpoint(payload):
         raise ValueError("Unsupported checkpoint version")
     if key == "wettlogik":
         options.setdefault("wager_version", 1)
+    if key == "logikschaltungen":
+        options.setdefault("circuit_version", 1)
     return key, seed, level, options, decode(progress)

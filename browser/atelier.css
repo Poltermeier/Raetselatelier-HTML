@@ -343,6 +343,12 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
         flex-direction: column;
         width: 100%;
     }
+    #game-workspace, #game-content {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+    }
+    #game-content { flex-direction: column; }
     #atelier {
         display: flex;
         flex: 1;
@@ -640,7 +646,7 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 .practice-diagram > .practice-water { background: #b8dcf4; }
 
 #notepad-dialog { width: min(620px, calc(100vw - 24px)); }
-#notepad-dialog label, #notepad-draw-label { display: block; margin: 12px 0 6px; font-weight: 650; }
+#notepad-panel label, #notepad-draw-label { display: block; margin: 12px 0 6px; font-weight: 650; }
 #notepad-text, #notepad-drawing {
     display: block;
     width: 100%;
@@ -653,4 +659,44 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
     cursor: crosshair;
     touch-action: none;
     background: repeating-linear-gradient(#fffef9 0 23px, #e1e9e2 23px 24px);
+}
+
+#notepad-dock {
+    position: sticky;
+    top: 16px;
+    align-self: flex-start;
+    flex: 0 0 320px;
+    margin-inline-start: 16px;
+    padding: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    border: 1px solid #c7d4ca;
+    border-radius: 12px;
+    background: #fffef9;
+}
+@media (min-width: 1150px) {
+    #game-workspace { display: flex; }
+    #game-content { flex: 1; min-width: 0; }
+}
+@media (max-width: 1149px) {
+    #notepad-pin { display: none; }
+}
+
+#decision-simulation {
+    width: min(100%, 620px);
+    margin: 0 auto 24px;
+    padding: 18px;
+    border: 1px solid #c7d4ca;
+    border-radius: 12px;
+    background: #fffef9;
+}
+#decision-simulation h2 { margin: 0 0 12px; }
+#decision-simulation label { display: block; margin-block: 12px; }
+#decision-simulation input[type="range"] { display: block; width: 100%; }
+#decision-simulation select { display: inline-block; width: auto; margin-inline-start: 10px; }
+#decision-simulation [role="status"]:empty { display: none; }
+
+/* The experiment follows the game widgets in the document flow. */
+#game-page[data-puzzle="wettlogik"] #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
+    flex-basis: auto !important;
 }

@@ -13,11 +13,14 @@ from .word_ui import WordGamesUI
 from .deduction_ui import MODES as DEDUCTION_MODES, DeductionUI
 from .tabletop_ui import TABLETOP_MODES, TabletopUI
 from .hearts_ui import HeartsUI
-from .discovery_puzzles import TITLES as DISCOVERY_MODES
+from .discovery_puzzles import TITLES as DISCOVERY_TITLES
+from .meta_logic import TITLES as META_TITLES
 from .discovery_ui import DiscoveryUI
 from .new_puzzles_ui import NEW_ACTIVITY_MODES, NewPuzzlesUI
 from .spatial_ui import BOARD_MODES, SpatialUI
 from .placement_ui import PLACEMENT_MODES, PlacementUI
+
+DISCOVERY_MODES = DISCOVERY_TITLES.keys() | META_TITLES.keys()
 
 INK,ACCENT,PAPER='#233a32','#27644c','#fffef9'
 
