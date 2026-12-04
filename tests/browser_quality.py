@@ -335,6 +335,16 @@ def pentomino_touch(page, output):
     page.locator("#resume-puzzle").click()
     game_ready(page, kind)
     expect(status).to_contain_text("1 von 12")
+    page.set_viewport_size({"width": 768, "height": 850})
+    page.wait_for_function("""() => {
+        const el = document.querySelector('.tk-role-board');
+        const w = qaWidget(el);
+        const card = w.items.find(item => item[3].tags?.includes('pentomino-palette'));
+        const cells = w.items.filter(item => item[3].tags?.includes('pentomino-cell'));
+        return card && cells.length && card[2][0] > cells.at(-1)[2][2]
+            && el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1
+            && w.scrollControls.toolbar.hidden;
+    }""")
     print("Browser: Pentomino mit Touch verschoben, abgebrochen, am Drehpunkt gedreht und fortgesetzt", flush=True)
 
 

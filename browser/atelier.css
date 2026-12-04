@@ -705,8 +705,8 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 #game-page[data-puzzle="pentomino-puzzle"] #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
     flex-basis: auto !important;
 }
-#game-page[data-puzzle="pentomino-puzzle"] #atelier .tk-role-board {
-    flex: none;
+#game-page[data-puzzle="pentomino-puzzle"] #atelier :is(.tk-role-board-holder, .tk-role-board) {
+    flex: none !important;
     height: auto;
     min-height: 0;
 }
