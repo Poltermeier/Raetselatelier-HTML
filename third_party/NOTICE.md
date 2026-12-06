@@ -83,10 +83,15 @@ Unicode, filters by German letter set and length, and adds curated category
 words for Wortring. Wordle draws its solutions from frequent attested base
 forms and the editorial selection. Spelling Bee uses a separate list of
 attested DWDS and OdeNet headwords and frequent LanguageTool forms whose base
-word is listed in one of those dictionaries. Editorial inclusions preserve
-familiar words and regular forms. Editorial exclusions remove unsuitable
-loanwords and doubtful forms for this game. Frequency also helps keep enough
-familiar answers on each board.
+word is listed in one of those dictionaries. The list is retained for saved
+games. New Spelling Bee boards use DWDS full articles with at least 30
+occurrences in the German corpus or other DWDS headwords with a part of speech
+and at least 300 occurrences. Regular LanguageTool inflections of these
+headwords need at least 250 occurrences. The form filter omits imperatives,
+genitive-only forms and nominalized adjectives or infinitives. Editorial
+inclusions retain familiar forms and editorial exclusions catch corpus
+fragments, uncommon variants and unsuitable English entries. Frequency also
+helps keep enough familiar answers on each board.
 
 Schlängelwort and Wörter im Wort also use the project’s own editorial
 selection in [long_word_themes.json](../raetselkalender/data/long_word_themes.json).

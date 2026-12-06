@@ -9,6 +9,8 @@ from .windrose_equations import candidate_equations
 from .generators import (cell, finish, first_solution, grid_domains, lines,
                          orthogonal, reduce_givens, sudoku_model)
 from .solver import AllDifferent, Model, SearchLimit, Sum, Table, solve, unequal
+from .puzzle import LogicalProofMissing
+from .sudoku_patterns import has_cyclic_pattern
 
 
 def latin(n):
@@ -195,15 +197,28 @@ def jigsaw(seed, difficulty):
         model, solution, givens, dict(kind="grid", size=9, regions=groups), seed, difficulty)
 
 
-def rinjin(seed, difficulty):
+def rinjin(seed, difficulty, *, sudoku_version=2):
     rng = random.Random(seed)
     n = 8
-    solution = {cell(r, c): (r+c) % n+1 for r in range(n) for c in range(n)}
-    if rng.randrange(2):
-        solution = {k: 9-v for k, v in solution.items()}
-    if rng.randrange(2):
-        solution = {cell(r, c): solution[cell(7-r, c)] for r in range(n) for c in range(n)}
     model = latin(n)
+    if sudoku_version == 1:
+        solution = {cell(r, c): (r+c) % n+1 for r in range(n) for c in range(n)}
+        if rng.randrange(2):
+            solution = {k: 9-v for k, v in solution.items()}
+        if rng.randrange(2):
+            solution = {cell(r, c): solution[cell(7-r, c)] for r in range(n) for c in range(n)}
+    else:
+        source = first_solution(model, rng)
+        if has_cyclic_pattern(source, n):
+            raise LogicalProofMissing("Rinjin-Ausgangsgitter hat zyklische Zeilen.")
+        adjacent = [(cell(r, c), cell(rr, cc)) for r in range(n) for c in range(n)
+                    for rr, cc in ((r+1, c), (r, c+1)) if rr < n and cc < n]
+        pairs = [(source[a]-1, source[b]-1) for a, b in adjacent]
+        # Relabeling preserves the Latin square. Choose a numbering with enough
+        # consecutive neighbors to form useful regions.
+        digits = max((rng.sample(range(1, n+1), n) for _ in range(40)),
+                     key=lambda order: sum(abs(order[a]-order[b]) == 1 for a, b in pairs))
+        solution = {key: digits[value-1] for key, value in source.items()}
     remaining = set(solution)
     regions = []
     while remaining:
@@ -579,11 +594,13 @@ def pyramid(seed, difficulty):
             width=540, height=550, groups=groups, triangles=triangles), seed, difficulty)
 
 
-def kakuro(seed, difficulty):
+def kakuro(seed, difficulty, *, sudoku_version=2):
     rng = random.Random(seed)
     # Break every five-cell straight. With distinct digits, four cells can
     # sum to at most 30; nine-cell / 45 clues can no longer occur.
     source = first_solution(sudoku_model(), rng)
+    if sudoku_version >= 2 and has_cyclic_pattern(source, 9):
+        raise LogicalProofMissing("Kakuro-Ausgangsgitter hat zyklische Zeilen.")
     cells = {(r, c) for r in range(9) for c in range(9)}
     segments = [set((r+i*dr, c+i*dc) for i in range(5))
                 for dr,dc in ((1,0),(0,1)) for r in range(9-4*dr) for c in range(9-4*dc)]

@@ -21,8 +21,9 @@ RULES = {
 }
 DIRECTIONS = ((-1, 0), (0, 1), (1, 0), (0, -1), (-1, -1), (-1, 1), (1, -1), (1, 1))
 VERSIONED_META_TYPES = frozenset({"regelmutation", "unzuverlaessiger-solver"})
-MUTATION_RULES = ("Erreiche den Stern. Die Buchstabenfelder ändern dauerhaft, welche Züge möglich sind. "
-                  "D erlaubt diagonale Züge, S überspringt eine Wand, W vertauscht Wand und Weg. "
+MUTATION_RULES = ("Erreiche den Stern. Die Symbolfelder ändern dauerhaft, welche Züge möglich sind. "
+                  "Der Diagonalpfeil erlaubt diagonale Züge. Der Sprungbogen lässt dich eine Wand überspringen. "
+                  "Der Wandschalter vertauscht Wand und Weg. "
                   "Schalter, Start und Stern bleiben begehbar.")
 CONTRARY = {"all": "some_not", "some_not": "all", "none": "some", "some": "none"}
 
@@ -365,13 +366,13 @@ def rule_mutation(seed, level, *, meta_version=3):
 def make_mutation(seed, level, view, path, **analysis):
     puzzle = meta_puzzle("regelmutation", seed, level, view, {"commands": path},
                          shortest_path=len(path), **analysis)
-    jump_rule = (" Mit D und S darfst du auch diagonal springen." if view["interaction"] else
+    jump_rule = (" Mit beiden Fähigkeiten darfst du auch diagonal springen." if view["interaction"] else
                  " Sprünge sind nur waagerecht oder senkrecht möglich.")
     puzzle.rules = MUTATION_RULES + jump_rule
     if view["meta_version"] == 3:
         puzzle.rules = (
-            "Erreiche den Stern. D schaltet Diagonalzüge frei, S erlaubt den Sprung über eine Wand. "
-            "Beide bleiben aktiv. W vertauscht Wand und Weg bei jedem Betreten erneut. "
+            "Erreiche den Stern. Der Diagonalpfeil schaltet Diagonalzüge frei. Mit dem Sprungbogen kannst du über eine Wand springen. "
+            "Beide Fähigkeiten bleiben aktiv. Der Wandschalter vertauscht Wand und Weg bei jedem Betreten. "
             "Schalter, Start und Stern bleiben begehbar." + jump_rule
         )
     return puzzle

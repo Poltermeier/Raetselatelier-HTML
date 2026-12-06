@@ -18,6 +18,11 @@ WORDLE_SKIP = {
 BEE_EXCLUDED = {"fight", "fighten", "fite", "hein", "niet", "shift", "shit", "site", "thing"}
 BEE_EDITORIAL = set("eins einst seit sein sieht sieh finge fingst hinge hingst neigst niest "
                     "gift gifts giftes tiefs fähigste fähigsten".split())
+BEE_STANDARD_EXCLUDED = BEE_EXCLUDED | set(
+    "disc down ichs inch isch ische nice schen schi schneid sech siech".split())
+BEE_STANDARD_EDITORIAL = set(
+    "deich dich eins einst seit sein sich sieht sieh finge fingst hinge hingst neigst niest "
+    "geist gift hängt hing tief fähigste fähigsten".split())
 
 # Category words are editorially selected for recognizable spelling and clues.
 THEMES = {
@@ -306,11 +311,12 @@ def read_frequency(path):
     return counts
 
 
-def morphology_words(path, frequencies, lemmas):
+def morphology_words(path, frequencies, lemmas, standard_lemmas):
     words = set()
     targets = set()
     names = set()
     bee_forms = set()
+    standard_forms = set()
     with path.open(encoding="utf-8") as source:
         for line in source:
             lemma, form, tags = line.split("_", 2)
@@ -324,6 +330,12 @@ def morphology_words(path, frequencies, lemmas):
                 if (count >= 100 and normalize(lemma) in lemmas
                         and not (word_class == "SUB" and features.endswith((":ADJ", ":INF")))):
                     bee_forms.add(word)
+                if count >= 250 and word != normalize(lemma) and normalize(lemma) in standard_lemmas:
+                    standard_noun = (word_class == "SUB" and not features.startswith("GEN:")
+                                     and not features.endswith((":ADJ", ":INF")))
+                    standard_inflection = word_class in {"VER", "ADJ"} and not features.startswith("IMP:")
+                    if standard_noun or standard_inflection:
+                        standard_forms.add(word)
             if len(word) not in (5, 6) or count < 400 or word != normalize(lemma):
                 continue
             if word_class == "EIG":
@@ -332,21 +344,26 @@ def morphology_words(path, frequencies, lemmas):
                   or word_class == "VER" and features.startswith("INF:")
                   or word_class == "ADJ" and features == "PRD:GRU"):
                 targets.add(word)
-    return words, targets - names - WORDLE_SKIP, bee_forms
+    return words, targets - names - WORDLE_SKIP, bee_forms, standard_forms
 
 
-def dwds_headwords(path):
+def dwds_headwords(path, frequencies):
     headwords = set()
+    standard = set()
     for _, entry in ElementTree.iterparse(path, events=("end",)):
         if entry.tag != "LexicalEntry":
             continue
         if entry.find("feat[@partOfSpeech='NE']") is None:
-            headwords.update(normalize(form.attrib["val"])
-                             for form in entry.findall("Lemma/feat[@att='writtenForm']"))
+            words = {normalize(form.attrib["val"]) for form in entry.findall("Lemma/feat[@att='writtenForm']")}
+            headwords.update(words)
+            full = entry.find("feat[@type='Vollartikel']") is not None
+            has_pos = entry.find("feat[@partOfSpeech]") is not None
+            if full or has_pos:
+                standard.update(word for word in words if frequencies.get(word, 0) >= (30 if full else 300))
         entry.clear()
     if not headwords:
         raise ValueError("Keine DWDS-Stichwörter in der XML-Datei gefunden.")
-    return headwords
+    return headwords, standard - BEE_STANDARD_EXCLUDED
 
 
 def build(odenet, frequency, morphology, dwds):
@@ -354,8 +371,9 @@ def build(odenet, frequency, morphology, dwds):
     lemmas = {normalize(unescape(word)) for word in re.findall(
         r'<Lemma\s+writtenForm="([^"]+)"\s+partOfSpeech="[nvars]"', odenet.read_text(encoding="utf-8"))}
     counts = read_frequency(frequency)
-    bee_headwords = (lemmas | dwds_headwords(dwds)) - BEE_EXCLUDED
-    forms, base_forms, bee_forms = morphology_words(morphology, counts, bee_headwords)
+    dwds_words, standard_lemmas = dwds_headwords(dwds, counts)
+    bee_headwords = (lemmas | dwds_words) - BEE_EXCLUDED
+    forms, base_forms, bee_forms, standard_forms = morphology_words(morphology, counts, bee_headwords, standard_lemmas)
     themes = {theme: sorted({word for word in words.split() if GAME_WORD.fullmatch(word)})
               for theme, words in THEMES.items()}
     editorial = {word for words in themes.values() for word in words}
@@ -365,8 +383,12 @@ def build(odenet, frequency, morphology, dwds):
                        if 4 <= len(word) <= 9 and len(set(word)) == len(word) and word not in BEE_EXCLUDED)
     # Keep both the playable entries and the stronger frequency signal used to select boards.
     bee_common = [word for word in bee_words if counts.get(word, 0) >= 300]
+    standard_words = sorted(word for word in (standard_lemmas | standard_forms | BEE_STANDARD_EDITORIAL)
+                            if 4 <= len(word) <= 9 and len(set(word)) == len(word)
+                            and word not in BEE_STANDARD_EXCLUDED)
     return {"words": sorted(words), "wordle": sorted(targets), "bee_words": bee_words,
-            "bee_common": bee_common, "themes": themes}
+            "bee_common": bee_common, "themes": themes, "bee_words_v3": standard_words,
+            "bee_common_v3": [word for word in standard_words if counts.get(word, 0) >= 300]}
 
 
 

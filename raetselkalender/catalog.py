@@ -33,6 +33,7 @@ from .pipes import pipes,PIPE_SIZES
 from .solver import SearchLimit
 from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, STANDARD_LEVELS, measure_difficulty, tune_difficulty
 from .puzzle import LogicalProofMissing
+from .sudoku_patterns import SUDOKU_PATTERN_TYPES, has_cyclic_pattern
 from .chess_engine import CHESS_PUZZLE_TITLE,stockfish_path,stockfish_missing_message
 from .new_puzzles import distance, sum_product, twiddle
 from .friedman import friedman
@@ -207,7 +208,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, on_attempt=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, sudoku_version=None, bee_version=None, on_attempt=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -240,6 +241,15 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
         if item.id != "schlaengelwort" or type(snake_version) is not int or snake_version not in (1, 2):
             raise ValueError("Unbekannte Schlängelwort-Version")
         options["snake_version"] = snake_version
+    if sudoku_version is not None:
+        if item.id not in SUDOKU_PATTERN_TYPES or type(sudoku_version) is not int or sudoku_version not in (1, 2):
+            raise ValueError("Unbekannte Sudoku-Version")
+    if item.id in ("rinjin-sudoku", "kakuro-sudoku"):
+        options["sudoku_version"] = sudoku_version or 2
+    if bee_version is not None:
+        if item.id != "buchstabenwerkstatt" or type(bee_version) is not int or bee_version not in (2, 3):
+            raise ValueError("Unbekannte Spelling-Bee-Version")
+        options["bee_version"] = bee_version
     if wager_version is not None:
         if item.id != "wettlogik" or type(wager_version) is not int or wager_version not in (1, 2, 3, 4):
             raise ValueError("Unbekannte Szenarioversion")
@@ -263,6 +273,10 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
         try:
             generator_level = "schwer" if item.id in GRADED_TYPES else difficulty
             puzzle = item.generator(candidate_seed, generator_level, **options)
+            if item.id in SUDOKU_PATTERN_TYPES and sudoku_version != 1:
+                if has_cyclic_pattern(puzzle.solution, puzzle.view["size"]):
+                    raise LogicalProofMissing("Das Sudoku-Gitter hat zyklische Zeilen oder Spalten.")
+                puzzle.view["sudoku_version"] = 2
             if item.id in GRADED_TYPES:
                 tune_difficulty(puzzle, difficulty, deadline=min(deadline, time.monotonic()+1.5))
         except LogicalProofMissing:

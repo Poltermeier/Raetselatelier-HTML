@@ -1,6 +1,8 @@
 import unittest
+import json
 
 from raetselkalender.catalog import generate
+from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.word_games import lexicon, normalize_word, ring_candidates, ring_readings, word_feedback
 
 
@@ -48,8 +50,8 @@ class GermanWordGames(unittest.TestCase):
                 self.assertEqual(len(set(view["letters"])), 9)
                 self.assertEqual(view["goal"], 8 if difficulty == "mittel" else 12)
                 self.assertGreaterEqual(len(puzzle.answer_words), view["goal"] + 8)
-                self.assertGreaterEqual(len(lexicon().bee_common.intersection(puzzle.answer_words)), view["goal"])
-                self.assertTrue(set(puzzle.answer_words) <= lexicon().bee_words)
+                self.assertGreaterEqual(len(lexicon().bee_common_v3.intersection(puzzle.answer_words)), view["goal"])
+                self.assertTrue(set(puzzle.answer_words) <= lexicon().bee_words_v3)
                 self.assertTrue(all(not puzzle.word_error(word) for word in puzzle.answer_words))
                 self.assertTrue(all(len(word) == len(set(word)) for word in puzzle.answer_words))
                 repeated = view["required"] * view["minimum"]
@@ -60,10 +62,24 @@ class GermanWordGames(unittest.TestCase):
 
     def test_spelling_bee_filters_reported_entries_and_keeps_german_forms(self):
         data = lexicon()
-        rejected = {"fight", "shift", "shit", "site", "thing", "fite", "hein", "niet"}
-        self.assertTrue(rejected.isdisjoint(data.bee_words))
+        rejected = {"fight", "shift", "shit", "site", "thing", "fite", "hein", "niet",
+                    "disc", "ichs", "inch", "isch", "ische", "nice", "schen", "schi",
+                    "schneid", "sech", "siech"}
+        self.assertTrue(rejected.isdisjoint(data.bee_words_v3))
         self.assertTrue({"geist", "gift", "giften", "hing", "hängt", "niest",
-                         "sein", "seit", "siegt", "sieht", "teig", "tief"} <= data.bee_words)
+                         "sein", "seit", "siegt", "sieht", "teig", "tief", "deich",
+                         "dich", "nische", "schien", "jüdische", "jüdischen"} <= data.bee_words_v3)
+
+    def test_spelling_bee_checkpoint_retains_its_word_list(self):
+        for version in (2, 3):
+            puzzle = generate("spelling-bee", 42, "mittel", bee_version=version)
+            checkpoint = json.loads(pack_checkpoint(puzzle, {}, [], {}))
+            if version == 2:
+                del checkpoint[4]["bee_version"]
+            key, seed, level, options, _ = unpack_checkpoint(json.dumps(checkpoint))
+            restored = generate(key, seed, level, **options)
+            self.assertEqual(restored.view, puzzle.view)
+            self.assertEqual(restored.answer_words, puzzle.answer_words)
 
     def test_ring_replays_every_position_in_either_direction(self):
         themes = lexicon().themes

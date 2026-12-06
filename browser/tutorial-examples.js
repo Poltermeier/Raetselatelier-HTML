@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=23";
+import { copy, pick } from "./language.js?v=24";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -257,10 +257,10 @@ const miniPuzzles = {
         render: overlappingWordPractice,
     },
     regelmutation: {
-        prompt: ["Setze die Figur zuerst auf D. Ziehe danach zum Stern.",
-                 "Move the pawn onto D first, then reach the star."],
-        why: ["Von D aus liegt der Stern diagonal. Erst D macht diesen Zug möglich.",
-              "The star is diagonally adjacent to D. Landing on D unlocks that move."],
+        prompt: ["Setze die Figur zuerst auf den Diagonalpfeil. Ziehe danach zum Stern.",
+                 "Move the pawn onto the diagonal arrow first, then reach the star."],
+        why: ["Der Diagonalpfeil schaltet den direkten Zug zum Stern frei.",
+              "The diagonal arrow unlocks the direct move to the star."],
         render: mutationPractice,
     },
     "unzuverlaessiger-solver": {
@@ -380,7 +380,7 @@ function mutationPractice(target, state, active, grade) {
     grid.className = "practice-diagram";
     grid.style.setProperty("--columns", 3);
     const position = state.mutationPosition ?? 0;
-    for (const [index, mark] of ["", "D", "■", "■", "■", "★"].entries()) {
+    for (const [index, mark] of ["", "↗", "■", "■", "■", "★"].entries()) {
         const move = index === 1 || index === 5;
         const tile = move ? exerciseButton(mark, () => {
             if (index === 1) {
@@ -394,12 +394,12 @@ function mutationPractice(target, state, active, grade) {
                 grade(false);
             }
         }) : document.createElement("span");
-        tile.textContent = position === index ? (mark === "" ? "●" : `● ${mark}`) : mark;
+        tile.textContent = position === index ? "♟" : mark;
         tile.classList.toggle("practice-fixed", mark === "■");
         tile.classList.toggle("practice-answer", position === index);
         if (move) {
             tile.disabled = !active || (index === 1 && position === 1);
-            tile.setAttribute("aria-label", index === 1 ? pick(["Regelfeld D", "Rule tile D"]) : pick(["Stern", "Star"]));
+            tile.setAttribute("aria-label", index === 1 ? pick(["Diagonalpfeil", "Diagonal arrow"]) : pick(["Stern", "Star"]));
             if (index === 5) tile.dataset.goal = "";
         }
         grid.append(tile);

@@ -172,6 +172,15 @@ def meta_logic_games(page):
     game_ready(page, kind)
     puzzle = generate(kind, 42, "mittel")
     route = puzzle.solution["commands"]
+    expect(board.get_by_role("button", name="Oben", exact=True)).to_have_text("↑")
+    diagonal = board.get_by_role("button", name="Oben rechts", exact=True)
+    expect(diagonal).to_have_text("↗")
+    expect(diagonal).to_have_css("--direction-angle", "45deg")
+    page.wait_for_function("""() => {
+        const el = document.querySelector('.tk-role-board');
+        const tags = qaWidget(el).items.flatMap(item => item[3].tags ?? []);
+        return tags.includes('mutation-player') && [0, 1, 2].every(i => tags.includes('mutation-legend-icon-' + i));
+    }""")
     for index, command in enumerate(route):
         move = board.get_by_role("button", name=MOVE_LABELS[command][0], exact=True)
         if index == 0:
@@ -258,7 +267,7 @@ def long_word_games(page):
     page.wait_for_function("""length => {
         const el = document.querySelector('.tk-role-board');
         const texts = qaWidget(el).items.filter(item => item[1] === 'text').map(item => item[3].text);
-        return texts.some(text => text.includes(length + ' Buchstaben')) && !texts.some(text => text.includes('Thema:'));
+        return texts.includes(String(length)) && !texts.some(text => text.includes('Buchstaben') || text.includes('Thema:'));
     }""", arg=puzzle.view["length"])
     entry = board.get_by_label("Wort eingeben", exact=True)
     entry.fill(display_word(puzzle.solution["word"]))

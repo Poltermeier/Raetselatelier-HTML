@@ -5,10 +5,13 @@ from .meta_logic import (
 )
 
 ARROWS = "↑→↓←"
+DIRECTION_ARROWS = ARROWS + "↖↗↙↘"
+DIRECTION_SLOTS = ((1, 0), (2, 1), (1, 2), (0, 1), (0, 0), (2, 0), (0, 2), (2, 2))
 MOVE_LABELS = (("Oben", "Up"), ("Rechts", "Right"), ("Unten", "Down"), ("Links", "Left"),
                ("Oben links", "Up left"), ("Oben rechts", "Up right"),
                ("Unten links", "Down left"), ("Unten rechts", "Down right"))
 MARKS = ("↔", "↻", "⇄")
+MUTATION_COLORS = ("#3f628d", "#8d5725", "#755182")
 LETTERS = "ABCDE"
 TAGS = ("activity-board",)
 
@@ -32,11 +35,12 @@ class MetaLogicUI:
         self.meta_buttons = []
         if mode == "regelmutation":
             count = 8 if view.get("meta_version", 1) >= 2 else 4
-            self.meta_buttons = [
-                button(*(MOVE_LABELS[i] if count == 8 else (ARROWS[i], ARROWS[i])),
-                       lambda i=i: self.move_mutation(i), 53 + (i % 4) * 86, 282 + (i // 4) * 44, 81)
-                for i in range(count)
-            ]
+            for i, (col, row) in enumerate(DIRECTION_SLOTS[:count]):
+                direction = self.activity_button(DIRECTION_ARROWS[i], lambda i=i: self.move_mutation(i),
+                                                 36 + col * 53, 282 + row * 50, 48, height=44,
+                                                 tags=(f"mutation-direction-{i}",))
+                self.label_mutation_control(direction, i)
+                self.meta_buttons.append(direction)
         elif mode == "widerspruchsmechanik":
             for i, _ in enumerate(view["right"]):
                 y = 83 + i * 43
@@ -70,6 +74,9 @@ class MetaLogicUI:
             button("Antwort prüfen", "Check answer", self.check_discovery, 182, top + 12, 180)
 
     def label_repair_control(self, control, row, delta):
+        pass
+
+    def label_mutation_control(self, button, command):
         pass
 
     def update_meta_entries(self, entries, *, submitted=False):
@@ -132,16 +139,18 @@ class MetaLogicUI:
             self.tile(box, fill, outline="#4a8a62" if available else "#8da399", width=2 if available else 1)
             if available:
                 self.discovery_boxes[str(targets[index])] = box
-            marks = ("D", "S", "W") if current else MARKS
-            symbol = "★" if goal else marks[switch] if switch is not None else ""
-            color = "#856816" if goal else "#4b6478"
-            if not current and switch is not None and used & (1 << switch):
-                color = "#63716b"
-                symbol = "✓"
-            if symbol:
-                self.word_text(x+5, y+3, symbol, size=15, bold=True, color=color, tags=TAGS)
+            cx, cy = x + (step - 3) / 2, y + (step - 3) / 2
             if index == cell:
-                self.canvas.create_oval(x+17, y+16, x+step-7, y+step-7, fill="#2d6a53", outline="", tags=TAGS)
+                accent = MUTATION_COLORS[switch] if switch is not None else "#856816" if goal else "#2d6a53"
+                self.paint_mutation_player(cx, cy, accent)
+            elif goal:
+                self.centered(cx, cy, "★", size=22, color="#856816")
+            elif switch is not None:
+                if current:
+                    self.paint_mutation_icon(switch, cx, cy, 11)
+                else:
+                    symbol = "✓" if used & (1 << switch) else MARKS[switch]
+                    self.centered(cx, cy, symbol, size=18, color=MUTATION_COLORS[switch])
         for command, button in enumerate(self.meta_buttons):
             permitted = mutate(view, state, command) is not None
             if not current:
@@ -150,51 +159,81 @@ class MetaLogicUI:
             button.configure(state="normal" if permitted and not self.showing_solution and not self.busy else "disabled")
         if current:
             return self.paint_mutation_legend(view, used, inverted, commands)
-        self.discovery_label(14, 328, f"Regelfelder {used.bit_count()}/3 · Züge {len(commands)}",
+        self.discovery_label(14, 418, f"Regelfelder {used.bit_count()}/3 · Züge {len(commands)}",
                              f"Rule tiles {used.bit_count()}/3 · Moves {len(commands)}", bold=True)
-        self.discovery_label(14, 356, "Pfeile: Befehl · tatsächliche Richtung",
+        self.discovery_label(14, 446, "Pfeile: Befehl · tatsächliche Richtung",
                              "Arrows: command · actual direction")
-        self.discovery_label(14, 382, "↔ Achsen tauschen · ⇄ Wand und Weg tauschen",
+        self.discovery_label(14, 472, "↔ Achsen tauschen · ⇄ Wand und Weg tauschen",
                              "↔ Swap axes · ⇄ Swap walls and paths", size=11)
         rotate = "↻ Gegen den Uhrzeigersinn bei getauschten Achsen" if view["interaction"] else "↻ Befehle im Uhrzeigersinn drehen"
         rotate_en = "↻ Counterclockwise when axes are swapped" if view["interaction"] else "↻ Rotate commands clockwise"
-        self.discovery_label(14, 406, rotate, rotate_en, size=10, width=336)
-        self.discovery_label(14, 430, f"Achsen {'getauscht' if swapped else 'normal'} · Drehung {90*rotation}° · {'invertiert' if inverted else 'normal'}",
+        self.discovery_label(14, 496, rotate, rotate_en, size=10, width=336)
+        self.discovery_label(14, 520, f"Achsen {'getauscht' if swapped else 'normal'} · Drehung {90*rotation}° · {'invertiert' if inverted else 'normal'}",
                              f"Axes {'swapped' if swapped else 'normal'} · Rotation {90*rotation}° · {'inverted' if inverted else 'normal'}", size=10)
         if self.showing_solution:
             arrows = " ".join(ARROWS[command] for command in commands)
-            self.discovery_label(14, 455, "Eine kürzeste Befehlsfolge", "One shortest sequence of commands", bold=True)
-            self.word_text(14, 478, arrows, size=11, width=336)
-            return 532
-        return 455
+            self.discovery_label(14, 545, "Eine kürzeste Befehlsfolge", "One shortest sequence of commands", bold=True)
+            self.word_text(14, 568, arrows, size=11, width=336)
+            return 622
+        return 545
+
+    def paint_mutation_player(self, x, y, accent):
+        tags = (*TAGS, "mutation-player")
+        self.canvas.create_oval(x-15, y-15, x+15, y+15, fill="#fffdf5", outline=accent, width=2, tags=tags)
+        self.canvas.create_oval(x-4, y-10, x+4, y-2, fill="#245742", outline="", tags=tags)
+        self.canvas.create_polygon(x-3, y-1, x+3, y-1, x+4, y+5, x+8, y+7, x+8, y+10,
+                                   x-8, y+10, x-8, y+7, x-4, y+5, fill="#245742", outline="", tags=tags)
+
+    def paint_mutation_icon(self, symbol, x, y, size, *, where="tile"):
+        canvas = self.canvas
+        color = MUTATION_COLORS[symbol]
+        tags = (*TAGS, f"mutation-{where}-icon-{symbol}")
+
+        def line(*points, arrow="none"):
+            coords = [coordinate for a, b in points for coordinate in (x + a*size, y + b*size)]
+            canvas.create_line(*coords, fill=color, width=max(1.3, size*.18), tags=tags,
+                               arrow=arrow, arrowshape=(size*.34, size*.52, size*.22))
+
+        if symbol == 0:
+            line((-.72, .72), (.72, -.72), arrow="last")
+        elif symbol == 1:
+            line((-.88, .2), (-.55, -.5), (0, -.77), (.55, -.5), (.88, .2), arrow="last")
+            canvas.create_rectangle(x-size*.2, y, x+size*.2, y+size*.76, fill=color, outline="", tags=tags)
+        else:
+            canvas.create_rectangle(x-size*.85, y-size*.24, x-size*.18, y+size*.27,
+                                    fill=color, outline=color, tags=tags)
+            canvas.create_rectangle(x+size*.18, y-size*.24, x+size*.85, y+size*.27,
+                                    fill="", outline=color, width=1.3, tags=tags)
+            line((-.57, -.58), (.57, -.58), arrow="last")
+            line((.57, .58), (-.57, .58), arrow="last")
 
     def paint_mutation_legend(self, view, used, inverted, commands):
-        self.discovery_label(14, 352, "Grüne Zielfelder antippen oder Richtung wählen.",
-                             "Tap a green destination or choose a direction.", size=11)
-        effects = (("D · Diagonalzüge", "D · Diagonal moves"),
-                   ("S · Sprung über eine Wand", "S · Jump over one wall"),
-                   ("W · Wand und Weg vertauschen", "W · Swap walls and paths"))
+        effects = (("Diagonalzüge", "Diagonal moves"),
+                   ("Sprung über Wand", "Jump over a wall"),
+                   ("Wandwechsel", "Swap walls and paths"))
         for index, (de, en) in enumerate(effects):
             active = bool(used & (1 << index))
+            y = 266 + index * 45
+            self.paint_mutation_icon(index, 190, y + 13, 9, where="legend")
+            self.discovery_label(207, y, de, en, size=11, bold=True, width=151)
             if index == 2 and view["meta_version"] == 3:
                 de_status = "vertauscht" if inverted else "Grundstellung"
                 en_status = "swapped" if inverted else "original layout"
-                self.discovery_label(14, 378 + index * 23, f"W · Wechselt bei jedem Betreten · {de_status}",
-                                     f"W · Toggles on every visit · {en_status}", size=10)
             else:
-                self.discovery_label(14, 378 + index * 23,
-                                     f"{de} · {'aktiv' if active else 'inaktiv'}",
-                                     f"{en} · {'on' if active else 'off'}", size=11)
+                de_status, en_status = ("aktiv", "on") if active else ("inaktiv", "off")
+            self.discovery_label(207, y + 18, de_status, en_status, size=10, color="#546860")
+        self.discovery_label(14, 409, "Grüne Zielfelder antippen oder Richtung wählen.",
+                             "Tap green destinations or use the arrow buttons.", size=11, width=336)
         if view["interaction"]:
-            self.discovery_label(14, 449, "D und S zusammen erlauben diagonale Sprünge.",
-                                 "D and S together allow diagonal jumps.", size=10)
+            self.discovery_label(14, 433, "Diagonalzüge und Sprung zusammen erlauben diagonale Sprünge.",
+                                 "Diagonal moves and jumping together allow diagonal jumps.", size=10, width=336)
         if self.showing_solution:
-            self.discovery_label(14, 475, "Eine kürzeste Zugfolge", "One shortest route", bold=True)
+            self.discovery_label(14, 457, "Eine kürzeste Zugfolge", "One shortest route", bold=True)
             de = " · ".join(MOVE_LABELS[command][0] for command in commands)
             en = " · ".join(MOVE_LABELS[command][1] for command in commands)
-            self.discovery_label(14, 500, de, en, size=11, width=336)
-            return 500 + self.wager_text_height((de, en), 336, 11) + 18
-        return 474
+            self.discovery_label(14, 482, de, en, size=11, width=336)
+            return 482 + self.wager_text_height((de, en), 336, 11) + 18
+        return 457 if view["interaction"] else 435
 
     def paint_repair(self, view, entries):
         right = entries.get("right", view["right"])

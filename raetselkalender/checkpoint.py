@@ -2,6 +2,7 @@
 import json
 
 from .meta_logic import VERSIONED_META_TYPES
+from .sudoku_patterns import SUDOKU_PATTERN_TYPES
 
 
 def encode(value):
@@ -41,6 +42,10 @@ def pack_checkpoint(puzzle, state, undo, extras):
         options["circuit_version"] = puzzle.view.get("circuit_version", 1)
     if puzzle.type_id == "schlaengelwort":
         options["snake_version"] = puzzle.view.get("snake_version", 1)
+    if puzzle.type_id in SUDOKU_PATTERN_TYPES:
+        options["sudoku_version"] = puzzle.view.get("sudoku_version", 1)
+    if puzzle.type_id == "buchstabenwerkstatt":
+        options["bee_version"] = puzzle.view.get("bee_version", 2)
     if puzzle.type_id in VERSIONED_META_TYPES:
         options["meta_version"] = puzzle.view.get("meta_version", 1)
     if puzzle.view.get("requested_family"):
@@ -61,6 +66,10 @@ def unpack_checkpoint(payload):
         options.setdefault("circuit_version", 1)
     if key == "schlaengelwort":
         options.setdefault("snake_version", 1)
+    if key in SUDOKU_PATTERN_TYPES:
+        options.setdefault("sudoku_version", 1)
+    if key == "buchstabenwerkstatt":
+        options.setdefault("bee_version", 2)
     if key in VERSIONED_META_TYPES:
         options.setdefault("meta_version", 1)
     return key, seed, level, options, decode(progress)

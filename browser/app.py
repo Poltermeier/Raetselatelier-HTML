@@ -21,6 +21,7 @@ from raetselkalender.switch_matrix import SWITCH_GLYPHS
 from raetselkalender.word_games import display_word
 from raetselkalender.placement_puzzles import PIECE_NAMES
 from raetselkalender.deduction_ui import CASE_COLORS
+from raetselkalender.meta_logic_ui import MOVE_LABELS
 
 # The browser has a bundled UCI engine accessed by the chess adapter.
 catalog.stockfish_path = lambda: "browser-stockfish"
@@ -119,6 +120,11 @@ class BrowserApp(gui.App):
         en = "increase" if delta > 0 else "decrease"
         tk.send("label", control.id, self.discovery_text(f"Zeile {row}: Ergebnis um 1 {de}",
                                                        f"Row {row}: {en} result by 1"))
+
+    def label_mutation_control(self, button, command):
+        tk.send("label", button.id, self.discovery_text(*MOVE_LABELS[command]))
+        if self.puzzle.view.get("meta_version", 1) >= 2:
+            tk.send("mutation-direction", button.id, (0, 90, 180, 270, 315, 45, 225, 135)[command])
 
     def label_sequence_entry(self, entry):
         tk.send("label", entry.id, self.discovery_text("Fehlende Zahl", "Missing number"))
@@ -501,7 +507,7 @@ class BrowserApp(gui.App):
             return
         extras = {}
         if p.type_id == "buchstabenwerkstatt":
-            extras["bee_word_list"] = 2
+            extras["bee_word_list"] = p.view.get("bee_version", 2)
         if p.view["kind"] == "logic-lab":
             extras["tests"] = self.lab_tests
         if self.is_nonogram():
@@ -561,7 +567,7 @@ class BrowserApp(gui.App):
             else:
                 form = puzzle.view["numbers"]
         if puzzle.type_id == "buchstabenwerkstatt":
-            form = "bee-2"
+            form = f'bee-{puzzle.view.get("bee_version", 2)}'
         if puzzle.type_id == "wettlogik":
             form = puzzle.view.get("scenario_id")
             if puzzle.view.get("wager_version", 1) >= 3:
@@ -570,6 +576,8 @@ class BrowserApp(gui.App):
             form = 2
         if "snake_version" in puzzle.view:
             form = puzzle.view["snake_version"]
+        if puzzle.type_id == "rinjin-sudoku" and puzzle.view.get("sudoku_version") == 2:
+            form = "sudoku-2"
         if "meta_version" in puzzle.view:
             form = puzzle.view["meta_version"]
         self.statistics_key = None
@@ -584,7 +592,7 @@ class BrowserApp(gui.App):
                 self.lab_tests = extras["tests"]
             if "nonogram" in extras:
                 self.nonogram_life_mode, self.nonogram_lives, self.nonogram_mode_locked = extras["nonogram"]
-            if puzzle.type_id == "buchstabenwerkstatt" and extras.get("bee_word_list") != 2:
+            if puzzle.type_id == "buchstabenwerkstatt" and extras.get("bee_word_list") != puzzle.view.get("bee_version", 2):
                 # Earlier checkpoints carry the words, but not the old letter layout.
                 letters = set(puzzle.view["letters"])
                 for snapshot in (state, *undo):

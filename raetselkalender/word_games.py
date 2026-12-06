@@ -23,6 +23,8 @@ class Lexicon:
     wordle: tuple[str, ...]
     bee_words: frozenset[str]
     bee_common: frozenset[str]
+    bee_words_v3: frozenset[str]
+    bee_common_v3: frozenset[str]
 
 
 def normalize_word(text):
@@ -43,6 +45,8 @@ def lexicon():
         wordle=tuple(data["wordle"]),
         bee_words=frozenset(data["bee_words"]),
         bee_common=frozenset(data["bee_common"]),
+        bee_words_v3=frozenset(data["bee_words_v3"]),
+        bee_common_v3=frozenset(data["bee_common_v3"]),
     )
 
 
@@ -50,9 +54,10 @@ def letter_mask(word):
     return sum(BITS[letter] for letter in set(word))
 
 
-@lru_cache(maxsize=1)
-def workshop_lexicon():
-    indexed = tuple((word, letter_mask(word)) for word in sorted(lexicon().bee_words))
+@lru_cache(maxsize=2)
+def workshop_lexicon(version):
+    vocabulary = lexicon().bee_words if version == 2 else lexicon().bee_words_v3
+    indexed = tuple((word, letter_mask(word)) for word in sorted(vocabulary))
     vowels = letter_mask("aeiouäöü")
     masks = tuple(sorted({mask for word, mask in indexed
                           if len(word) == 9 and (mask & vowels).bit_count() >= 2}))
@@ -147,11 +152,11 @@ def wortspur(seed, difficulty):
         seed, difficulty, (word,), length=length, attempts=attempts)
 
 
-def buchstabenwerkstatt(seed, difficulty):
+def buchstabenwerkstatt(seed, difficulty, *, bee_version=3):
     rng = random.Random(seed)
     minimum, goal = (4, 8) if difficulty == "mittel" else (5, 12)
-    indexed, masks = workshop_lexicon()
-    common = lexicon().bee_common
+    indexed, masks = workshop_lexicon(bee_version)
+    common = lexicon().bee_common if bee_version == 2 else lexicon().bee_common_v3
     for mask in rng.sample(masks, len(masks)):
         answers = tuple(word for word, bits in indexed if len(word) >= minimum and bits & mask == bits)
         familiar = Counter(letter for word in answers if word in common for letter in word)
@@ -161,12 +166,15 @@ def buchstabenwerkstatt(seed, difficulty):
         if required:
             mandatory = rng.choice(required)
             rng.shuffle(letters)
-            return make_word_puzzle("buchstabenwerkstatt", "Spelling Bee",
+            puzzle = make_word_puzzle("buchstabenwerkstatt", "Spelling Bee",
                 f"Finde {goal} verschiedene deutsche Wörter mit mindestens {minimum} Buchstaben. "
                 "Verwende die neun angezeigten Buchstaben. Der Pflichtbuchstabe in der Mitte gehört in jedes Wort. "
                 "Jeder Buchstabe darf pro Wort höchstens einmal vorkommen.",
                 seed, difficulty, (word for word in answers if mandatory in word),
                 letters=letters, required=mandatory, minimum=minimum, goal=goal)
+            if bee_version != 2:
+                puzzle.view["bee_version"] = bee_version
+            return puzzle
     raise ValueError("Für diesen Seed konnte keine ausreichend ergiebige Buchstabenauswahl erzeugt werden.")
 
 

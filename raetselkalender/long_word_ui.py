@@ -78,7 +78,7 @@ class LongWordsUI:
         return 432
 
     def words_in_word_input_y(self):
-        return 120 + 46 * len(self.puzzle.view["clues"])
+        return 94 + 46 * len(self.puzzle.view["clues"])
 
     def paint_words_in_word(self):
         puzzle = self.puzzle
@@ -87,20 +87,19 @@ class LongWordsUI:
         word = puzzle.solution["word"] if self.showing_solution else state["words"][-1] if state["words"] else state["draft"]
         word = normalize_word(word)
         length = view["length"]
-        self.word_text(20, 16, self.discovery_text(f"{length} Buchstaben", f"{length} letters"), size=14, bold=True)
         pitch = min(36, 420 // length)
         left = (460 - pitch * length) / 2
         for index in range(length):
             x = left + index * pitch
-            self.canvas.create_rectangle(x, 58, x + pitch - 2, 91, fill="#fffef9", outline="#9dad9f", tags=("activity-board",))
+            self.canvas.create_rectangle(x, 32, x + pitch - 2, 65, fill="#fffef9", outline="#9dad9f", tags=("activity-board",))
             if index < len(word):
-                self.canvas.create_text(x + (pitch - 2) / 2, 75, text=display_word(word[index]), fill="#233a32",
+                self.canvas.create_text(x + (pitch - 2) / 2, 49, text=display_word(word[index]), fill="#233a32",
                                         font=("Helvetica", 13, "bold"), tags=("activity-board",))
-            self.canvas.create_text(x + (pitch - 2) / 2, 45, text=str(index+1), fill="#52665a",
+            self.canvas.create_text(x + (pitch - 2) / 2, 19, text=str(index+1), fill="#52665a",
                                     font=("Helvetica", 9), tags=("activity-board",))
         colors = ("#3a7566", "#52678d", "#8b5a28", "#7d547b")
         for index, (start, end, clue) in enumerate(view["clues"]):
-            y = 110 + index * 46
+            y = 84 + index * 46
             color = colors[index]
             a, b = left + start * pitch, left + end * pitch - 2
             self.canvas.create_line(a, y - 5, a, y, b, y, b, y - 5, fill=color, width=3, tags=("activity-board",))

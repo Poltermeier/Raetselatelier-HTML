@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=23";
+import { locale, translate } from "./language.js?v=24";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -911,6 +911,10 @@ function applyOperations(operations) {
             widget.element.classList.add("tk-role-maze-direction");
             widget.element.classList.toggle("maze-direction-dual", args[1]);
             widget.input.style.setProperty("--maze-turn", `${args[0] * 90}deg`);
+            break;
+        case "mutation-direction":
+            widget.element.classList.add("tk-role-mutation-direction");
+            widget.input.style.setProperty("--direction-angle", `${args[0]}deg`);
             break;
         case "sequence-pad": {
             const [name, color, ink, flash, lit, circular] = args;
