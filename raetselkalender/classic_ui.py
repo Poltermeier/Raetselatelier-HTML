@@ -35,14 +35,14 @@ class ClassicPuzzlesUI:
         self.classic_vars = {}
         self.classic_drag = None
         if mode == "handwerklich-begabt":
-            size = view["size"]
-            pitch = 318 / size
+            cols = view["cols"]
+            pitch = 318 / cols
             for index, job in enumerate(view["board"]):
-                row, col = divmod(index, size)
+                row, col = divmod(index, cols)
                 emoji, de, en = PROFESSIONS[job]
                 control = self.activity_button(emoji, lambda i=index: self.pick_profession(i),
                                                23 + (col+.5)*pitch, 151 + (row+.5)*pitch,
-                                               pitch-6, height=pitch-6, style="TButton")
+                                               pitch-2, height=pitch-2, style="TButton")
                 self.classic_label(control, f"{de}, Zeile {row+1}, Spalte {col+1}",
                                    f"{en}, row {row+1}, column {col+1}")
                 self.classic_controls.append(control)
@@ -245,7 +245,7 @@ class ClassicPuzzlesUI:
                                  f"{prefix}{right.lower() if prefix else right}: {en}", size=12, bold=True)
         for index, button in enumerate(self.classic_controls):
             self.discovery_pressed(button, index == entries.get("answer"))
-        return 483
+        return 165 + 318*view["rows"]/view["cols"]
 
     def paint_classic_maze(self):
         size = self.puzzle.view["size"]
@@ -253,32 +253,34 @@ class ClassicPuzzlesUI:
         pitch = 330/size
         self.classic_geometry = (17, 15, pitch)
         self.tile((17, 15, 347, 345), PAPER, outline=INK, width=2)
+        wall_width = min(2, pitch/11)
         for index in range(size*size):
             row, col = divmod(index, size)
             x, y = 17 + col*pitch, 15 + row*pitch
             if col+1 < size and index+1 not in links[index]:
-                self.canvas.create_line(x+pitch, y, x+pitch, y+pitch, width=2, fill=INK, tags=BOARD)
+                self.canvas.create_line(x+pitch, y, x+pitch, y+pitch, width=wall_width, fill=INK, tags=BOARD)
             if row+1 < size and index+size not in links[index]:
-                self.canvas.create_line(x, y+pitch, x+pitch, y+pitch, width=2, fill=INK, tags=BOARD)
+                self.canvas.create_line(x, y+pitch, x+pitch, y+pitch, width=wall_width, fill=INK, tags=BOARD)
         for index, glyph, color in ((0, "S", "#a9d8bd"), (size*size-1, "★", "#f0d7a7")):
             x, y = self.classic_center(index)
             r = pitch*.35
             self.canvas.create_oval(x-r, y-r, x+r, y+r, fill=color, outline="", tags=BOARD)
-            self.centered(x, y, glyph, size=12)
+            self.centered(x, y, glyph, size=min(12, round(pitch*.6)))
         self.paint_classic_trace()
-        self.discovery_label(17, 358, "Weg zeichnen, Nachbar antippen oder Pfeile nutzen.",
-                             "Draw the path, tap a neighbor, or use the arrows.", width=330, size=11)
+        self.discovery_label(17, 358, "Zeichnen, tippen oder Pfeile nutzen.",
+                             "Draw, tap, or use the arrows.", width=330, size=11)
         return 438
 
     def paint_classic_trace(self):
         path = self.classic_drag[1] if self.classic_drag is not None else self.classic_path()
         self.canvas.delete("classic-maze-trace")
         tags = (*BOARD, "classic-maze-trace")
+        radius = min(5, self.classic_geometry[2]*.23)
         if len(path) > 1:
             points = [coordinate for index in path for coordinate in self.classic_center(index)]
-            self.canvas.create_line(*points, fill="#2b795a", width=5, capstyle="round", joinstyle="round", tags=tags)
+            self.canvas.create_line(*points, fill="#2b795a", width=radius, capstyle="round", joinstyle="round", tags=tags)
         x, y = self.classic_center(path[-1])
-        self.canvas.create_oval(x-5, y-5, x+5, y+5, outline=PAPER, width=2, fill="#27644c", tags=tags)
+        self.canvas.create_oval(x-radius, y-radius, x+radius, y+radius, outline=PAPER, width=1.5, fill="#27644c", tags=tags)
 
     def paint_classic_regions(self):
         view = self.puzzle.view
@@ -293,7 +295,8 @@ class ClassicPuzzlesUI:
                       outline="#246b91" if index == self.classic_cursor else "#8da399",
                       width=3 if index == self.classic_cursor else 1)
             if index != 12:
-                self.centered(x, y, SYMBOLS[symbol], size=20)
+                glyph, color = SYMBOLS[symbol]
+                self.centered(x, y, glyph, size=26, color=color)
                 if region is not None:
                     self.centered(x-20, y-19, str(region+1), size=9)
                 if key in view["locked"]:
@@ -330,7 +333,10 @@ class ClassicPuzzlesUI:
         return 135 + len(view["tasks"])//2*53
 
     def on_classic_change(self):
-        self.paint_activity()
+        if self.puzzle.type_id == "labyrinth":
+            self.paint_classic_trace()
+        else:
+            self.paint_activity()
         entries = self.activity_state["entries"]
         status, _ = self.puzzle.check(entries)
         if status == "correct":
@@ -354,7 +360,7 @@ class ClassicPuzzlesUI:
         entries = self.activity_state["entries"]
         if mode == "handwerklich-begabt":
             _, job, _ = view["clues"][self.hint_stage]
-            candidates = tuple(profession_matches(view["board"], view["size"], view["clues"][:self.hint_stage+1]))
+            candidates = tuple(profession_matches(view["board"], view["cols"], view["clues"][:self.hint_stage+1]))
             _, de, en = PROFESSIONS[job]
             return self.discovery_text(f"Vergleiche die Reihe oder Spalte bei „{de}“. Nach den ersten {self.hint_stage+1} Hinweisen bleiben {len(candidates)} mögliche Figuren.",
                                        f"Compare the row or column containing a {en.lower()}. The first {self.hint_stage+1} clues leave {len(candidates)} possible people.")
@@ -362,9 +368,10 @@ class ClassicPuzzlesUI:
             path = self.classic_path()
             route = maze_route(view["links"], path[-1], view["size"]**2-1, path[:-1])
             if len(route) > 1:
+                radius = min(8, self.classic_geometry[2]*.36)
                 for index in route[:self.hint_stage+1]:
                     x, y = self.classic_center(index)
-                    self.outline_assist((x-8, y-8, x+8, y+8), hint=True)
+                    self.outline_assist((x-radius, y-radius, x+radius, y+radius), hint=True)
                 return self.discovery_text("Prüfe den markierten offenen Gang.", "Check the highlighted open passage.")
             return self.discovery_text("Gehe zum letzten Abzweig zurück.", "Go back to the last junction.")
         if mode == "teilbarkeit":

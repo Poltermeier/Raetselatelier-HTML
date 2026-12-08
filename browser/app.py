@@ -327,8 +327,10 @@ class BrowserApp(gui.App):
         if self.puzzle.view["kind"] == "picture-nonogram":
             height_zoom = (height - 8) / max(1, y2 - y1)
             zoom = min(1.25, width_zoom, max(.9, height_zoom))
-        elif pentomino or self.puzzle.type_id == "labyrinth":
+        elif pentomino:
             zoom = min(1.05, width_zoom)
+        elif self.puzzle.type_id in {"handwerklich-begabt", "labyrinth"}:
+            zoom = min(1.55, width_zoom)
         elif self.puzzle.type_id == "stromnetz":
             zoom = min(1.25, width_zoom)
         elif einstein and self.einstein_wide:

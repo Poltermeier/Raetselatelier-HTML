@@ -15,6 +15,7 @@ TITLES = {
     "rechenchaos": "Rechenchaos",
 }
 ACTIVITIES = frozenset(TITLES) - {"magisches-quadrat"}
+VERSIONED_GRIDS = frozenset({"handwerklich-begabt", "labyrinth"})
 
 PROFESSIONS = (
     ("🧑‍🍳", "Bäcker", "Baker"), ("🧑‍🎨", "Malerin", "Painter"),
@@ -24,7 +25,9 @@ PROFESSIONS = (
     ("🧑‍🔬", "Forscherin", "Scientist"), ("🧑‍✈️", "Pilot", "Pilot"),
 )
 DIRECTIONS = ((0, 1), (0, -1), (1, 0), (-1, 0))
-SYMBOLS = "●▲◆■✚★"
+# Distinct silhouettes with enough contrast on all four region backgrounds.
+SYMBOLS = (("◉", "#1c63a1"), ("▲", "#a44908"), ("◇", "#91236e"),
+           ("▦", "#127346"), ("✚", "#ab302d"), ("★", "#785704"))
 OPERATORS = "+−×÷"
 OPERATION_NAMES = (("Addition", "Addition"), ("Subtraktion", "Subtraction"),
                    ("Multiplikation", "Multiplication"), ("Division", "Division"))
@@ -57,37 +60,50 @@ def magic_square(seed, level):
                   seed, level)
 
 
-def profession_matches(board, size, clues, candidates=None):
-    if candidates is None:
-        candidates = range(len(board))
-    for index in candidates:
-        row, col = divmod(index, size)
-        if all(any(board[(row+dr*d)*size + col+dc*d] == job for d in range(1, reach+1)
-                   if 0 <= row+dr*d < size and 0 <= col+dc*d < size)
-               for direction, job, reach in clues for dr, dc in (DIRECTIONS[direction],)):
+def jobs_in_direction(board, rows, cols, row, col, direction, reach):
+    dr, dc = DIRECTIONS[direction]
+    for distance in range(1, reach+1):
+        r, c = row+dr*distance, col+dc*distance
+        if not (0 <= r < rows and 0 <= c < cols):
+            break
+        yield board[r*cols+c]
+
+
+def profession_matches(board, cols, clues):
+    rows = len(board)//cols
+    for index in range(len(board)):
+        row, col = divmod(index, cols)
+        if all(job in jobs_in_direction(board, rows, cols, row, col, direction, reach)
+               for direction, job, reach in clues):
             yield index
 
 
-def professions(seed, level):
+def professions(seed, level, *, classic_grid_version=2):
     rng = random.Random(seed)
     hard = level == "schwer"
-    size = 5 if hard else 4
+    if classic_grid_version == 1:
+        rows = cols = 5 if hard else 4
+    else:
+        rows, cols = (10, 12) if hard else (7, 9)
     for _ in range(200):
-        board = tuple(rng.choices(range(len(PROFESSIONS)), k=size*size))
-        row, col = (rng.randrange(1, size-1) for _ in range(2))
-        answer = row*size+col
+        board = tuple(rng.choices(range(len(PROFESSIONS)), k=rows*cols))
+        row, col = rng.randrange(1, rows-1), rng.randrange(1, cols-1)
+        answer = row*cols+col
         clues = []
-        for direction, (dr, dc) in enumerate(DIRECTIONS):
-            options = [board[(row+dr*d)*size + col+dc*d] for d in range(1, size if hard else 2)
-                       if 0 <= row+dr*d < size and 0 <= col+dc*d < size]
-            clues.append((direction, rng.choice(options), size-1 if hard else 1))
-        if tuple(profession_matches(board, size, clues)) != (answer,):
+        for direction in range(len(DIRECTIONS)):
+            reach = (cols if direction < 2 else rows)-1 if hard else 1
+            options = tuple(jobs_in_direction(board, rows, cols, row, col, direction, reach))
+            clues.append((direction, rng.choice(options), reach))
+        if tuple(profession_matches(board, cols, clues)) != (answer,):
             continue
-        if hard and not any(len(tuple(profession_matches(board, size, [clue]))) >= size
+        if hard and not any(len(tuple(profession_matches(board, cols, [clue]))) >= rows
                             for clue in clues):
             continue
-        return activity("handwerklich-begabt", seed, level, {"answer": answer}, size=size,
-                        board=board, clues=tuple(clues))
+        puzzle = activity("handwerklich-begabt", seed, level, {"answer": answer}, rows=rows, cols=cols,
+                          board=board, clues=tuple(clues), classic_grid_version=classic_grid_version)
+        if classic_grid_version == 1:
+            puzzle.view["size"] = cols   # Keep the statistics key of the former square grid.
+        return puzzle
     raise LogicalProofMissing("Kein eindeutig bestimmbarer Beruf gefunden.")
 
 
@@ -108,9 +124,13 @@ def maze_route(links, start, goal, excluded=()):
     return ()
 
 
-def maze(seed, level):
+def maze(seed, level, *, classic_grid_version=2):
     rng = random.Random(seed)
-    size = 11 if level == "schwer" else 8
+    hard = level == "schwer"
+    if classic_grid_version == 1:
+        size, min_path = (11, 40) if hard else (8, 22)
+    else:
+        size, min_path = (21, 100) if hard else (15, 54)
     for _ in range(40):
         links = [[] for _ in range(size*size)]
         stack = [0]
@@ -127,9 +147,9 @@ def maze(seed, level):
             stack.append(following)
             seen.add(following)
         path = maze_route(links, 0, size*size-1)
-        if len(path) >= (40 if size == 11 else 22):
+        if len(path) >= min_path:
             return activity("labyrinth", seed, level, {"path": path}, size=size,
-                            links=tuple(map(tuple, links)))
+                            links=tuple(map(tuple, links)), classic_grid_version=classic_grid_version)
     raise LogicalProofMissing("Kein ausreichend langer Labyrinthweg gefunden.")
 
 

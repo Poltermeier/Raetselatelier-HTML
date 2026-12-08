@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
 from raetselkalender.catalog import generate
-from raetselkalender.classic_puzzles import PROFESSIONS
+from raetselkalender.classic_puzzles import PROFESSIONS, SYMBOLS
 from raetselkalender.long_word_puzzles import neighbors_of
 from raetselkalender.pentomino import normalize_shape, transform_shape
 from raetselkalender.word_games import display_word
@@ -347,14 +347,18 @@ def classic_games(page):
     game_ready(page, "handwerklich-begabt")
     puzzle = generate("handwerklich-begabt", 42, "mittel")
     answer = puzzle.solution["answer"]
-    row, col = divmod(answer, puzzle.view["size"])
+    row, col = divmod(answer, puzzle.view["cols"])
     profession = PROFESSIONS[puzzle.view["board"][answer]][1]
+    expect(board.locator(".tk-canvas-windows button")).to_have_count(63)
     board.get_by_label(f"{profession}, Zeile {row+1}, Spalte {col+1}", exact=True).tap()
     expect(success).to_be_visible()
 
     choose(page, "teilbarkeit", level="Mittel")
     game_ready(page, "teilbarkeit")
     puzzle = generate("teilbarkeit", 42, "mittel")
+    shapes = board.evaluate("el => qaWidget(el).items.map(item => [item[3].text, item[3].fill])")
+    for symbol, color in SYMBOLS:
+        assert shapes.count([symbol, color]) == 4
     for region in range(4):
         board.get_by_role("button", name=f"Gebiet {region+1}", exact=True).tap()
         surface.scroll_into_view_if_needed()
@@ -365,6 +369,27 @@ def classic_games(page):
 
     page.set_viewport_size({"width": 1440, "height": 1000})
     page.locator("#language-toggle").click()
+    choose(page, "handwerklich-begabt", level="Hard")
+    game_ready(page, "handwerklich-begabt")
+    puzzle = generate("handwerklich-begabt", 42, "schwer")
+    answer = puzzle.solution["answer"]
+    row, col = divmod(answer, puzzle.view["cols"])
+    profession = PROFESSIONS[puzzle.view["board"][answer]][2]
+    expect(board.locator(".tk-canvas-windows button")).to_have_count(120)
+    board.get_by_label(f"{profession}, row {row+1}, column {col+1}", exact=True).click()
+    expect(success).to_be_visible()
+
+    choose(page, "labyrinth", level="Hard")
+    game_ready(page, "labyrinth")
+    puzzle = generate("labyrinth", 42, "schwer")
+    path = puzzle.solution["path"]
+    size = puzzle.view["size"]
+    arrows = {-size: "ArrowUp", size: "ArrowDown", -1: "ArrowLeft", 1: "ArrowRight"}
+    board.focus()
+    for cell, following in zip(path, path[1:]):
+        board.press(arrows[following-cell])
+    expect(success).to_be_visible()
+
     choose(page, "rechenchaos", level="Hard")
     game_ready(page, "rechenchaos")
     puzzle = generate("rechenchaos", 42, "schwer")

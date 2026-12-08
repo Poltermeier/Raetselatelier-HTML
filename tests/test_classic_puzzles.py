@@ -1,10 +1,12 @@
 from dataclasses import replace
+import json
 from random import Random
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from raetselkalender.catalog import BY_ID, generate
+from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.classic_puzzles import REGION_CELLS, arithmetic_result, profession_matches, region_covers, unique_symbol_regions
 from raetselkalender.generators import lines
 from raetselkalender.puzzle import LogicalProofMissing
@@ -27,18 +29,36 @@ class ClassicPuzzlesTests(unittest.TestCase):
         self.assertTrue(p.analysis["logical_solvable"])
 
     def test_people_use_all_four_clues(self):
-        p = generate("handwerklich-begabt", 42, "schwer")
-        v = p.view
-        self.assertEqual(tuple(profession_matches(v["board"], v["size"], v["clues"])), (p.solution["answer"],))
-        self.assertEqual(p.check({"answer": 0})[0], "wrong")
+        for level, rows, cols in (("mittel", 7, 9), ("schwer", 10, 12)):
+            p = generate("handwerklich-begabt", 42, level)
+            v = p.view
+            self.assertEqual((v["rows"], v["cols"], len(v["board"])), (rows, cols, rows*cols))
+            self.assertEqual(tuple(profession_matches(v["board"], cols, v["clues"])), (p.solution["answer"],))
+            self.assertEqual(p.check({"answer": 0})[0], "wrong")
 
     def test_maze_does_not_accept_jumps_or_wall_crossings(self):
-        p = generate("labyrinth", 42, "mittel")
-        links = p.view["links"]
-        path = p.solution["path"]
-        self.assertEqual(p.check({"path": path[:-1]})[0], "incomplete")
-        self.assertEqual(p.check({"path": (0, len(links)-1)})[0], "wrong")
-        self.assertEqual(sum(map(len, links)), 2 * (len(links)-1))
+        for level, size, min_path in (("mittel", 15, 54), ("schwer", 21, 100)):
+            p = generate("labyrinth", 42, level)
+            links = p.view["links"]
+            path = p.solution["path"]
+            self.assertEqual((p.view["size"], len(links)), (size, size*size))
+            self.assertGreaterEqual(len(path), min_path)
+            self.assertEqual(p.check({"path": path[:-1]})[0], "incomplete")
+            self.assertEqual(p.check({"path": (0, len(links)-1)})[0], "wrong")
+            self.assertEqual(sum(map(len, links)), 2 * (len(links)-1))
+
+    def test_checkpoints_use_saved_grid_version(self):
+        for kind in ("handwerklich-begabt", "labyrinth"):
+            for version in (1, 2):
+                puzzle = generate(kind, 42, "schwer", classic_grid_version=version)
+                state = {"entries": puzzle.solution}
+                saved = json.loads(pack_checkpoint(puzzle, state, [], {}))
+                if version == 1:
+                    saved[4].clear()  # Before the larger grids there was no version option.
+                key, seed, level, options, progress = unpack_checkpoint(json.dumps(saved))
+                self.assertEqual(options, {"classic_grid_version": version})
+                self.assertEqual(progress[0], state)
+                self.assertEqual(generate(key, seed, level, **options).export(True), puzzle.export(True))
 
     def test_region_labels_are_interchangeable_without_locked_tiles(self):
         p = generate("teilbarkeit", 42, "schwer")

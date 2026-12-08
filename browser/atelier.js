@@ -1,11 +1,11 @@
 import { renderSimulation, setSimulation } from "./decision-simulation.js?v=9";
 import { notepad } from "./notepad.js?v=10";
 import puzzles from "./catalog-data.js?v=14";
-import { preview } from "./previews.js?v=14";
+import { preview } from "./previews.js?v=15";
 import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=25";
 import { englishRules } from "./game-rules.js?v=26";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=74";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=22";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=75";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=23";
 import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=22";
 
 

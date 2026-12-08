@@ -1,6 +1,7 @@
 """Lossless JSON for the values, notes and moves in a puzzle checkpoint."""
 import json
 
+from .classic_puzzles import VERSIONED_GRIDS
 from .meta_logic import VERSIONED_META_TYPES
 from .sudoku_patterns import SUDOKU_PATTERN_TYPES
 
@@ -34,6 +35,8 @@ def decode(value):
 
 def pack_checkpoint(puzzle, state, undo, extras):
     options = {"size": puzzle.view["size"]} if puzzle.type_id in ("katzensuche", "pipes") else {}
+    if puzzle.type_id in VERSIONED_GRIDS:
+        options["classic_grid_version"] = puzzle.view["classic_grid_version"]
     if puzzle.type_id == "wettlogik":
         options["wager_version"] = puzzle.view.get("wager_version", 2 if "scenario_id" in puzzle.view else 1)
         if "requested_scenario" in puzzle.view:
@@ -62,6 +65,8 @@ def unpack_checkpoint(payload):
     version, key, seed, level, options, progress = json.loads(payload)
     if version != 1:
         raise ValueError("Unsupported checkpoint version")
+    if key in VERSIONED_GRIDS:
+        options.setdefault("classic_grid_version", 1)
     if key == "wettlogik":
         options.setdefault("wager_version", 1)
     if key == "logikschaltungen":

@@ -357,7 +357,10 @@ function symbolRegionPractice(target, state, active, grade) {
     grid.className = "practice-diagram";
     grid.style.setProperty("--columns", 3);
     state.regionSymbols ??= [];
-    for (const [i, symbol] of ["●", "▲", "◆", "■", "", "✚", "★", "◆", "●"].entries()) {
+    const symbols = [["◉", "#1c63a1"], ["▲", "#a44908"], ["◇", "#91236e"],
+        ["▦", "#127346"], ["✚", "#ab302d"], ["★", "#785704"]];
+    for (const [i, kind] of [0, 1, 2, 3, null, 4, 5, 2, 0].entries()) {
+        const [symbol, color] = symbols[kind] ?? [];
         const tile = symbol ? exerciseButton(symbol, () => {
             if (i !== 5 && i !== 6) return grade(false);
             state.regionSymbols.push(i);
@@ -366,6 +369,7 @@ function symbolRegionPractice(target, state, active, grade) {
         }) : document.createElement("span");
         if (symbol) {
             const selected = i < 4 || state.regionSymbols.includes(i);
+            tile.style.color = color;
             tile.disabled = !active || selected;
             tile.classList.toggle("practice-answer", selected);
         } else tile.classList.add("practice-fixed");
