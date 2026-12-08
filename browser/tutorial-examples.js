@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=24";
+import { copy, pick } from "./language.js?v=25";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -242,6 +242,20 @@ export function renderPracticeDiagram(target, example, solved, active, picked) {
 }
 
 const miniPuzzles = {
+    labyrinth: {
+        prompt: ["Gehe vom Start zum Stern. Tippe auf begehbare Nachbarfelder.",
+                 "Go from the start to the star. Tap neighboring cells with open passages."],
+        why: ["Der offene Gang führt zuerst nach rechts und dann nach unten.",
+              "The open passage goes right, then down."],
+        render: classicMazePractice,
+    },
+    teilbarkeit: {
+        prompt: ["Ergänze das markierte Gebiet um die zwei fehlenden Symbole.",
+                 "Add the two missing symbols to the marked region."],
+        why: ["Kreuz und Stern schließen seitlich an das Gebiet an. Damit kommt jedes Symbol einmal vor.",
+              "The cross and star share a side with the region, which now has one of each symbol."],
+        render: symbolRegionPractice,
+    },
     schlaengelwort: {
         prompt: ["Lege BAUM. Folge den Linien und benutze alle vier Felder.",
                  "Spell BAUM (tree) by following the lines and using all four tiles."],
@@ -310,6 +324,54 @@ function exerciseButton(label, action) {
     button.textContent = label;
     button.addEventListener("click", action);
     return button;
+}
+
+function classicMazePractice(target, state, active, grade) {
+    const grid = document.createElement("div");
+    grid.className = "practice-diagram";
+    grid.style.setProperty("--columns", 2);
+    state.classicMaze ??= 0;
+    for (const [i, mark] of ["S", "·", "·", "★"].entries()) {
+        const button = exerciseButton(mark, () => {
+            if (state.classicMaze === 0 && i === 1) {
+                state.classicMaze = 1;
+                classicMazePractice(target, state, active, grade);
+                target.querySelector('[data-goal]')?.focus();
+            } else if (state.classicMaze === 1 && i === 3) {
+                state.classicMaze = 3;
+                grade(true);
+            } else grade(false);
+        });
+        if (i === 0) button.style.borderBottom = "4px solid currentColor";
+        if (i === 2) button.style.borderRight = "4px solid currentColor";
+        if (i === 3) button.dataset.goal = "";
+        button.disabled = !active || state.classicMaze === i;
+        button.classList.toggle("practice-answer", state.classicMaze === i);
+        grid.append(button);
+    }
+    target.replaceChildren(grid);
+}
+
+function symbolRegionPractice(target, state, active, grade) {
+    const grid = document.createElement("div");
+    grid.className = "practice-diagram";
+    grid.style.setProperty("--columns", 3);
+    state.regionSymbols ??= [];
+    for (const [i, symbol] of ["●", "▲", "◆", "■", "", "✚", "★", "◆", "●"].entries()) {
+        const tile = symbol ? exerciseButton(symbol, () => {
+            if (i !== 5 && i !== 6) return grade(false);
+            state.regionSymbols.push(i);
+            if (state.regionSymbols.length === 2) grade(true);
+            else symbolRegionPractice(target, state, active, grade);
+        }) : document.createElement("span");
+        if (symbol) {
+            const selected = i < 4 || state.regionSymbols.includes(i);
+            tile.disabled = !active || selected;
+            tile.classList.toggle("practice-answer", selected);
+        } else tile.classList.add("practice-fixed");
+        grid.append(tile);
+    }
+    target.replaceChildren(grid);
 }
 
 function snakeWordPractice(target, state, active, grade) {

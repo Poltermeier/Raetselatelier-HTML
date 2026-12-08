@@ -296,6 +296,12 @@ class BrowserApp(gui.App):
     def bind_pentomino_cancel(self):
         self.canvas.bind("<ButtonCancel-1>", lambda event: self.cancel_pentomino_drag())
 
+    def bind_classic_maze_cancel(self):
+        self.canvas.bind("<ButtonCancel-1>", lambda event: self.cancel_classic_maze())
+
+    def classic_label(self, widget, de, en):
+        tk.send("label", widget.id, self.discovery_text(de, en))
+
     def clear_board(self):
         super().clear_board()
         self.canvas.unbind("<ButtonCancel-1>")
@@ -321,7 +327,7 @@ class BrowserApp(gui.App):
         if self.puzzle.view["kind"] == "picture-nonogram":
             height_zoom = (height - 8) / max(1, y2 - y1)
             zoom = min(1.25, width_zoom, max(.9, height_zoom))
-        elif pentomino:
+        elif pentomino or self.puzzle.type_id == "labyrinth":
             zoom = min(1.05, width_zoom)
         elif self.puzzle.type_id == "stromnetz":
             zoom = min(1.25, width_zoom)
@@ -576,6 +582,8 @@ class BrowserApp(gui.App):
             form = 2
         if "snake_version" in puzzle.view:
             form = puzzle.view["snake_version"]
+        if "picture_version" in puzzle.view:
+            form = puzzle.view["picture_version"]
         if puzzle.type_id == "rinjin-sudoku" and puzzle.view.get("sudoku_version") == 2:
             form = "sudoku-2"
         if "meta_version" in puzzle.view:

@@ -152,12 +152,13 @@ class NonogramUI:
         self.updating = False
         self.on_change()
 
-    def draw_nonogram_clues(self, left, top, step, rows, cols):
+    def draw_nonogram_clues(self, left, top, step, rows, cols, automatic=()):
         self.canvas.delete("nonogram-clues")
         for axis, count in (("row", rows), ("col", cols)):
             for index in range(count):
                 hints = self.puzzle.view[f"{axis}_hints"][index]
-                values = tuple(self.vars[key].get() for key in self.nonogram_line_keys(axis, index))
+                values = tuple("0" if key in automatic else self.vars[key].get()
+                               for key in self.nonogram_line_keys(axis, index))
                 selected = self.nonogram_line == (axis, index)
                 done = completed_clues(values, tuple(hints))
                 for i, hint in enumerate(hints or [0]):
@@ -189,6 +190,13 @@ class NonogramUI:
                                           and self.puzzle.check(values)[0] == 'correct')
         self.canvas.delete('nonogram-cross')
         left, top, step, rows, cols = self.nonogram_geometry
+        automatic = set()
+        if self.puzzle.view["kind"] == "picture-nonogram" and not clean:
+            for axis, count in (("row", rows), ("col", cols)):
+                for index in range(count):
+                    keys = self.nonogram_line_keys(axis, index)
+                    if runs(values[key] for key in keys) == self.puzzle.view[f"{axis}_hints"][index]:
+                        automatic.update(key for key in keys if not self.vars[key].get())
         mistake = self.nonogram_mistake if not self.showing_solution else None
         for key, var in self.vars.items():
             wrong_fill = mistake == (key, "1")
@@ -199,15 +207,16 @@ class NonogramUI:
                 self.canvas.itemconfigure(tag, fill=fill)
                 self.nonogram_paints[key] = fill
             note = not var.get() and self.note_vars[key].get()
-            if not clean and (wrong_cross or var.get() == '0' or note):
+            crossed = key in automatic or var.get() == '0'
+            if not clean and (wrong_cross or crossed or note):
                 r, c = map(int, key.split(','))
                 x, y = left + (c+.5)*step, top + (r+.5)*step
                 span = min(8, step/4)
-                color = RED if wrong_cross else '#9a8f70' if note else '#63736a'
+                color = RED if wrong_cross else '#63736a' if crossed else '#9a8f70'
                 for dy in (-span, span):
                     self.canvas.create_line(x-span, y-dy, x+span, y+dy, fill=color, width=1.5,
                                             tags=('nonogram-cross', f'nonogram-cross:{key}'))
-        self.draw_nonogram_clues(left, top, step, rows, cols)
+        self.draw_nonogram_clues(left, top, step, rows, cols, automatic)
         self.show_nonogram_result(clean)
         return clean
 

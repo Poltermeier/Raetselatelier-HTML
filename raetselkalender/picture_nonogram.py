@@ -4,7 +4,7 @@ from itertools import combinations
 from random import Random
 
 from .generators import cell, finish, grid_domains, lines, runs
-from .nonogram_images import MOTIFS
+from .nonogram_images import MOTIFS, square_motif
 from .solver import Model, Table
 
 PICTURE_TYPE = "bild-nonogramm"
@@ -38,15 +38,21 @@ def puzzle_for_motif(name, image, seed, difficulty):
                 row_hints=clues[:rows], col_hints=clues[rows:], binary_paint=True)
     rules = ("Die Zahlen zeigen, wie viele Bildfelder am Stück liegen. Zwischen Blöcken bleibt mindestens ein Feld frei. "
              "Wähle Ausmalen oder Kreuz setzen. Auch Rechtsklick setzt ein Kreuz. "
+             "Sobald die ausgefüllten Blöcke einer Linie zu ihren Hinweisen passen, werden die übrigen Felder gekreuzt. "
              "Tippe einen Hinweis an, um seine Linie auszuwählen. Im optionalen Fehlermodus kostet jede falsche Markierung "
              "ein Herz. Stelle den Modus vor der ersten Markierung ein. Male alle Bildfelder aus, um das Motiv zu sehen.")
     return finish(PICTURE_TYPE, PICTURE_TITLE, rules, model, solution, {}, view, seed, difficulty, result=name)
 
 
-def picture_nonogram(seed, difficulty):
+def picture_nonogram(seed, difficulty, *, picture_version=2):
     rng = Random(seed)
     choices = [(name, image) for name, level, image in MOTIFS if level == difficulty]
     name, image = rng.choice(choices)
+    if picture_version == 2:
+        image = square_motif(name, image)
     if rng.randrange(2):
         image = tuple(row[::-1] for row in image)
-    return puzzle_for_motif(name, image, seed, difficulty)
+    puzzle = puzzle_for_motif(name, image, seed, difficulty)
+    if picture_version == 2:
+        puzzle.view["picture_version"] = 2
+    return puzzle

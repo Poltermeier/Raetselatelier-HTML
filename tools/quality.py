@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from raetselkalender.catalog import CATALOG, generate, puzzle_levels
+from raetselkalender.chess_engine import CHESS_GENERATION_BUDGET, CHESS_SEARCH_BUDGET
 from raetselkalender.freecell import free_move, initial_state
 from raetselkalender.hearts import HeartsMatch
 from raetselkalender.mahjong import blockers, mahjong_move
@@ -147,6 +148,9 @@ class Runner:
             self.process = None
 
     def run(self, kind, level, seed):
+        timeout = self.timeout
+        if timeout is None:
+            timeout = CHESS_GENERATION_BUDGET + CHESS_SEARCH_BUDGET + 5 if kind == "schachraetsel" else 20
         if self.process is None:
             ctx = get_context("spawn")
             self.channel, child = ctx.Pipe()
@@ -157,15 +161,15 @@ class Runner:
         row = dict(type=kind, difficulty=level, seed=seed, attempts=0, candidate_seed=None)
         try:
             self.channel.send((kind, level, seed))
-            while self.channel.poll(max(0, self.timeout - (time.monotonic() - started))):
+            while self.channel.poll(max(0, timeout - (time.monotonic() - started))):
                 label, data = self.channel.recv()
                 if label == "attempt":
                     row["attempts"], row["candidate_seed"] = data
                 else:
                     return row | data
-                if time.monotonic() - started >= self.timeout:
+                if time.monotonic() - started >= timeout:
                     break
-            failure = {"status": "timeout", "cause": f"Zeitlimit von {self.timeout:g} s pro Seed erreicht"}
+            failure = {"status": "timeout", "cause": f"Zeitlimit von {timeout:g} s pro Seed erreicht"}
         except (BrokenPipeError, EOFError, OSError) as error:
             failure = {"status": "error", "cause": f"Generatorprozess beendet: {type(error).__name__}"}
         self.close()
@@ -205,7 +209,11 @@ def run(args):
                     print(json.dumps(row, ensure_ascii=False), file=output, flush=True)
                     if row["status"] != "ok":
                         failures += 1
-                        print(f'{kind} / {level} / {row["seed"]}: {row["cause"]}', file=sys.stderr)
+                        message = f'{kind} / {level} / {row["seed"]}: {row["cause"]}'
+                        print(message, file=sys.stderr)
+                        if os.environ.get("GITHUB_ACTIONS") == "true" and failures <= 20:
+                            escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                            print(f"::error title=Rätselqualität::{escaped}", flush=True)
     finally:
         runner.close()
     return int(bool(failures))
@@ -280,7 +288,7 @@ def main():
     measure.add_argument("--samples", type=int)
     measure.add_argument("--shard", type=int, default=0)
     measure.add_argument("--shards", type=int, default=1)
-    measure.add_argument("--timeout", type=float, default=20)
+    measure.add_argument("--timeout", type=float, help="Override the hard per-seed timeout in seconds.")
     measure.add_argument("--output", type=Path, required=True)
     report = sub.add_parser("summary")
     report.add_argument("--input", type=Path, required=True)
@@ -290,7 +298,8 @@ def main():
     if args.command == "summary":
         summarize(args)
         return 0
-    if not 0 <= args.shard < args.shards or args.samples is not None and args.samples < 1 or args.timeout <= 0:
+    if (not 0 <= args.shard < args.shards or args.samples is not None and args.samples < 1
+            or args.timeout is not None and args.timeout <= 0):
         measure.error("Ungültige Stichprobengröße, Shard-Nummer oder Zeitgrenze.")
     return run(args)
 

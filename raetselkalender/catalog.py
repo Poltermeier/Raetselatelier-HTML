@@ -34,7 +34,8 @@ from .solver import SearchLimit
 from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, STANDARD_LEVELS, measure_difficulty, tune_difficulty
 from .puzzle import LogicalProofMissing
 from .sudoku_patterns import SUDOKU_PATTERN_TYPES, has_cyclic_pattern
-from .chess_engine import CHESS_PUZZLE_TITLE,stockfish_path,stockfish_missing_message
+from .chess_engine import CHESS_GENERATION_BUDGET,CHESS_PUZZLE_TITLE,stockfish_path,stockfish_missing_message
+from .classic_puzzles import arithmetic_chaos, divisions, magic_square, maze, professions
 from .new_puzzles import distance, sum_product, twiddle
 from .friedman import friedman
 from .fillomino import fillomino
@@ -179,6 +180,11 @@ CATALOG = [
     PuzzleType('woerter-im-wort', 'Wörter im Wort', woerter_im_wort),
     PuzzleType('gruppen', 'Gruppen', gruppen),
     PuzzleType('ermittlungsakte', 'Ermittlungsakte', ermittlungsakte),
+    PuzzleType("magisches-quadrat", "Magisches Quadrat", magic_square),
+    PuzzleType("handwerklich-begabt", "Handwerklich begabt", professions),
+    PuzzleType("labyrinth", "Labyrinth", maze),
+    PuzzleType("teilbarkeit", "Teilbarkeit", divisions),
+    PuzzleType("rechenchaos", "Rechenchaos", arithmetic_chaos),
 ]
 BY_ID = {p.id: p for p in CATALOG}
 BY_ID["distanz"] = BY_ID["distance"]
@@ -208,7 +214,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, sudoku_version=None, bee_version=None, on_attempt=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, sudoku_version=None, bee_version=None, picture_version=None, on_attempt=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -228,6 +234,10 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
     if family is not None and (item.id != "netzwerktopologie" or type(family) is not str or family not in TOPOLOGY_FAMILIES):
         raise ValueError("Unbekannte Netzform")
     options = {}
+    if picture_version is not None:
+        if item.id != PICTURE_TYPE or type(picture_version) is not int or picture_version not in (1, 2):
+            raise ValueError("Unbekannte Motiv-Version")
+        options["picture_version"] = picture_version
     if meta_version is not None:
         maximum = 3 if item.id == "regelmutation" else 2
         if item.id not in VERSIONED_META_TYPES or type(meta_version) is not int or not 1 <= meta_version <= maximum:
@@ -265,8 +275,8 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
     if not item.available:
         raise ValueError(item.unavailable_reason)
     retries = random.Random(seed)
-    deadline = time.monotonic()+20
-    for attempt in range(32):
+    deadline = time.monotonic() + (CHESS_GENERATION_BUDGET if item.id == "schachraetsel" else 20)
+    for attempt in range(3 if item.id == "schachraetsel" else 32):
         candidate_seed = seed if attempt == 0 else retries.getrandbits(48)
         if on_attempt is not None:
             on_attempt(attempt+1, candidate_seed)

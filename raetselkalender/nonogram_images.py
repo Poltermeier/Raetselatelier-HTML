@@ -1,5 +1,20 @@
 """Original pixel patterns, one real-world object per picture."""
 
+# These outlines need a slightly different row selection when shortened, so
+# the mouth of the glass and the side fins of the rocket remain legible.
+SQUARE_ROW_SELECTIONS = {
+    "Sektglas": (0, 1, 3, 5, 7, 8, 10, 12, 14, 15, 17),
+    "Rakete": (0, 2, 4, 5, 7, 9, 10, 13, 14, 16, 18, 19, 21),
+}
+
+
+def square_motif(name, image):
+    width = len(image[0])
+    rows = SQUARE_ROW_SELECTIONS.get(name)
+    if rows is None:
+        rows = (round(i*(len(image)-1)/(width-1)) for i in range(width))
+    return tuple(image[row] for row in rows)
+
 MOTIFS = (
     ("Bleistift", "mittel", (
         ".....##.....",

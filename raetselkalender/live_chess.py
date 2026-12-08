@@ -10,9 +10,10 @@ import time
 import chess
 import chess.engine
 
-from .chess_engine import stockfish_path,stockfish_missing_message
+from .chess_engine import CHESS_SEARCH_BUDGET,stockfish_path,stockfish_missing_message
 from .chess_explanations import PIECE_VALUES
 from .chess_validation import MateProofBudget,verify_unique_mate
+from .puzzle import LogicalProofMissing
 
 BUDGETS={'mittel':(35000,100000),'schwer':(60000,180000)}
 SHALLOW_NODES = 1200
@@ -148,7 +149,7 @@ def search_record(seed,difficulty,engine_name):
         for ply in range(rng.randint(55, 90)):
             if fallback is not None and checked >= 60:
                 return finish(fallback)
-            if board.is_game_over() or time.monotonic()-started > 35:
+            if board.is_game_over() or time.monotonic()-started > CHESS_SEARCH_BUDGET:
                 break
             if ply >= (20 if hard else 10) and ply % 3 == seed % 3 and board.legal_moves.count() >= (4 if hard else 2):
                 quick = yield board, 6000
@@ -164,11 +165,11 @@ def search_record(seed,difficulty,engine_name):
             move = random_move(board, rng)
             history.append(move.uci())
             board.push(move)
-        if time.monotonic()-started > 35:
+        if time.monotonic()-started > CHESS_SEARCH_BUDGET:
             break
     if fallback is not None:
         return finish(fallback)
-    raise ValueError('Keine ausreichend eindeutige neue Schachaufgabe im Versuchslimit gefunden. Bitte mit einem neuen Seed versuchen.')
+    raise LogicalProofMissing('Keine ausreichend eindeutige neue Schachaufgabe im Versuchslimit gefunden.')
 
 
 @lru_cache(maxsize=128)

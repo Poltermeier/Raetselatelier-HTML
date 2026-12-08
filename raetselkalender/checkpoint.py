@@ -42,6 +42,8 @@ def pack_checkpoint(puzzle, state, undo, extras):
         options["circuit_version"] = puzzle.view.get("circuit_version", 1)
     if puzzle.type_id == "schlaengelwort":
         options["snake_version"] = puzzle.view.get("snake_version", 1)
+    if puzzle.type_id == "bild-nonogramm":
+        options["picture_version"] = puzzle.view.get("picture_version", 1)
     if puzzle.type_id in SUDOKU_PATTERN_TYPES:
         options["sudoku_version"] = puzzle.view.get("sudoku_version", 1)
     if puzzle.type_id == "buchstabenwerkstatt":
@@ -66,6 +68,8 @@ def unpack_checkpoint(payload):
         options.setdefault("circuit_version", 1)
     if key == "schlaengelwort":
         options.setdefault("snake_version", 1)
+    if key == "bild-nonogramm":
+        options.setdefault("picture_version", 1)
     if key in SUDOKU_PATTERN_TYPES:
         options.setdefault("sudoku_version", 1)
     if key == "buchstabenwerkstatt":

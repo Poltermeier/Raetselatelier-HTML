@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=24";
+import { translate } from "./language.js?v=25";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -50,7 +50,12 @@ schaltmatrix|Turn every light off. + toggles its lamp and the orthogonal neighbo
 netzwerktopologie|Switch the dashed connections on or off. Thick fixed connections remain. The shortest route counts links. Keep the network connected after removing any single active connection and satisfy all the conditions below the board.
 stromnetz|Use the Lines panel to set each flow in the direction of its arrow. The second number is the upper limit. Sources supply the stated amounts. Junctions pass on everything they receive. Consumers must receive exactly their demand. You can group several nodes and balance only the lines that cross the group's boundary.
 nonogramm|Click to fill or clear cells in the 10 × 5 grid. Right-click or use Mark empty to cross out a cell. Tap a clue to select its line. In the optional mistake mode, each error costs one heart. Choose the mode before placing your first mark. The clues give the lengths of consecutive filled runs in order. Separate two runs with at least one empty cell. The finished picture shows three digits. Once all required cells are filled, the remaining cells count as empty.
-bild-nonogramm|The numbers at the edges give the lengths of filled runs. Leave at least one empty cell between runs. Choose Fill or Mark empty. You can also right-click to place a cross. Tap a clue to select its line. In the optional mistake mode, each error costs one heart. Choose the mode before placing your first mark. Fill all picture cells to reveal the image.
+bild-nonogramm|The numbers at the edges give the lengths of filled runs. Leave at least one empty cell between runs. Choose Fill or Mark empty, or right-click to place a cross. When the filled runs match a line’s clues, its remaining tiles are crossed out automatically. Tap a clue to select its line. In the optional mistake mode, each error costs one heart. Choose the mode before placing your first mark. Fill all picture cells to reveal the image.
+magisches-quadrat|Use each number from 1 through 25 once. Each row, column and both main diagonals must sum to 65.
+handwerklich-begabt|Select the person who fits all four clues. Left and right refer to the same row. Above and below refer to the same column.
+labyrinth|Connect the start to the finish through open passages. Draw from the end of your path, tap a neighbor, or use the arrow controls. Tap a cell on your path to backtrack to it.
+teilbarkeit|Divide the 24 tiles into four connected regions. Each region uses each of the six symbols once. Cells connect along sides. The black center is outside the regions.
+rechenchaos|The operators have changed meaning. Read the legend to find what each sign stands for and enter the result of every calculation.
 bienensudoku|Place digits 1 to 6 once in the six triangles of each hexagon. Two triangles that meet across a shared hexagon edge must add to 7. A triangle without a neighbor in a different hexagon is always given.
 pontifex-hashikake|Join islands along rows or columns of the 10 × 10 grid. A bridge reaches only the nearest visible island in its direction. Click between two islands to cycle from 0 to 3 bridges and back to 0. Use Notes to rule out links. Bridges cannot cross or pass through an island. Each island's number counts its bridges. Join all islands in one network.
 kombinationsschloss|Find a four-digit code using digits 0 to 9. Leading zeros and repeated digits are allowed. Each clue gives exact counts of correctly and incorrectly placed digits. Count a guessed digit at most as many times as it occurs in the code. All remaining digits in that guess are absent. Enter the complete code.

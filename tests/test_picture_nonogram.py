@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 from raetselkalender.catalog import BY_ID, generate
 from raetselkalender.generators import runs
-from raetselkalender.nonogram_images import MOTIFS
+from raetselkalender.nonogram_images import MOTIFS, square_motif
 from raetselkalender.nonogram_ui import NonogramUI
 from raetselkalender.picture_nonogram import line_patterns, puzzle_for_motif
 
@@ -36,6 +36,14 @@ class PictureNonogramTests(unittest.TestCase):
                     self.assertFalse(puzzle.givens)
                     self.assertNotIn("result", puzzle.export())
 
+    def test_square_motifs_are_logically_solvable_with_their_clues(self):
+        for name, level, image in MOTIFS:
+            square = square_motif(name, image)
+            for artwork in (square, tuple(row[::-1] for row in square)):
+                p = puzzle_for_motif(name, artwork, 42, level)
+                self.assertEqual(p.view["rows"], p.view["cols"])
+                self.assertTrue(p.analysis["logical_solvable"])
+
     def test_renamed_digit_puzzle_and_new_picture_puzzle_are_available(self):
         old = generate("nonogramm", 30, "mittel")
         self.assertEqual(BY_ID["nonogramm"].title, "Zahlen Nonogramm")
@@ -46,8 +54,10 @@ class PictureNonogramTests(unittest.TestCase):
             puzzles = [generate("bild-nonogramm", seed, level) for seed in range(16)]
             self.assertTrue(all(puzzle.title == "Nonogramm - Motiv" for puzzle in puzzles))
             self.assertEqual({(puzzle.view["cols"], puzzle.view["rows"]) for puzzle in puzzles},
-                             {(11, 18), (12, 20), (13, 22), (14, 24)})
+                             {(11, 11), (12, 12), (13, 13), (14, 14)})
             self.assertEqual(puzzles[0].solution, generate("bild-nonogramm", 0, level).solution)
+            previous = generate("bild-nonogramm", 0, level, picture_version=1)
+            self.assertNotEqual(previous.view["rows"], previous.view["cols"])
 
     def test_wrong_fill_and_cross_each_cost_one_heart_and_lock_at_zero(self):
         ui = NonogramUI()

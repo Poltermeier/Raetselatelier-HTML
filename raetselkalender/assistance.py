@@ -4,6 +4,7 @@ from itertools import combinations
 from math import prod
 
 from .discovery_puzzles import TITLES as DISCOVERY_TITLES
+from .classic_puzzles import ACTIVITIES as CLASSIC_MODES
 from .jump_puzzle import shortest_path_graph
 from .logic_lab import TITLES as LAB_TITLES
 from .meta_logic import TITLES as META_TITLES
@@ -20,10 +21,11 @@ MODEL_HINTS = frozenset("""
     tuer-an-tuer-sudoku von-1-bis-9 osternest-sudoku zehnergitter slitherlink
     killer-sudoku numberlink country-road minesweeper ripple-effect katzensuche
     logic-equations suguru tatami kontakt fensterkreuz-sudoku leo-laternenmann
-    hitori abknicker lichtstrahl logikschaltungen pipes
+    hitori abknicker lichtstrahl logikschaltungen pipes magisches-quadrat
 """.split())
 
 SPECIAL_HINTS = {
+    **dict.fromkeys(CLASSIC_MODES, "classic_hint"),
     **dict.fromkeys(DISCOVERY_TITLES.keys() | META_TITLES.keys(), "discovery_hint"),
     **dict.fromkeys(LAB_TITLES, "logic_lab_hint"),
     **dict.fromkeys(SPATIAL_TITLES.keys() | NETWORK_TITLES.keys(), "spatial_hint"),

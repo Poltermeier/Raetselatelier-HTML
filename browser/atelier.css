@@ -702,16 +702,18 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 }
 
 /* Pentomino's grid and tray share one canvas that fits the available width. */
-#game-page[data-puzzle="pentomino-puzzle"] #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"]) #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
     flex-basis: auto !important;
 }
-#game-page[data-puzzle="pentomino-puzzle"] #atelier :is(.tk-role-board-holder, .tk-role-board) {
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"]) #atelier :is(.tk-role-board-holder, .tk-role-board) {
     flex: none !important;
     height: auto;
     min-height: 0;
 }
-#game-page[data-puzzle="pentomino-puzzle"] .tk-canvas-content { min-height: 0; }
-#game-page[data-puzzle="pentomino-puzzle"] .tk-canvas-surface {
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"]) .tk-canvas-content { min-height: 0; }
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"]) .tk-canvas-surface {
     user-select: none;
     -webkit-touch-callout: none;
 }
+#game-page[data-puzzle="handwerklich-begabt"] .tk-canvas-windows button { font-size: clamp(19px, 7vw, 29px) !important; }
+#game-page[data-puzzle="labyrinth"] .tk-canvas-windows button { font-size: 19px !important; }

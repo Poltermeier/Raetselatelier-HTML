@@ -612,6 +612,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.cancel_maze_turn()
         self.cancel_sequence_job()
         self.cancel_pentomino_drag(paint=False)
+        self.classic_drag = None
         self.close_chess_menu()
         self.route_drag_active=False
         self.cancel_pour_animation()

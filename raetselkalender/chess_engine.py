@@ -5,6 +5,8 @@ import shutil
 import sys
 
 CHESS_PUZZLE_TITLE = "Schach - Best move"
+CHESS_SEARCH_BUDGET = 35
+CHESS_GENERATION_BUDGET = 2 * CHESS_SEARCH_BUDGET
 
 
 def stockfish_path():

@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **120 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -27,6 +27,8 @@ Webport des Rätselkalender-Generators mit **120 spielbaren Rätsel- und Spielty
 - **Crossie** · Setze 1 bis 5 je einmal in jede Zeile, Spalte und in das graue Kreuz in der Mitte.
 - **Einsteinrätsel** · Ordne die Merkmale mit den Hinweisen eindeutig zu.
 - **Ermittlungsakte** · Stufe Personen anhand freigeschalteter Hinweise als schuldig oder unschuldig ein. Du kannst Personenfelder mit vier Farben markieren.
+- **Handwerklich begabt** · Finde anhand räumlicher Hinweise die richtige Figur im Berufsraster.
+- **Teilbarkeit** · Bilde rund um das schwarze Mittelfeld vier zusammenhängende Gebiete mit je sechs verschiedenen Symbolen.
 - **Farbenkarte** · Färbe benachbarte Rechtecke mit möglichst wenigen Farben.
 - **Fillomino** · Fülle jede Zelle mit der Größe ihres zusammenhängenden Gebiets.
 - **Harakiri** · Trage jede Zahl genau einmal pro Ring und pro Gerade durch den Mittelpunkt ein.
@@ -42,6 +44,9 @@ Webport des Rätselkalender-Generators mit **120 spielbaren Rätsel- und Spielty
 - **Lauter Einser und Zweier 5x5** · Fülle das Raster mit Einsen und Zweien.
 - **Lauter Einser und Zweier 6x6** · Fülle das größere Raster mit Einsen und Zweien.
 - **Leo Laternenmann** · Setze Laternen in die Straßen.
+- **Labyrinth** · Zeichne den Weg durch offene Gänge oder tippe ihn Feld für Feld an.
+- **Magisches Quadrat** · Platziere 1 bis 25 so, dass jede Zeile, Spalte und beide Hauptdiagonalen 65 ergeben.
+- **Rechenchaos** · Werte Rechenzeichen anhand der Legende aus und trage die Ergebnisse ein.
 - **Lichtstrahl** · Zeichne von den Zahlen waagerechte und senkrechte Strahlen.
 - **Regelmutation** · Plane deinen Weg durch ein verzweigtes Feld. Diagonalzüge und Wandsprünge bleiben aktiv, Wände und Wege lassen sich wiederholt vertauschen.
 - **Der unzuverlässige Solver** · Finde den ersten unbegründeten Schluss unter sechs oder acht auswählbaren Aussagen und baue auf Schwer ein Gegenbeispiel.
@@ -51,7 +56,7 @@ Webport des Rätselkalender-Generators mit **120 spielbaren Rätsel- und Spielty
 - **Mein guter Nachbar** · Setze 1–6 je einmal in jede Zeile und Spalte.
 - **Minesweeper** · Finde die Minen.
 - **Netzwerktopologie** · Schalte Verbindungen in Gitternetzen, Clustern, Ringen mit Querverbindungen und hierarchischen Netzen.
-- **Nonogramm - Motiv** · Male die Bildfelder anhand der Blocklängen aus.
+- **Nonogramm - Motiv** · Male die Bildfelder im quadratischen Gitter anhand der Blocklängen aus. Fertige Linien werden automatisch ausgekreuzt.
 - **Musterwiedererkennung** · Finde alle gedrehten Vorkommen einer farbigen Vorlage im Raster.
 - **Numberlink** · Verbinde gleiche Zahlen durch orthogonale Pfade.
 - **Pfeil-Labyrinth** · Ziehe beliebig weit in Richtung des Pfeils auf deinem aktuellen Feld.

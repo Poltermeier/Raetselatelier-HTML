@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
 from raetselkalender.catalog import generate
+from raetselkalender.classic_puzzles import PROFESSIONS
 from raetselkalender.long_word_puzzles import neighbors_of
 from raetselkalender.pentomino import normalize_shape, transform_shape
 from raetselkalender.word_games import display_word
@@ -300,6 +301,113 @@ def rect_center(rect, box=None):
             (top + bottom) / 2 + (box["y"] if box else 0))
 
 
+def classic_games(page):
+    page.set_viewport_size({"width": 360, "height": 850})
+    board = page.locator(".tk-role-board")
+    surface = board.locator(".tk-canvas-surface")
+    undo = page.locator("#game-tool-undo button")
+    success = page.locator(".tk-role-success")
+
+    def center(index, size, left, top, pitch):
+        box = surface.bounding_box()
+        row, col = divmod(index, size)
+        # The adapter applies canvas zoom to the drawing coordinates.
+        x1, _, x2, _ = canvas_items(board, "activity-board")[0]
+        scale = (x2-x1) / (330 if left == 17 else 58)
+        return (box["x"] + scale*(left+(col+.5)*pitch), box["y"] + scale*(top+(row+.5)*pitch))
+
+    choose(page, "labyrinth", level="Mittel")
+    game_ready(page, "labyrinth")
+    expect(board.get_by_label("Oben", exact=True)).to_be_visible()
+    surface.scroll_into_view_if_needed()
+    puzzle = generate("labyrinth", 42, "mittel")
+    path, size = puzzle.solution["path"], puzzle.view["size"]
+    cdp = page.context.new_cdp_session(page)
+
+    def draw(end):
+        for i, index in enumerate(path[:4]):
+            x, y = center(index, size, 17, 15, 330/size)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove" if i else "touchStart",
+                                                   "touchPoints": [{"x": x, "y": y}]})
+        cdp.send("Input.dispatchTouchEvent", {"type": end, "touchPoints": []})
+
+    draw("touchCancel")
+    expect(undo).to_be_disabled()
+    draw("touchEnd")
+    expect(undo).to_be_enabled()
+    page.reload()
+    page.locator("#resume-puzzle").click()
+    game_ready(page, "labyrinth")
+    surface.scroll_into_view_if_needed()
+    for index in path[4:]:
+        page.touchscreen.tap(*center(index, size, 17, 15, 330/size))
+    expect(success).to_be_visible()
+
+    choose(page, "handwerklich-begabt", level="Mittel")
+    game_ready(page, "handwerklich-begabt")
+    puzzle = generate("handwerklich-begabt", 42, "mittel")
+    answer = puzzle.solution["answer"]
+    row, col = divmod(answer, puzzle.view["size"])
+    profession = PROFESSIONS[puzzle.view["board"][answer]][1]
+    board.get_by_label(f"{profession}, Zeile {row+1}, Spalte {col+1}", exact=True).tap()
+    expect(success).to_be_visible()
+
+    choose(page, "teilbarkeit", level="Mittel")
+    game_ready(page, "teilbarkeit")
+    puzzle = generate("teilbarkeit", 42, "mittel")
+    for region in range(4):
+        board.get_by_role("button", name=f"Gebiet {region+1}", exact=True).tap()
+        surface.scroll_into_view_if_needed()
+        for key, value in puzzle.solution.items():
+            if value == region and key not in puzzle.view["locked"]:
+                page.touchscreen.tap(*center(int(key), 5, 34, 12, 59))
+    expect(success).to_be_visible()
+
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.locator("#language-toggle").click()
+    choose(page, "rechenchaos", level="Hard")
+    game_ready(page, "rechenchaos")
+    puzzle = generate("rechenchaos", 42, "schwer")
+    for key, value in puzzle.solution.items():
+        entry = board.get_by_label(f"Result {int(key)+1}", exact=True)
+        expect(entry).to_have_attribute("inputmode", "numeric")
+        entry.fill(str(value))
+    expect(success).to_be_visible()
+
+    page.locator("#language-toggle").click()
+    choose(page, "magisches-quadrat", level="Mittel")
+    game_ready(page, "magisches-quadrat")
+    puzzle = generate("magisches-quadrat", 42, "mittel")
+    for key in puzzle.editable:
+        row, col = map(int, key.split(","))
+        board.get_by_label(f"Zeile {row+1}, Spalte {col+1}", exact=True).fill(str(puzzle.solution[key]))
+    expect(success).to_be_visible()
+
+
+def picture_nonogram_auto_cross(page):
+    choose(page, "bild-nonogramm", level="Mittel")
+    game_ready(page, "bild-nonogramm")
+    board = page.locator(".tk-role-board")
+    surface = board.locator(".tk-canvas-surface")
+    surface.scroll_into_view_if_needed()
+    puzzle = generate("bild-nonogramm", 42, "mittel")
+    rows, cols = (puzzle.view[f"{axis}_hints"] for axis in ("row", "col"))
+    assert len(rows) == len(cols)
+    row, target = next((r, f"{r},{c}") for r, rh in enumerate(rows) if rh for c, ch in enumerate(cols)
+                       if ch and not puzzle.solution[f"{r},{c}"])
+    for c in range(len(cols)):
+        key = f"{row},{c}"
+        if puzzle.solution[key]:
+            x, y = rect_center(canvas_items(board, f"cell:{key}")[0], surface.bounding_box())
+            page.mouse.click(x, y)
+    tag = f"nonogram-cross:{target}"
+    has_cross = "tag => qaWidget(document.querySelector('.tk-role-board')).items.some(item => item[3].tags?.includes(tag))"
+    page.wait_for_function(has_cross, arg=tag)
+    page.locator("#game-tool-undo button").click()
+    page.wait_for_function(f"tag => !({has_cross})(tag)", arg=tag)
+    print("Browser: fünf neue Rätsel gelöst, Motiv-Nonogramm mit automatischem Kreuz und Rückgängig geprüft", flush=True)
+
+
 def pentomino_touch(page, output):
     kind = "pentomino-puzzle"
     choose(page, kind, level="Mittel")
@@ -527,6 +635,8 @@ def main():
                 try:
                     touch_page.goto(url)
                     pentomino_touch(touch_page, args.output)
+                    classic_games(touch_page)
+                    picture_nonogram_auto_cross(touch_page)
                 finally:
                     touch_page.close()
                 pentomino_desktop(page)
