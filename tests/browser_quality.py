@@ -309,6 +309,60 @@ def canvas_items(board, tag):
     return board.evaluate("(el, tag) => qaWidget(el).items.filter(item => item[3].tags?.includes(tag)).map(item => item[2])", tag)
 
 
+def appearance(page, url):
+    page.emulate_media(color_scheme="dark")
+    page.goto(url)
+    root = page.locator("html")
+    toggle = page.get_by_role("button", name="Dunkelmodus", exact=True)
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.locator(".theme-sun")).to_be_visible()
+    toggle.press("Enter")
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+    expect(page.locator(".theme-moon")).to_be_visible()
+    page.reload()
+    expect(root).to_have_attribute("data-theme", "light")
+
+    page.set_viewport_size({"width": 1440, "height": 950})
+    choose(page, "bild-nonogramm", level="Mittel")
+    game_ready(page, "bild-nonogramm")
+    board = page.locator(".tk-role-board")
+    surface = board.locator(".tk-canvas-surface")
+    expect(board).to_have_css("background-color", "rgb(255, 254, 249)")
+    cell_lightness = """() => {
+        const el = document.querySelector('.tk-role-board');
+        const drawing = qaWidget(el);
+        const [left, top, right, bottom] = drawing.items
+            .find(item => item[1] === 'rectangle' && item[3].tags?.includes('cell:1,1'))[2];
+        const ratio = Math.min(devicePixelRatio, 3);
+        return surfaceBrightness(drawing.surface, (left + right) * ratio / 2, (top + bottom) * ratio / 2);
+        function surfaceBrightness(canvas, x, y) {
+            return canvas.getContext('2d').getImageData(x, y, 1, 1).data[0];
+        }
+    }"""
+    page.wait_for_function(f"() => ({cell_lightness})() > 200")
+    puzzle = generate("bild-nonogramm", 42, "mittel")
+    mark = next(key for key, value in puzzle.solution.items() if value and key != "1,1")
+    x, y = rect_center(canvas_items(board, f"cell:{mark}")[0], surface.bounding_box())
+    page.mouse.click(x, y)
+    status = page.locator(".tk-role-status")
+    expect(status).to_contain_text("1 von ")
+    page.locator("#game-notepad").click()
+    page.locator("#notepad-text").fill("Meine Notiz")
+    page.locator("#notepad-drawing").click(position={"x": 40, "y": 45})
+    page.locator("#notepad-pin").click()
+    toggle.click()
+    expect(board).to_have_css("background-color", "rgb(26, 37, 32)")
+    page.wait_for_function(f"() => ({cell_lightness})() < 70")
+    expect(status).to_contain_text("1 von ")
+    expect(page.locator("#notepad-text")).to_have_value("Meine Notiz")
+    expect(page.locator("#notepad-undo")).to_be_enabled()
+    assert surface.is_visible()
+    page.locator("#language-toggle").click()
+    expect(page.get_by_role("button", name="Dark mode", exact=True)).to_have_attribute("aria-pressed", "true")
+    print("Browser: Dunkelmodus, Neuladen, Canvas und Notizblock geprüft", flush=True)
+
+
 def rect_center(rect, box=None):
     left, top, right, bottom = rect
     return ((left + right) / 2 + (box["x"] if box else 0),
@@ -670,6 +724,11 @@ def main():
             url = f"http://127.0.0.1:{server.server_port}/"
             page.goto(url)
             try:
+                theme_page = browser.new_page(viewport={"width": 320, "height": 820})
+                try:
+                    appearance(theme_page, url)
+                finally:
+                    theme_page.close()
                 touch_page = browser.new_page(viewport={"width": 360, "height": 850}, has_touch=True, is_mobile=True)
                 try:
                     touch_page.goto(url)

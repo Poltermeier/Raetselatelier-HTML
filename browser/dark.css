@@ -1,0 +1,87 @@
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --background: #141c18;
+    --paper: #1a2520;
+    --ink: #e1ece4;
+    --accent: #28664e;
+    --muted: #aabdb0;
+    --line: #566d5e;
+    --site-ink: var(--ink);
+    --site-surface: #202c26;
+    --site-border: #415a4b;
+    --control: #27382f;
+    --hover: #34493e;
+}
+
+:where(:root[data-theme="dark"]) :is(button, select),
+:where(:root[data-theme="dark"]) .game-menu summary {
+    background: var(--control);
+    border-color: var(--line);
+}
+:where(:root[data-theme="dark"]) button:hover:enabled { background: var(--hover); }
+:where(:root[data-theme="dark"]) button.accent { background: var(--accent); border-color: #51a382; }
+:where(:root[data-theme="dark"]) button.accent:hover:enabled { background: #34775d; }
+:where(:root[data-theme="dark"]) :is(button, input, select, [tabindex]):focus-visible {
+    outline-color: #8edbc6;
+}
+:where(:root[data-theme="dark"]) .site-header {
+    background: var(--paper);
+    border-color: var(--site-border);
+}
+:where(:root[data-theme="dark"]) :is(
+    .header-actions button, .category-list button, .time-filter select, .catalog-search input,
+    .game-menu-content,
+    .stats-totals > div, .mini-case, .mini-grid, .tutorial-island
+),
+:where(:root[data-theme="dark"]) :is(#notepad-text, #notepad-dock, #decision-simulation) {
+    background: var(--site-surface);
+    border-color: var(--site-border);
+    color: var(--ink);
+}
+:where(:root[data-theme="dark"]) :is(.header-actions button:hover, .category-list button:hover, .puzzle-card:hover:enabled) {
+    background: var(--hover);
+}
+:where(:root[data-theme="dark"]) .category-list button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: #51a382;
+}
+:where(:root[data-theme="dark"]) .catalog-search input::placeholder { color: var(--muted); }
+:where(:root[data-theme="dark"]) .search-icon { border-color: var(--muted); }
+:where(:root[data-theme="dark"]) .search-icon::after { background: var(--muted); }
+:where(:root[data-theme="dark"]) :is(
+    .time-filter, .results-heading p, .personal-entry small, .card-meta,
+    .dialog-subtitle, .tk-role-setup-difficulty-description, .stats-totals dt, .stats-storage
+) { color: var(--muted); }
+:where(:root[data-theme="dark"]) .favorite-toggle { color: #f3a5b1; }
+:where(:root[data-theme="dark"]) :is(
+    .puzzle-card, .puzzle-art, .dialog-art, .atelier-dialog, .stats-most-played, #notepad-drawing
+) { border-color: var(--site-border); }
+:where(:root[data-theme="dark"]) :is(.puzzle-art, .dialog-art, #catalog-art img) { background: var(--paper); }
+:where(:root[data-theme="dark"]) :is(.puzzle-art img, .dialog-art img, #catalog-art img, .personal-entry img) {
+    filter: brightness(.75);
+}
+:where(:root[data-theme="dark"]) :is(.atelier-dialog, .tk-toplevel, #message-dialog)::backdrop {
+    background: #070d0ac4;
+}
+:where(:root[data-theme="dark"]) #game-page[data-pin-toolbar="true"] .game-toolbar {
+    background: var(--background);
+}
+:where(:root[data-theme="dark"]) :is(#game-details-toggle[aria-pressed="false"], .mobile-pin-toolbar[aria-pressed="true"]) {
+    background: var(--hover);
+    border-color: var(--line);
+}
+:where(:root[data-theme="dark"]) #notepad-drawing {
+    background: repeating-linear-gradient(var(--paper) 0 23px, var(--site-border) 23px 24px);
+}
+:where(:root[data-theme="dark"]) .stats-bar { background: var(--hover); }
+:where(:root[data-theme="dark"]) .tutorial-feedback { color: #a3d8b7; }
+:where(:root[data-theme="dark"]) .tutorial-feedback[data-result="retry"] { color: #ffad9c; }
+:where(:root[data-theme="dark"]) .practice-diagram > button { background: var(--control); }
+:where(:root[data-theme="dark"]) .practice-diagram > :is(.practice-fixed, .practice-answer) { background: #355546; }
+:where(:root[data-theme="dark"]) .practice-diagram > .practice-water { background: #254759; }
+:where(:root[data-theme="dark"]) .tk-role-group-tile > button:not(.accent):not(.deduction-resolved) {
+    background: var(--control);
+}
+:where(:root[data-theme="dark"]) .tk-canvas-windows .deduction-resolved { background: #305144; }
+:where(:root[data-theme="dark"]) .tk-canvas-windows .deduction-linked { color: #263023; }
+:where(:root[data-theme="dark"]) .tk-button > .switch-unlit { color: #c4d6ca; background: var(--control); }

@@ -58,6 +58,19 @@
     font-weight: 650;
 }
 .header-actions button:hover { background: #e7efe4; }
+#theme-toggle {
+    width: 42px;
+    flex: none;
+    padding: 0;
+    font: 23px/1 "DejaVu Sans", "Segoe UI Symbol", sans-serif;
+}
+#theme-toggle .theme-sun, :root[data-theme="dark"] #theme-toggle .theme-moon { display: none; }
+:root[data-theme="dark"] #theme-toggle .theme-sun { display: inline; }
+@media (max-width: 380px) {
+    .site-header-inner { gap: 6px; }
+    .header-actions { gap: 3px; }
+    #language-toggle .flag { display: none; }
+}
 .settings-icon { display: inline-block; font-size: 19px; line-height: 1; }
 .flag {
     display: inline-block;

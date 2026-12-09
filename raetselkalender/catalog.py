@@ -240,7 +240,7 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
             raise ValueError("Unbekannte Gitterversion")
         options["classic_grid_version"] = classic_grid_version
     if picture_version is not None:
-        if item.id != PICTURE_TYPE or type(picture_version) is not int or picture_version not in (1, 2, 3):
+        if item.id != PICTURE_TYPE or type(picture_version) is not int or picture_version not in (1, 2, 3, 4):
             raise ValueError("Unbekannte Motiv-Version")
         options["picture_version"] = picture_version
     if meta_version is not None:

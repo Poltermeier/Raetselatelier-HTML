@@ -1,12 +1,12 @@
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=10";
-import { notepad } from "./notepad.js?v=11";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=11";
+import { notepad } from "./notepad.js?v=12";
 import puzzles from "./catalog-data.js?v=15";
-import { preview } from "./previews.js?v=16";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=26";
-import { englishRules } from "./game-rules.js?v=27";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=76";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=24";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=23";
+import { preview } from "./previews.js?v=17";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=27";
+import { englishRules } from "./game-rules.js?v=28";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=77";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=25";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=24";
 
 
 const $ = (id) => document.getElementById(id);
@@ -224,6 +224,24 @@ function renderPersonal() {
     $("latest-puzzle").replaceChildren(personalPuzzle(byId.get("musterwiedererkennung")));
 }
 
+function updateThemeToggle() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    const button = $("theme-toggle");
+    button.setAttribute("aria-label", pick(["Dunkelmodus", "Dark mode"]));
+    button.setAttribute("aria-pressed", String(dark));
+    button.title = dark ? pick(["Zum hellen Modus wechseln", "Switch to light mode"])
+        : pick(["Zum dunklen Modus wechseln", "Switch to dark mode"]);
+}
+
+$("theme-toggle").addEventListener("click", () => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#141c18" : "#f6f3eb";
+    try { localStorage.setItem("simons-raetselatelier.theme", theme); } catch { /* Optional storage. */ }
+    updateThemeToggle();
+    document.dispatchEvent(new Event("atelier:theme"));
+});
+
 function applyLocale() {
     document.title = pick(["Simon’s Rätselatelier", "Simon’s Puzzle Studio"]);
     for (const el of document.querySelectorAll("[data-copy]")) {
@@ -236,6 +254,7 @@ function applyLocale() {
     $("language-code").textContent = locale() === "en" ? "DE" : "EN";
     $("language-toggle").lang = locale() === "en" ? "de" : "en";
     $("language-toggle").setAttribute("aria-label", pick(["Switch to English", "Auf Deutsch umstellen"]));
+    updateThemeToggle();
     renderFilters();
     renderCatalog();
     renderPersonal();

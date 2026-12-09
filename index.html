@@ -4,11 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f3eb">
+  <script>
+    {
+      let theme;
+      try { theme = localStorage.getItem("simons-raetselatelier.theme"); } catch { /* Optional storage. */ }
+      const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      if (dark) document.querySelector('meta[name="theme-color"]').content = "#141c18";
+    }
+  </script>
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=29">
-  <link rel="stylesheet" href="browser/atelier.css?v=18">
-  <script type="module" src="browser/atelier.js?v=35"></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=19">
+  <link rel="stylesheet" href="browser/dark.css?v=1">
+  <script type="module" src="browser/atelier.js?v=36"></script>
 </head>
 <body>
   <header class="site-header">
@@ -26,6 +36,9 @@
         </button>
         <button id="settings-toggle" class="settings-toggle" type="button" data-label="settings">
           <span class="settings-icon" aria-hidden="true">⚙︎</span><span data-copy="settings">Einstellungen</span>
+        </button>
+        <button id="theme-toggle" type="button" aria-label="Dunkelmodus" aria-pressed="false">
+          <span class="theme-moon" aria-hidden="true">☾</span><span class="theme-sun" aria-hidden="true">☀︎</span>
         </button>
       </div>
     </div>

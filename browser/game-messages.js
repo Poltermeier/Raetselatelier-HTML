@@ -356,6 +356,28 @@ Gießkanne|Watering can
 Propellerflugzeug|Propeller plane
 Segelboot|Sailboat
 U-Boot|Submarine
+Windrad|Windmill
+Rucksack|Backpack
+Eule|Owl
+Tannenbaum|Fir tree
+Sternschnuppe|Shooting star
+Mütze|Beanie
+Fotorahmen|Photo frame
+Tamburin|Tambourine
+Heißluftballon|Hot air balloon
+Roboter|Robot
+Krokodil|Crocodile
+Motorrad|Motorcycle
+Pinguin|Penguin
+Sichelmond|Crescent moon
+Laute|Lute
+Pfeife|Pipe
+Küchenschürze|Apron
+Trompete|Trumpet
+Teebeutel|Tea bag
+Vogelscheuche|Scarecrow
+Fernglas|Binoculars
+Handwagen|Handcart
 Bleistift|Pencil
 Flasche|Bottle
 Tischlampe|Table lamp

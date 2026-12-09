@@ -1,4 +1,4 @@
-import { copy } from "./language.js?v=26";
+import { copy } from "./language.js?v=27";
 
 const dialog = document.getElementById("notepad-dialog");
 const dock = document.getElementById("notepad-dock");
@@ -14,7 +14,10 @@ let puzzleKey;
 let finished = false;
 let pointer = null;
 
-ink.strokeStyle = ink.fillStyle = "#233a32";
+function setInk() {
+    ink.strokeStyle = ink.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+}
+setInk();
 ink.lineWidth = 3;
 ink.lineJoin = ink.lineCap = "round";
 
@@ -45,6 +48,10 @@ function redraw() {
     }
     undo.disabled = !strokes.length;
 }
+document.addEventListener("atelier:theme", () => {
+    setInk();
+    redraw();
+});
 
 function stop(event) {
     if (pointer === event.pointerId) pointer = null;

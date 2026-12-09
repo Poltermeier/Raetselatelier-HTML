@@ -35,6 +35,8 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 
 ## Browserzustand und Sprache
 
+- Sonne und Mond in der Kopfzeile wechseln das Farbschema. Die Browser-App speichert die Auswahl lokal. Bis zur ersten Auswahl gilt die Systemeinstellung. Das Schema erfasst auch die vom Tk-Adapter gezeichneten Spielfelder und den Notizblock.
+
 - Einstellungen, Favoriten, Statistik und unterstützte Checkpoints liegen im lokalen Browserspeicher. [checkpoint.py](raetselkalender/checkpoint.py) kodiert Seed, Stufe, Generatoroptionen und Fortschritt, damit das Rätsel beim Fortsetzen rekonstruiert werden kann. Einige Spiele halten einen laufenden Zustand nur im aktuellen Tab.
 - Der Status gesehener Tutorials wird in einem Cookie für den Projektpfad gespeichert. Tutorials bleiben über das Hilfemenü erreichbar. Die Erklärungen reichen von Regelfragen über geführte Interaktionen bis zu vollständig lösbaren Mini-Rätseln.
 - [browser/notepad.js](browser/notepad.js) hält Text und Zeichenstriche im Speicher des aktuellen Tabs. Der Notizblock wird bei Abschluss, bestätigtem Zurücksetzen oder Rätselwechsel geleert. Auf breiten Browseransichten lässt sich derselbe Notizblock rechts anheften. Feldnotizen zum Spiel gehören zur jeweiligen Rätseloberfläche.

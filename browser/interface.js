@@ -1,6 +1,7 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=26";
+import { locale, translate } from "./language.js?v=27";
+import { themeColor } from "./theme-colors.js?v=1";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -152,6 +153,28 @@ function makeWidget(id, kind, parentId) {
     }
 }
 
+function applyWidgetPalette({ options, element, input, kind }) {
+    const target = input || element;
+    const style = styles.get(options.style || `T${kind}`) || {};
+    const background = options.state === "readonly" && kind === "Entry" && options.readonlybackground ||
+        options.bg || options.background || (kind === "Frame" || kind === "Label" ? style.background : "");
+    const foreground = options.foreground || options.fg || (kind === "Button" ? "" : style.foreground);
+    target.style.backgroundColor = themeColor(background, "surface") || "";
+    target.style.color = themeColor(foreground, "ink") || "";
+    if (options.highlightthickness !== undefined) {
+        const width = options.highlightthickness;
+        const border = themeColor(options.highlightbackground || "#d1d8cf", "line");
+        target.style.border = width ? `${width}px solid ${border}` : "0";
+    }
+}
+
+document.addEventListener("atelier:theme", () => {
+    for (const widget of widgets.values()) {
+        applyWidgetPalette(widget);
+        if (widget.kind === "Canvas") queueDraw(widget);
+    }
+});
+
 function setOptions(widget, changed) {
     Object.assign(widget.options, changed);
     const options = widget.options;
@@ -160,19 +183,12 @@ function setOptions(widget, changed) {
     const style = styles.get(options.style || `T${kind}`) || {};
     const font = options.font || style.font;
     if (font) target.style.font = fontStyle(font).css;
-    const background = options.state === "readonly" && kind === "Entry" && options.readonlybackground ||
-        options.bg || options.background || (kind === "Frame" || kind === "Label" ? style.background : "");
-    target.style.backgroundColor = background || "";
-    target.style.color = options.foreground || options.fg || (kind === "Button" ? "" : style.foreground) || "";
+    applyWidgetPalette(widget);
     if (options.wraplength && kind === "Label") element.style.maxWidth = length(options.wraplength);
     if (options.justify) target.style.textAlign = options.justify;
     if (options.padding != null) {
         const [horizontal, vertical] = pair(options.padding);
         target.style.padding = `${vertical}px ${horizontal}px`;
-    }
-    if (options.highlightthickness !== undefined) {
-        const width = options.highlightthickness;
-        target.style.border = width ? `${width}px solid ${options.highlightbackground || "#d1d8cf"}` : "0";
     }
     if (options.cursor !== undefined) {
         target.style.cursor = ({ hand2: "pointer", xterm: "text", fleur: "move", crosshair: "crosshair" })[options.cursor] || "";
@@ -600,13 +616,13 @@ function drawText(context, x, y, options, compass) {
     const left = x - widest * ax;
     const top = y - lines.length * lineHeight * ay;
     context.textBaseline = "middle";
-    context.fillStyle = options.fill || "#000";
+    context.fillStyle = themeColor(options.fill || "black", "ink");
     const align = options.justify === "right" ? 1 : options.justify === "left" ? 0 : .5;
     lines.forEach((line, i) => context.fillText(line, left + (widest - widths[i]) * align, top + (i + .5) * lineHeight));
     if (options.angle) context.restore();
 }
 
-function drawShape(context, kind, points, options) {
+function drawShape(context, kind, points, options, puzzle) {
     const [x, y, x2, y2] = points;
     context.beginPath();
     if (kind === "rectangle") context.rect(x, y, x2 - x, y2 - y);
@@ -635,9 +651,12 @@ function drawShape(context, kind, points, options) {
         if (closed) context.closePath();
     }
     const fill = kind === "line" || options.style === "arc" ? "" : options.fill;
-    const stroke = kind === "line" ? options.fill ?? "#000" : options.outline ?? (kind === "polygon" ? "" : "#000");
+    const stroke = themeColor(kind === "line" ? options.fill ?? "black"
+        : options.outline ?? (kind === "polygon" ? "" : "black"), "line");
     if (fill) {
-        context.fillStyle = fill;
+        const nonogramInk = (puzzle === "nonogramm" || puzzle === "bild-nonogramm") && fill === "#233a32";
+        const chessSquare = options.tags?.includes("chess-cell");
+        context.fillStyle = chessSquare ? fill : themeColor(fill, nonogramInk ? "ink" : "surface");
         if (options.stipple) context.globalAlpha = ({ gray25: .25, gray75: .75 })[options.stipple] ?? .5;
         context.fill();
         context.globalAlpha = 1;
@@ -699,7 +718,8 @@ function paint(widget) {
     context.setTransform(ratio, 0, 0, ratio, -left * ratio, -top * ratio);
     context.clearRect(left, top, width, height);
     const newWindows = new Set();
-    const compass = locale() === "en" && host.closest("#game-page")?.dataset.puzzle === "windrose";
+    const puzzle = host.closest("#game-page")?.dataset.puzzle;
+    const compass = locale() === "en" && puzzle === "windrose";
     for (const [, kind, points, item] of widget.items) {
         const [x, y] = points;
         if (kind === "window") {
@@ -719,7 +739,7 @@ function paint(widget) {
             if (!image) continue;
             const [ax, ay] = anchorOffset(item.anchor);
             context.drawImage(image, x - item.image.width * ax, y - item.image.height * ay, item.image.width, item.image.height);
-        } else drawShape(context, kind, points, item);
+        } else drawShape(context, kind, points, item, puzzle);
     }
     for (const id of widget.windowIds) {
         if (!newWindows.has(id) && widgets.has(id)) widgets.get(id).element.hidden = true;
