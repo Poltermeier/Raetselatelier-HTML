@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from raetselkalender.catalog import BY_ID, generate
 from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
-from raetselkalender.classic_puzzles import REGION_CELLS, arithmetic_result, profession_matches, region_covers, unique_symbol_regions
+from raetselkalender.classic_puzzles import REGION_CELLS, arithmetic_result, maze_route, profession_matches, region_covers, unique_symbol_regions
 from raetselkalender.generators import lines
 from raetselkalender.puzzle import LogicalProofMissing
 
@@ -37,7 +37,7 @@ class ClassicPuzzlesTests(unittest.TestCase):
             self.assertEqual(p.check({"answer": 0})[0], "wrong")
 
     def test_maze_does_not_accept_jumps_or_wall_crossings(self):
-        for level, size, min_path in (("mittel", 15, 54), ("schwer", 21, 100)):
+        for level, size, min_path in (("mittel", 15, 43), ("schwer", 21, 67)):
             p = generate("labyrinth", 42, level)
             links = p.view["links"]
             path = p.solution["path"]
@@ -45,11 +45,27 @@ class ClassicPuzzlesTests(unittest.TestCase):
             self.assertGreaterEqual(len(path), min_path)
             self.assertEqual(p.check({"path": path[:-1]})[0], "incomplete")
             self.assertEqual(p.check({"path": (0, len(links)-1)})[0], "wrong")
-            self.assertEqual(sum(map(len, links)), 2 * (len(links)-1))
+            blocked = next(index for index in path[1:-1] if maze_route(links, 0, size*size-1, {index}))
+            alternate = maze_route(links, 0, size*size-1, {blocked})
+            self.assertEqual(p.check({"path": alternate})[0], "correct")
+            self.assertGreaterEqual(sum(len(links[index]) >= 3 for index in path), len(path)//4)
+
+    def test_maze_has_open_rooms_with_several_exits(self):
+        for level, width, minimum in (("mittel", 3, 2), ("schwer", 4, 3)):
+            p = generate("labyrinth", 42, level)
+            size, links = p.view["size"], p.view["links"]
+            rooms = 0
+            for row in range(size-width):
+                for col in range(size-width):
+                    room = {r*size+c for r in range(row, row+width) for c in range(col, col+width)}
+                    inner_edges = sum(other in room for cell in room for other in links[cell])
+                    exits = sum(any(other not in room for other in links[cell]) for cell in room)
+                    rooms += inner_edges == 4*width*(width-1) and exits >= 3
+            self.assertGreaterEqual(rooms, minimum)
 
     def test_checkpoints_use_saved_grid_version(self):
         for kind in ("handwerklich-begabt", "labyrinth"):
-            for version in (1, 2):
+            for version in ((1, 2, 3) if kind == "labyrinth" else (1, 2)):
                 puzzle = generate(kind, 42, "schwer", classic_grid_version=version)
                 state = {"entries": puzzle.solution}
                 saved = json.loads(pack_checkpoint(puzzle, state, [], {}))

@@ -124,13 +124,66 @@ def maze_route(links, start, goal, excluded=()):
     return ()
 
 
-def maze(seed, level, *, classic_grid_version=2):
+def open_passages(links, edges, min_path):
+    for a, b in edges:
+        links[a].append(b)
+        links[b].append(a)
+    if len(maze_route(links, 0, len(links)-1)) >= min_path:
+        return True
+    for a, b in reversed(edges):
+        links[a].pop()
+        links[b].pop()
+    return False
+
+
+def add_maze_branches(links, size, min_path, rng, hard):
+    room_size = 4 if hard else 3
+    room_count = 3 if hard else 2
+    origins = [(r, c) for r in range(1, size-room_size) for c in range(1, size-room_size)]
+    rng.shuffle(origins)
+    occupied = set()
+    for row, col in origins:
+        room = {r*size+c for r in range(row, row+room_size) for c in range(col, col+room_size)}
+        if room & occupied:
+            continue
+        exits = {cell for cell in room if any(other not in room for other in links[cell])}
+        if len(exits) < 3:
+            continue
+        edges = [(cell, other) for cell in sorted(room) for other in neighbors(cell, size)
+                 if cell < other and other in room and other not in links[cell]]
+        if open_passages(links, edges, min_path):
+            occupied.update(room)
+            if len(occupied) == room_count * room_size**2:
+                break
+    else:
+        return False
+
+    # Prefer links between corridors over extending existing four-way crossings.
+    candidates = [(cell, other) for cell in range(len(links)) for other in neighbors(cell, size)
+                  if cell < other and other not in links[cell]]
+    rng.shuffle(candidates)
+    candidates.sort(key=lambda edge: sum(len(links[cell]) for cell in edge))
+    remaining = 36 if hard else 18
+    for edge in candidates:
+        if open_passages(links, [edge], min_path):
+            remaining -= 1
+            if not remaining:
+                break
+    path = maze_route(links, 0, len(links)-1)
+    return (not remaining and sum(len(links[cell]) >= 3 for cell in path) >= len(path)//4
+            and any(maze_route(links, path[0], path[-1], {cell}) for cell in path[1:-1]
+                    if len(links[cell]) >= 3))
+
+
+def maze(seed, level, *, classic_grid_version=3):
     rng = random.Random(seed)
     hard = level == "schwer"
     if classic_grid_version == 1:
         size, min_path = (11, 40) if hard else (8, 22)
-    else:
+    elif classic_grid_version == 2:
         size, min_path = (21, 100) if hard else (15, 54)
+    else:
+        size, min_path = (21, 67) if hard else (15, 43)
     for _ in range(40):
         links = [[] for _ in range(size*size)]
         stack = [0]
@@ -148,6 +201,10 @@ def maze(seed, level, *, classic_grid_version=2):
             seen.add(following)
         path = maze_route(links, 0, size*size-1)
         if len(path) >= min_path:
+            if classic_grid_version >= 3:
+                if not add_maze_branches(links, size, min_path, rng, hard):
+                    continue
+                path = maze_route(links, 0, size*size-1)
             return activity("labyrinth", seed, level, {"path": path}, size=size,
                             links=tuple(map(tuple, links)), classic_grid_version=classic_grid_version)
     raise LogicalProofMissing("Kein ausreichend langer Labyrinthweg gefunden.")

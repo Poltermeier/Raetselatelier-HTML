@@ -6,6 +6,7 @@ from unittest.mock import Mock
 from raetselkalender.catalog import BY_ID, generate
 from raetselkalender.generators import runs
 from raetselkalender.nonogram_images import MOTIFS, square_motif
+from raetselkalender.nonogram_images_15 import MOTIFS_15
 from raetselkalender.nonogram_ui import NonogramUI
 from raetselkalender.picture_nonogram import line_patterns, puzzle_for_motif
 
@@ -53,11 +54,30 @@ class PictureNonogramTests(unittest.TestCase):
         for level in ("mittel", "schwer"):
             puzzles = [generate("bild-nonogramm", seed, level) for seed in range(16)]
             self.assertTrue(all(puzzle.title == "Nonogramm - Motiv" for puzzle in puzzles))
-            self.assertEqual({(puzzle.view["cols"], puzzle.view["rows"]) for puzzle in puzzles},
-                             {(11, 11), (12, 12), (13, 13), (14, 14)})
+            self.assertEqual({(puzzle.view["cols"], puzzle.view["rows"]) for puzzle in puzzles}, {(15, 15)})
             self.assertEqual(puzzles[0].solution, generate("bild-nonogramm", 0, level).solution)
             previous = generate("bild-nonogramm", 0, level, picture_version=1)
             self.assertNotEqual(previous.view["rows"], previous.view["cols"])
+            square = generate("bild-nonogramm", 0, level, picture_version=2)
+            self.assertEqual(square.view["rows"], square.view["cols"])
+            self.assertLess(square.view["rows"], 15)
+
+    def test_new_motifs_are_unique_and_hard_motifs_have_no_symmetries(self):
+        for name, level, image in MOTIFS_15:
+            with self.subTest(name=name):
+                self.assertEqual(len(image), 15)
+                self.assertTrue(all(len(row) == 15 and set(row) <= {"#", "."} for row in image))
+                mirror = tuple(row[::-1] for row in image)
+                for bitmap in (image, mirror):
+                    puzzle = puzzle_for_motif(name, bitmap, 42, level)
+                    self.assertTrue(puzzle.analysis["logical_solvable"])
+                    self.assertTrue(puzzle.analysis["mathematically_unique"])
+                if level == "schwer":
+                    rotations = [image]
+                    for _ in range(3):
+                        rotations.append(tuple("".join(col[::-1]) for col in zip(*rotations[-1])))
+                    reflected = [tuple(row[::-1] for row in bitmap) for bitmap in rotations]
+                    self.assertEqual(len(set(rotations + reflected)), 8)
 
     def test_wrong_fill_and_cross_each_cost_one_heart_and_lock_at_zero(self):
         ui = NonogramUI()

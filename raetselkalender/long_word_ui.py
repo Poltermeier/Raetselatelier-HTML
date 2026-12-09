@@ -1,9 +1,11 @@
 """Path and interval boards for the two long-word puzzles."""
 from collections import Counter
 from itertools import combinations
+import tkinter as tk
 
+from .board_canvas import BoardEntry
 from .long_word_puzzles import neighbors_of, signature
-from .word_games import display_word, normalize_word
+from .word_games import ALPHABET, display_word, normalize_word
 
 
 class LongWordsUI:
@@ -78,7 +80,68 @@ class LongWordsUI:
         return 432
 
     def words_in_word_input_y(self):
-        return 94 + 46 * len(self.puzzle.view["clues"])
+        return 116 + 46 * len(self.puzzle.view["clues"])
+
+    def interval_cell_layout(self):
+        length = self.puzzle.view["length"]
+        pitch = min(36, 420 // length)
+        return (460 - pitch * length) / 2, pitch
+
+    def render_interval_notes(self):
+        self.interval_notes = []
+        left, pitch = self.interval_cell_layout()
+        validator = self.root.register(lambda value: len(value) <= 4 and
+                                       all(letter in ALPHABET for letter in normalize_word(value)))
+        for index in range(self.puzzle.view["length"]):
+            variable = tk.StringVar()
+            entry = BoardEntry(self.canvas, textvariable=variable, bg="#eef3ed", fg="#27644c",
+                               font=("Helvetica", 9, "bold"), justify="center", highlightthickness=0)
+            entry.configure(validate="key", validatecommand=(validator, "%P"))
+            variable.trace_add("write", lambda *_args, i=index: self.edit_interval_note(i))
+            self.extra_widgets.append(entry)
+            self.activity_controls.append(entry)
+            self.interval_notes.append((variable, entry))
+            x = left + index * pitch
+            self.canvas.create_window(x + (pitch-2)/2, 70, window=entry, width=pitch-4, height=21,
+                                      tags=("word-game-controls",))
+            self.label_interval_note(entry, index)
+        self.canvas.bind("<Button-1>", self.focus_interval_note)
+
+    def label_interval_note(self, entry, index):
+        pass
+
+    def focus_interval_note(self, event):
+        if self.busy or self.showing_solution:
+            return
+        x, y = self.canvas.canvasx(event.x), self.canvas.canvasy(event.y)
+        left, pitch = self.interval_cell_layout()
+        index = int((x-left)//pitch)
+        if 32 <= y <= 82 and 0 <= index < len(self.interval_notes):
+            self.interval_notes[index][1].focus_set()
+            return "break"
+
+    def edit_interval_note(self, index):
+        if self.updating or self.busy or self.showing_solution or self.word_game_finished():
+            return
+        notes = self.activity_state.setdefault("letter_notes", {})
+        value = self.interval_notes[index][0].get().strip()
+        if value:
+            notes[index] = value
+        else:
+            notes.pop(index, None)
+        self.record_history()
+
+    def sync_interval_notes(self):
+        notes = self.activity_state.get("letter_notes", {})
+        previous = self.updating
+        self.updating = True
+        try:
+            for index, (variable, _) in enumerate(self.interval_notes):
+                value = notes.get(index, "")
+                if variable.get() != value:
+                    variable.set(value)
+        finally:
+            self.updating = previous
 
     def paint_words_in_word(self):
         puzzle = self.puzzle
@@ -87,11 +150,12 @@ class LongWordsUI:
         word = puzzle.solution["word"] if self.showing_solution else state["words"][-1] if state["words"] else state["draft"]
         word = normalize_word(word)
         length = view["length"]
-        pitch = min(36, 420 // length)
-        left = (460 - pitch * length) / 2
+        left, pitch = self.interval_cell_layout()
+        self.sync_interval_notes()
         for index in range(length):
             x = left + index * pitch
-            self.canvas.create_rectangle(x, 32, x + pitch - 2, 65, fill="#fffef9", outline="#9dad9f", tags=("activity-board",))
+            bottom = 82 if not self.showing_solution else 65
+            self.canvas.create_rectangle(x, 32, x + pitch - 2, bottom, fill="#fffef9", outline="#9dad9f", tags=("activity-board",))
             if index < len(word):
                 self.canvas.create_text(x + (pitch - 2) / 2, 49, text=display_word(word[index]), fill="#233a32",
                                         font=("Helvetica", 13, "bold"), tags=("activity-board",))
@@ -99,13 +163,17 @@ class LongWordsUI:
                                     font=("Helvetica", 9), tags=("activity-board",))
         colors = ("#3a7566", "#52678d", "#8b5a28", "#7d547b")
         for index, (start, end, clue) in enumerate(view["clues"]):
-            y = 84 + index * 46
+            y = 106 + index * 46
             color = colors[index]
             a, b = left + start * pitch, left + end * pitch - 2
             self.canvas.create_line(a, y - 5, a, y, b, y, b, y - 5, fill=color, width=3, tags=("activity-board",))
             done = len(word) >= end and signature(word[start:end]) == signature(clue)
             mark = "  ✓" if done else ""
-            self.word_text(20, y+7, f"{start+1}–{end}  ·  {display_word(clue)}{mark}", size=12, bold=True, color=color)
+            hint = display_word(clue)
+            if clue == puzzle.solution["word"][start:end]:
+                # Older saved boards may have used the original letter order.
+                hint = " ".join(display_word(letter) for letter in signature(clue))
+            self.word_text(20, y+7, f"{start+1}–{end}  ·  {hint}{mark}", size=12, bold=True, color=color)
         return self.words_in_word_input_y() + 82
 
     def snake_hint(self):

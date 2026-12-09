@@ -44,7 +44,7 @@ Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spielty
 - **Lauter Einser und Zweier 5x5** · Fülle das Raster mit Einsen und Zweien.
 - **Lauter Einser und Zweier 6x6** · Fülle das größere Raster mit Einsen und Zweien.
 - **Leo Laternenmann** · Setze Laternen in die Straßen.
-- **Labyrinth** · Zeichne den Weg durch offene Gänge oder tippe ihn Feld für Feld an.
+- **Labyrinth** · Finde einen Weg durch verzweigte Gänge und offene Räume. Zeichne ihn oder tippe ihn Feld für Feld an.
 - **Magisches Quadrat** · Platziere 1 bis 25 so, dass jede Zeile, Spalte und beide Hauptdiagonalen 65 ergeben.
 - **Rechenchaos** · Werte Rechenzeichen anhand der Legende aus und trage die Ergebnisse ein.
 - **Lichtstrahl** · Zeichne von den Zahlen waagerechte und senkrechte Strahlen.
@@ -56,7 +56,7 @@ Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spielty
 - **Mein guter Nachbar** · Setze 1–6 je einmal in jede Zeile und Spalte.
 - **Minesweeper** · Finde die Minen.
 - **Netzwerktopologie** · Schalte Verbindungen in Gitternetzen, Clustern, Ringen mit Querverbindungen und hierarchischen Netzen.
-- **Nonogramm - Motiv** · Male die Bildfelder im quadratischen Gitter anhand der Blocklängen aus. Fertige Linien werden automatisch ausgekreuzt.
+- **Nonogramm - Motiv** · Male eines von 24 Motiven im 15 × 15-Gitter anhand der Blocklängen aus. Auf Schwer sind die Motive asymmetrisch. Fertige Linien werden automatisch ausgekreuzt.
 - **Musterwiedererkennung** · Finde alle gedrehten Vorkommen einer farbigen Vorlage im Raster.
 - **Numberlink** · Verbinde gleiche Zahlen durch orthogonale Pfade.
 - **Pfeil-Labyrinth** · Ziehe beliebig weit in Richtung des Pfeils auf deinem aktuellen Feld.
@@ -114,7 +114,7 @@ Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spielty
 - **Spelling Bee** · Bilde deutsche Wörter mit mindestens vier Buchstaben und dem Pflichtbuchstaben in der Mitte.
 - **Wordle** · Errate ein deutsches Wort.
 - **Schlängelwort** · Finde ein langes deutsches Wort entlang der gezeichneten Verbindungen und nutze jedes Feld genau einmal.
-- **Wörter im Wort** · Finde das ganze Wort anhand der Buchstaben in überlappenden Bereichen.
+- **Wörter im Wort** · Finde das ganze Wort anhand umgestellter Buchstaben in überlappenden Bereichen. Trage mögliche Buchstaben direkt als Feldnotizen ein.
 - **Wortring** · Finde ein deutsches Wort zum Thema.
 
 ### Sudoku

@@ -60,7 +60,7 @@ class LongWordPuzzleTests(unittest.TestCase):
                 self.assertTrue(all(clue in long_vocabulary() and len(clue) == b-a for a, b, clue in clues))
                 self.assertTrue(all(a < c < b < d for (a, b, _), (c, d, _) in zip(clues, clues[1:])))
                 self.assertEqual({i for a, b, _ in clues for i in range(a, b)}, set(range(len(word))))
-                self.assertGreaterEqual(sum(word[a:b] != clue for a, b, clue in clues), count-1)
+                self.assertTrue(all(word[a:b] != clue for a, b, clue in clues))
                 self.assertEqual([word], [candidate for candidate in words_by_length(len(word))
                                           if word_fits_intervals(candidate, clues)])
                 self.assertEqual(puzzle.check(puzzle.solution), ("correct", []))
@@ -75,6 +75,16 @@ class LongWordPuzzleTests(unittest.TestCase):
             key, seed, level, options, progress = unpack_checkpoint(pack_checkpoint(puzzle, state, [], {}))
             self.assertEqual(progress[0], state)
             self.assertEqual(generate(key, seed, level, **options).export(True), puzzle.export(True))
+
+    def test_checkpoint_without_intervals_version_keeps_original_word_and_ranges(self):
+        puzzle = generate("woerter-im-wort", 42, "mittel", intervals_version=1)
+        state = {"activity": {"draft": puzzle.solution["word"][:3], "letter_notes": {0: "AB"}}}
+        checkpoint = json.loads(pack_checkpoint(puzzle, state, [], {}))
+        checkpoint[4].clear()
+        key, seed, level, options, progress = unpack_checkpoint(json.dumps(checkpoint))
+        self.assertEqual(progress[0], state)
+        self.assertEqual(options, {"intervals_version": 1})
+        self.assertEqual(generate(key, seed, level, **options).export(True), puzzle.export(True))
 
     def test_checkpoint_without_snake_version_restores_original_grid(self):
         puzzle = generate("schlaengelwort", 42, "mittel", snake_version=1)

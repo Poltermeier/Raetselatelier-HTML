@@ -49,6 +49,8 @@ class WordGamesUI(LongWordsUI):
             self.create_spelling_letters()
         elif mode == "schlaengelwort":
             self.render_snake_letters()
+        elif mode == "woerter-im-wort":
+            self.render_interval_notes()
         self.paint_activity()
 
     def create_spelling_letters(self):

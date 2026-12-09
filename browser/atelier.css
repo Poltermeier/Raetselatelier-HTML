@@ -723,3 +723,5 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
     font-size: clamp(15px, 5vw, 26px) !important;
 }
 #game-page[data-puzzle="labyrinth"] .tk-canvas-windows button { font-size: 19px !important; }
+#atelier .tk-role-interval-note input { padding: 0; border-radius: 2px; }
+#atelier .tk-role-interval-note input:focus { outline: 2px solid #27644c; outline-offset: -1px; }

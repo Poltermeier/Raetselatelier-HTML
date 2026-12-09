@@ -214,7 +214,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, sudoku_version=None, bee_version=None, picture_version=None, classic_grid_version=None, on_attempt=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, sudoku_version=None, bee_version=None, picture_version=None, classic_grid_version=None, intervals_version=None, on_attempt=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -235,11 +235,12 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
         raise ValueError("Unbekannte Netzform")
     options = {}
     if classic_grid_version is not None:
-        if item.id not in VERSIONED_GRIDS or type(classic_grid_version) is not int or classic_grid_version not in (1, 2):
+        limit = 3 if item.id == "labyrinth" else 2
+        if item.id not in VERSIONED_GRIDS or type(classic_grid_version) is not int or not 1 <= classic_grid_version <= limit:
             raise ValueError("Unbekannte Gitterversion")
         options["classic_grid_version"] = classic_grid_version
     if picture_version is not None:
-        if item.id != PICTURE_TYPE or type(picture_version) is not int or picture_version not in (1, 2):
+        if item.id != PICTURE_TYPE or type(picture_version) is not int or picture_version not in (1, 2, 3):
             raise ValueError("Unbekannte Motiv-Version")
         options["picture_version"] = picture_version
     if meta_version is not None:
@@ -255,6 +256,10 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
         if item.id != "schlaengelwort" or type(snake_version) is not int or snake_version not in (1, 2):
             raise ValueError("Unbekannte Schlängelwort-Version")
         options["snake_version"] = snake_version
+    if intervals_version is not None:
+        if item.id != "woerter-im-wort" or type(intervals_version) is not int or intervals_version not in (1, 2):
+            raise ValueError("Unbekannte Wörter-im-Wort-Version")
+        options["intervals_version"] = intervals_version
     if sudoku_version is not None:
         if item.id not in SUDOKU_PATTERN_TYPES or type(sudoku_version) is not int or sudoku_version not in (1, 2):
             raise ValueError("Unbekannte Sudoku-Version")

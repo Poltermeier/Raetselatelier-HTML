@@ -5,6 +5,7 @@ from random import Random
 
 from .generators import cell, finish, grid_domains, lines, runs
 from .nonogram_images import MOTIFS, square_motif
+from .nonogram_images_15 import MOTIFS_15
 from .solver import Model, Table
 
 PICTURE_TYPE = "bild-nonogramm"
@@ -44,15 +45,16 @@ def puzzle_for_motif(name, image, seed, difficulty):
     return finish(PICTURE_TYPE, PICTURE_TITLE, rules, model, solution, {}, view, seed, difficulty, result=name)
 
 
-def picture_nonogram(seed, difficulty, *, picture_version=2):
+def picture_nonogram(seed, difficulty, *, picture_version=3):
     rng = Random(seed)
-    choices = [(name, image) for name, level, image in MOTIFS if level == difficulty]
+    motifs = MOTIFS_15 if picture_version == 3 else MOTIFS
+    choices = [(name, image) for name, level, image in motifs if level == difficulty]
     name, image = rng.choice(choices)
     if picture_version == 2:
         image = square_motif(name, image)
     if rng.randrange(2):
         image = tuple(row[::-1] for row in image)
     puzzle = puzzle_for_motif(name, image, seed, difficulty)
-    if picture_version == 2:
-        puzzle.view["picture_version"] = 2
+    if picture_version != 1:
+        puzzle.view["picture_version"] = picture_version
     return puzzle

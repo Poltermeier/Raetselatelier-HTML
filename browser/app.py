@@ -215,6 +215,11 @@ class BrowserApp(gui.App):
         tk.send("label", button.id, self.discovery_text(f"{value}, Zeile {row+1}, Spalte {col+1}",
                                                        f"{value}, row {row+1}, column {col+1}"))
 
+    def label_interval_note(self, entry, index):
+        tk.send("role", entry.id, "interval-note")
+        tk.send("label", entry.id, self.discovery_text(f"Buchstabennotiz für Feld {index+1}",
+                                                      f"Letter notes for tile {index+1}"))
+
     def set_snake_letter_selected(self, button, selected):
         super().set_snake_letter_selected(button, selected)
         tk.send("pressed", button.id, selected)
@@ -584,6 +589,8 @@ class BrowserApp(gui.App):
             form = 2
         if "snake_version" in puzzle.view:
             form = puzzle.view["snake_version"]
+        if puzzle.view.get("intervals_version") == 2 or puzzle.view.get("classic_grid_version") == 3:
+            form = puzzle.view.get("intervals_version") or puzzle.view["classic_grid_version"]
         if "picture_version" in puzzle.view:
             form = puzzle.view["picture_version"]
         if puzzle.type_id == "rinjin-sudoku" and puzzle.view.get("sudoku_version") == 2:

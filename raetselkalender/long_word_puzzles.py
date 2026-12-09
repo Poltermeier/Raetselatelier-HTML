@@ -131,7 +131,7 @@ def familiar_anagrams():
     return index
 
 
-def overlapping_sets(word, count):
+def overlapping_sets(word, count, *, reveal_segment=False):
     index = familiar_anagrams()
     windows = []
     for start in range(len(word) - 3):
@@ -142,7 +142,8 @@ def overlapping_sets(word, count):
             choices = index.get(signature(segment), ())
             if choices:
                 rearranged = [clue for clue in choices if clue != segment]
-                windows.append((start, end, rearranged or choices, bool(rearranged)))
+                if rearranged or reveal_segment:
+                    windows.append((start, end, rearranged or choices, bool(rearranged)))
     for spans in combinations(windows, count):
         if spans[0][0] != 0 or spans[-1][1] != len(word):
             continue
@@ -266,14 +267,14 @@ def schlaengelwort(seed, difficulty, *, snake_version=2):
     raise LogicalProofMissing("Kein eindeutiges Schlängelwort gefunden.")
 
 
-def woerter_im_wort(seed, difficulty):
+def woerter_im_wort(seed, difficulty, *, intervals_version=2):
     rng = random.Random(seed)
     hard = difficulty == "schwer"
     minimum, maximum, count = (12, 16, 4) if hard else (10, 12, 3)
     candidates = [(theme, word) for theme, words in long_themes().items() for word in sorted(words)
                   if minimum <= len(word) <= maximum]
     for _, word in rng.sample(candidates, len(candidates)):
-        layouts = list(overlapping_sets(word, count))
+        layouts = list(overlapping_sets(word, count, reveal_segment=intervals_version == 1))
         rng.shuffle(layouts)
         for spans in layouts:
             clues = []
@@ -288,8 +289,10 @@ def woerter_im_wort(seed, difficulty):
                 continue
             puzzle = make_word_puzzle("woerter-im-wort", "Wörter im Wort",
                 "Finde das deutsche Wort. Jeder markierte Bereich enthält genau die Buchstaben des dazugehörigen "
-                "Hinweisworts, in beliebiger Reihenfolge. Überlappende Felder zählen für beide Bereiche.",
-                seed, difficulty, (word,), puzzle_type=LongWordPuzzle, length=len(word), clues=tuple(clues))
+                "Hinweises, in beliebiger Reihenfolge. Überlappende Felder zählen für beide Bereiche. "
+                "Tippe ein Kästchen an, um mögliche Buchstaben zu notieren.",
+                seed, difficulty, (word,), puzzle_type=LongWordPuzzle, length=len(word),
+                clues=tuple(clues), intervals_version=intervals_version)
             puzzle.solution = dict(word=word)
             return puzzle
     raise LogicalProofMissing("Kein eindeutiges Wort mit überlappenden Bereichen gefunden.")

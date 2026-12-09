@@ -1,6 +1,6 @@
-import puzzles from "./catalog-data.js?v=14";
+import puzzles from "./catalog-data.js?v=15";
 import { translateClue } from "./localized-clues.js?v=2";
-import { translateMessage } from "./game-messages.js?v=7";
+import { translateMessage } from "./game-messages.js?v=8";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {

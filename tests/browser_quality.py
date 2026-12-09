@@ -270,7 +270,20 @@ def long_word_games(page):
         const texts = qaWidget(el).items.filter(item => item[1] === 'text').map(item => item[3].text);
         return texts.includes(String(length)) && !texts.some(text => text.includes('Buchstaben') || text.includes('Thema:'));
     }""", arg=puzzle.view["length"])
+    first_note = board.get_by_label("Buchstabennotiz für Feld 1", exact=True)
+    last_note = board.get_by_label(f"Buchstabennotiz für Feld {puzzle.view['length']}", exact=True)
+    first_note.click()
+    first_note.fill("ÄR")
+    expect(first_note).to_have_value("ÄR")
+    last_note.fill("EL")
+    page.locator("#game-tool-undo button").click()
+    expect(last_note).to_have_value("")
+    page.reload()
+    page.locator("#resume-puzzle").click()
+    game_ready(page, mode)
+    expect(first_note).to_have_value("ÄR")
     entry = board.get_by_label("Wort eingeben", exact=True)
+    expect(entry).to_have_value("")
     entry.fill(display_word(puzzle.solution["word"]))
     entry.press("Enter")
     expect(page.locator(".tk-role-success")).to_be_visible()
@@ -280,6 +293,7 @@ def long_word_games(page):
     choose(page, mode, level="Hard")
     game_ready(page, mode)
     puzzle = generate(mode, 42, "schwer")
+    expect(board.get_by_label("Letter notes for tile 1", exact=True)).to_be_visible()
     entry = board.get_by_label("Enter a word", exact=True)
     entry.fill("A" * puzzle.view["length"])
     entry.press("Enter")
@@ -417,7 +431,7 @@ def picture_nonogram_auto_cross(page):
     surface.scroll_into_view_if_needed()
     puzzle = generate("bild-nonogramm", 42, "mittel")
     rows, cols = (puzzle.view[f"{axis}_hints"] for axis in ("row", "col"))
-    assert len(rows) == len(cols)
+    assert len(rows) == len(cols) == 15
     row, target = next((r, f"{r},{c}") for r, rh in enumerate(rows) if rh for c, ch in enumerate(cols)
                        if ch and not puzzle.solution[f"{r},{c}"])
     for c in range(len(cols)):

@@ -339,6 +339,23 @@ Gitarre|Guitar
 Knochen|Bone
 Hufeisen|Horseshoe
 Zahn|Tooth
+Pokal|Trophy
+Kopfhörer|Headphones
+Burg|Castle
+Blume|Flower
+Drachen|Kite
+Telefon|Telephone
+Schwan|Swan
+Kran|Crane
+Teekanne|Teapot
+Saxofon|Saxophone
+Ente|Duck
+Wasserhahn|Faucet
+Vulkan|Volcano
+Gießkanne|Watering can
+Propellerflugzeug|Propeller plane
+Segelboot|Sailboat
+U-Boot|Submarine
 Bleistift|Pencil
 Flasche|Bottle
 Tischlampe|Table lamp
