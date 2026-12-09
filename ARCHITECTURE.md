@@ -35,7 +35,7 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 
 ## Browserzustand und Sprache
 
-- Sonne und Mond in der Kopfzeile wechseln das Farbschema. Die Browser-App speichert die Auswahl lokal. Bis zur ersten Auswahl gilt die Systemeinstellung. Das Schema erfasst auch die vom Tk-Adapter gezeichneten Spielfelder und den Notizblock.
+- Das Atelier startet im hellen Farbschema. Sonne und Mond in der Kopfzeile wechseln das Schema. Die Browser-App speichert die Auswahl lokal. Das Schema erfasst auch die vom Tk-Adapter gezeichneten Spielfelder und den Notizblock.
 
 - Einstellungen, Favoriten, Statistik und unterstützte Checkpoints liegen im lokalen Browserspeicher. [checkpoint.py](raetselkalender/checkpoint.py) kodiert Seed, Stufe, Generatoroptionen und Fortschritt, damit das Rätsel beim Fortsetzen rekonstruiert werden kann. Einige Spiele halten einen laufenden Zustand nur im aktuellen Tab.
 - Der Status gesehener Tutorials wird in einem Cookie für den Projektpfad gespeichert. Tutorials bleiben über das Hilfemenü erreichbar. Die Erklärungen reichen von Regelfragen über geführte Interaktionen bis zu vollständig lösbaren Mini-Rätseln.

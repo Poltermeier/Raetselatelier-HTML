@@ -5,7 +5,7 @@ Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spielty
 ## Funktionen
 
 - Suche, Kategorien, Spielzeitfilter, Vorschaubilder und ein Zufallsrätsel.
-- Auf der Startseite stehen das zuletzt pausierte Spiel, eigene Favoriten und die neueste Ergänzung. Favoriten, Spielstatistik und unterstützte Spielstände bleiben lokal im Browser gespeichert. Laufende Botpartien, zeitbasierte Spiele, die beiden längeren Labyrinthe und FreeCell lassen sich im selben Tab fortsetzen.
+- Die Startseite zeigt das zuletzt pausierte Spiel sowie Favoriten und Katalogeinträge in alphabetischer Reihenfolge. Favoriten, Spielstatistik und unterstützte Spielstände bleiben lokal im Browser gespeichert. Laufende Botpartien, zeitbasierte Spiele, die beiden längeren Labyrinthe und FreeCell lassen sich im selben Tab fortsetzen.
 - Am Spielfeld stehen je nach Rätsel Notizen, Rückgängig und zweistufige Tipps zur Verfügung. **Titel und Regeln** lassen sich für mehr Spielfeldfläche aus- und wieder einblenden. Auf kleinen Bildschirmen lässt sich die Werkzeugleiste unter **Mehr** fixieren. Die Anzeige falscher Eingaben ist für geeignete eindeutige Rätsel verfügbar. Auf breiten Spielfeldern weist ein Hinweis auf seitlich verbleibende Felder hin, sobald der sichtbare Bereich bearbeitet ist.
 - Der **Notizblock** in der Browser-Werkzeugleiste bietet Text und Freihandzeichnungen und lässt sich auf breiten Bildschirmen rechts neben dem Spielfeld anheften. Er hält die Notizen vorübergehend im Tab und leert sich beim Abschluss oder beim Start eines neuen Rätsels.
 - Tutorials bieten eine Regelfrage, eine geführte Spielfeldübung oder ein komplettes Mini-Rätsel. Du kannst sie überspringen und im Hilfemenü erneut öffnen. Die Auswahlfragen variieren die Antwortreihenfolge.

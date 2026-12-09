@@ -14,7 +14,6 @@ export const homeText = {
     favorites: ["Deine Favoriten", "Your favorites"],
     favorite: ["Zu Favoriten hinzufügen", "Add to favorites"],
     unfavorite: ["Aus Favoriten entfernen", "Remove from favorites"],
-    latest: ["Neu im Atelier", "New in the studio"],
     pinToolbar: ["Mobile Werkzeugleiste fixieren", "Pin mobile toolbar"],
     tutorialQuestion: ["Kurze Regelfrage", "Quick rules question"],
     tutorialGuided: ["Geführte Spielfeldinteraktion", "Guided board practice"],

@@ -1,17 +1,16 @@
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=11";
-import { notepad } from "./notepad.js?v=12";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=12";
+import { notepad } from "./notepad.js?v=13";
 import puzzles from "./catalog-data.js?v=15";
 import { preview } from "./previews.js?v=17";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=27";
-import { englishRules } from "./game-rules.js?v=28";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=77";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=25";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=24";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=28";
+import { englishRules } from "./game-rules.js?v=29";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=78";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=26";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=25";
 
 
 const $ = (id) => document.getElementById(id);
 const byId = new Map(puzzles.map((puzzle) => [puzzle.id, puzzle]));
-const featured = ["ermittlungsakte", "spiegellabyrinth", "mini-sudoku", "bild-nonogramm", "wortspur", "vier-gewinnt-klassisch"];
 const timeOptions = { any: "anyTime", short: "short", medium: "medium", long: "longTime" };
 const search = $("puzzle-search");
 const setup = $("puzzle-setup");
@@ -91,22 +90,21 @@ function renderFilters() {
     time.value = value;
 }
 
+function sortByTitle(entries) {
+    const collator = new Intl.Collator(locale(), { sensitivity: "base" });
+    return entries.sort((a, b) => collator.compare(pick(a.title), pick(b.title)));
+}
+
 function renderCatalog() {
     const terms = folded(search.value.trim()).split(/\s+/).filter(Boolean);
-    const sorted = Intl.Collator(locale(), { sensitivity: "base" });
-    matches = puzzles.filter((puzzle) => {
+    const duration = $("puzzle-time").value;
+    matches = sortByTitle(puzzles.filter((puzzle) => {
         const names = [puzzle.id.replaceAll("-", " "), ...puzzle.title, puzzle.aliases,
                        ...puzzle.tags.flatMap((tag) => categories[tag])];
         return (category === "all" || puzzle.tags.includes(category)) &&
-            durationMatches(puzzle.minutes, $("puzzle-time").value) &&
+            durationMatches(puzzle.minutes, duration) &&
             terms.every((term) => folded(names.join(" ")).includes(term));
-    }).sort((a, b) => {
-        if (category === "all" && !terms.length && $("puzzle-time").value === "any") {
-            const rank = (p) => featured.includes(p.id) ? featured.indexOf(p.id) : featured.length;
-            if (rank(a) !== rank(b)) return rank(a) - rank(b);
-        }
-        return sorted.compare(pick(a.title), pick(b.title));
-    });
+    }));
 
     $("catalog-count").textContent = pick([
         `${puzzles.length} Rätsel und Denkspiele für deine nächste Pause.`,
@@ -207,6 +205,7 @@ function renderPersonal() {
     const resume = $("resume-puzzle");
     const live = current && !current.completed;
     const puzzle = live ? current.puzzle : byId.get(checkpoint?.id);
+    $("catalog-personal").hidden = !puzzle && !favorites.size;
     resume.hidden = !puzzle;
     if (puzzle) {
         const difficulty = (live ? current.difficulty : checkpoint.difficulty) || "";
@@ -217,11 +216,8 @@ function renderPersonal() {
         fillPersonalEntry(resume, puzzle, copy("resume"), details);
     }
     $("favorites-section").hidden = !favorites.size;
-    $("favorite-puzzles").replaceChildren(...[...favorites].map((id) => {
-        const entry = byId.get(id);
-        return withFavorite(personalPuzzle(entry), entry);
-    }));
-    $("latest-puzzle").replaceChildren(personalPuzzle(byId.get("musterwiedererkennung")));
+    const entries = sortByTitle([...favorites].map((id) => byId.get(id)));
+    $("favorite-puzzles").replaceChildren(...entries.map((entry) => withFavorite(personalPuzzle(entry), entry)));
 }
 
 function updateThemeToggle() {

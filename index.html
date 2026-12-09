@@ -8,7 +8,7 @@
     {
       let theme;
       try { theme = localStorage.getItem("simons-raetselatelier.theme"); } catch { /* Optional storage. */ }
-      const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      const dark = theme === "dark";
       document.documentElement.dataset.theme = dark ? "dark" : "light";
       if (dark) document.querySelector('meta[name="theme-color"]').content = "#141c18";
     }
@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="browser/style.css?v=29">
   <link rel="stylesheet" href="browser/atelier.css?v=19">
   <link rel="stylesheet" href="browser/dark.css?v=1">
-  <script type="module" src="browser/atelier.js?v=36"></script>
+  <script type="module" src="browser/atelier.js?v=37"></script>
 </head>
 <body>
   <header class="site-header">
@@ -60,17 +60,13 @@
       <div id="catalog-art" aria-hidden="true"></div>
     </section>
 
-    <section class="catalog-personal" aria-label="Dein Atelier" data-label="yourStudio">
+    <section id="catalog-personal" class="catalog-personal" aria-label="Dein Atelier" data-label="yourStudio" hidden>
       <button id="resume-puzzle" class="personal-entry" type="button" hidden></button>
       <p id="resume-feedback" role="status" hidden></p>
       <button id="resume-feedback-cancel" type="button" hidden data-copy="cancel">Abbrechen</button>
       <section id="favorites-section" aria-labelledby="favorites-title" hidden>
         <h2 id="favorites-title" data-copy="favorites">Deine Favoriten</h2>
         <div id="favorite-puzzles" class="favorite-list"></div>
-      </section>
-      <section aria-labelledby="latest-title">
-        <h2 id="latest-title" data-copy="latest">Neu im Atelier</h2>
-        <div id="latest-puzzle"></div>
       </section>
     </section>
 

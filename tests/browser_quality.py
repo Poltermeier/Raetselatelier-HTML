@@ -309,18 +309,52 @@ def canvas_items(board, tag):
     return board.evaluate("(el, tag) => qaWidget(el).items.filter(item => item[3].tags?.includes(tag)).map(item => item[2])", tag)
 
 
+def catalog_order(page):
+    cards = page.locator("#puzzle-cards .card-title")
+    favorites = page.locator("#favorite-puzzles .personal-entry strong")
+    personal = page.locator("#catalog-personal")
+
+    def alphabetical(entries, minimum):
+        assert entries.evaluate_all("""(items, minimum) => {
+            const names = items.map(item => item.textContent);
+            const compare = new Intl.Collator(document.documentElement.lang, { sensitivity: "base" }).compare;
+            return names.length >= minimum && names.every((name, i) => !i || compare(names[i-1], name) <= 0);
+        }""", minimum)
+
+    expect(page.get_by_text("Neu im Atelier", exact=True)).to_have_count(0)
+    expect(personal).to_be_hidden()
+    alphabetical(cards, len(inventory()))
+    search = page.locator("#puzzle-search")
+    search.fill("sudoku")
+    alphabetical(cards, 2)
+    search.fill("")
+    for kind in ("wortspur", "abknicker"):
+        page.locator(f'#puzzle-cards [data-favorite="{kind}"]').click()
+    expect(personal).to_be_visible()
+    alphabetical(favorites, 2)
+    page.locator("#language-toggle").click()
+    alphabetical(cards, len(inventory()))
+    alphabetical(favorites, 2)
+    page.locator("#language-toggle").click()
+    for kind in ("wortspur", "abknicker"):
+        page.locator(f'#favorite-puzzles [data-favorite="{kind}"]').click()
+    expect(personal).to_be_hidden()
+
+
 def appearance(page, url):
     page.emulate_media(color_scheme="dark")
     page.goto(url)
     root = page.locator("html")
     toggle = page.get_by_role("button", name="Dunkelmodus", exact=True)
-    expect(toggle).to_have_attribute("aria-pressed", "true")
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    expect(page.locator(".theme-sun")).to_be_visible()
-    toggle.press("Enter")
     expect(toggle).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator(".theme-moon")).to_be_visible()
+    toggle.press("Enter")
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".theme-sun")).to_be_visible()
     page.reload()
+    expect(root).to_have_attribute("data-theme", "dark")
+    toggle.click()
     expect(root).to_have_attribute("data-theme", "light")
 
     page.set_viewport_size({"width": 1440, "height": 950})
@@ -724,6 +758,7 @@ def main():
             url = f"http://127.0.0.1:{server.server_port}/"
             page.goto(url)
             try:
+                catalog_order(page)
                 theme_page = browser.new_page(viewport={"width": 320, "height": 820})
                 try:
                     appearance(theme_page, url)
