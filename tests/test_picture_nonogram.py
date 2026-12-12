@@ -9,6 +9,7 @@ from raetselkalender.generators import runs
 from raetselkalender.nonogram_images import MOTIFS, square_motif
 from raetselkalender.nonogram_images_15 import MOTIFS_15
 from raetselkalender.nonogram_images_extra import EXTRA_MOTIFS_15
+from raetselkalender.nonogram_images_more import MORE_MOTIFS_15
 from raetselkalender.nonogram_ui import NonogramUI
 from raetselkalender.picture_nonogram import line_patterns, puzzle_for_motif
 
@@ -65,10 +66,10 @@ class PictureNonogramTests(unittest.TestCase):
             self.assertLess(square.view["rows"], 15)
 
     def test_new_motifs_are_unique_and_hard_motifs_have_no_symmetries(self):
-        motifs = MOTIFS_15 + EXTRA_MOTIFS_15
-        self.assertEqual(len({name for name, _, _ in motifs}), 48)
+        motifs = MOTIFS_15 + EXTRA_MOTIFS_15 + MORE_MOTIFS_15
+        self.assertEqual(len({name for name, _, _ in motifs}), 72)
         for level in ("mittel", "schwer"):
-            self.assertEqual(sum(difficulty == level for _, difficulty, _ in motifs), 24)
+            self.assertEqual(sum(difficulty == level for _, difficulty, _ in motifs), 36)
         for name, level, image in motifs:
             with self.subTest(name=name):
                 self.assertEqual(len(image), 15)
@@ -90,8 +91,11 @@ class PictureNonogramTests(unittest.TestCase):
         self.assertEqual(first.result, "Drachen")
         kind, seed, level, options, _ = unpack_checkpoint(pack_checkpoint(first, {}, [], {}))
         self.assertEqual(generate(kind, seed, level, **options).solution, first.solution)
-        self.assertIn(generate("bild-nonogramm", 19, "mittel").result,
-                      {name for name, level, _ in EXTRA_MOTIFS_15 if level == "mittel"})
+        first = generate("bild-nonogramm", 19, "mittel", picture_version=4)
+        kind, seed, level, options, _ = unpack_checkpoint(pack_checkpoint(first, {}, [], {}))
+        self.assertEqual(generate(kind, seed, level, **options).solution, first.solution)
+        self.assertIn(generate("bild-nonogramm", 0, "mittel").result,
+                      {name for name, level, _ in MORE_MOTIFS_15 if level == "mittel"})
 
     def test_wrong_fill_and_cross_each_cost_one_heart_and_lock_at_zero(self):
         ui = NonogramUI()

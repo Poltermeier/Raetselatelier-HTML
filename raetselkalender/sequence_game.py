@@ -1,6 +1,8 @@
 """State for a growing sequence of color cues."""
 from random import Random
 
+WIN_LENGTH = 20
+
 
 class ColorSequence:
     def __init__(self, seed, field_count, *, training=False):
@@ -27,4 +29,4 @@ class ColorSequence:
         self.score += 1
         self.entered = 0
         self.pattern.append(self.random.randrange(self.field_count))
-        return "round"
+        return "won" if self.score == WIN_LENGTH else "round"

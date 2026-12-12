@@ -235,12 +235,11 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
         raise ValueError("Unbekannte Netzform")
     options = {}
     if classic_grid_version is not None:
-        limit = 3 if item.id == "labyrinth" else 2
-        if item.id not in VERSIONED_GRIDS or type(classic_grid_version) is not int or not 1 <= classic_grid_version <= limit:
+        if item.id not in VERSIONED_GRIDS or type(classic_grid_version) is not int or not 1 <= classic_grid_version <= 3:
             raise ValueError("Unbekannte Gitterversion")
         options["classic_grid_version"] = classic_grid_version
     if picture_version is not None:
-        if item.id != PICTURE_TYPE or type(picture_version) is not int or picture_version not in (1, 2, 3, 4):
+        if item.id != PICTURE_TYPE or type(picture_version) is not int or not 1 <= picture_version <= 5:
             raise ValueError("Unbekannte Motiv-Version")
         options["picture_version"] = picture_version
     if meta_version is not None:

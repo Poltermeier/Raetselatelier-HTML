@@ -4,8 +4,8 @@ import struct
 import wave
 
 from raetselkalender.preferences import sound_wave
-from raetselkalender.sequence_game import ColorSequence
-from raetselkalender.sequence_ui import PADS
+from raetselkalender.sequence_game import ColorSequence, WIN_LENGTH
+from raetselkalender.sequence_ui import PADS, SequenceUI
 
 
 class SequenceGameTests(unittest.TestCase):
@@ -40,3 +40,28 @@ class SequenceGameTests(unittest.TestCase):
         self.assertEqual(peak(0), 0)
         self.assertGreater(peak(20), 0)
         self.assertGreater(peak(80), 3 * peak(20))
+
+    def test_round_twenty_wins_once_in_both_variants(self):
+        for count in (4, 9):
+            for training in (False, True):
+                game = ColorSequence(42, count, training=training)
+                for completed in range(1, WIN_LENGTH+2):
+                    pattern = tuple(game.pattern)
+                    for field in pattern[:-1]:
+                        self.assertEqual(game.choose(field), "continue")
+                    expected = "won" if completed == WIN_LENGTH else "round"
+                    self.assertEqual(game.choose(pattern[-1]), expected)
+                    self.assertEqual(game.score, completed)
+                    self.assertEqual(tuple(game.pattern[:-1]), pattern)
+
+    def test_slow_playback_lasts_only_until_the_next_answer(self):
+        view = SequenceUI()
+        view.sequence_game = ColorSequence(42, 4)
+        view.sequence_speed = "2×"
+        view.sequence_slow_replay = True
+        view.sequence_replay = type("Button", (), {"configure": lambda *_args, **_kw: None})()
+        view.update_sequence_status = lambda *_: None
+        self.assertAlmostEqual(view.sequence_playback_speed(), 1.2)
+        view.show_sequence_step(len(view.sequence_game.pattern))
+        self.assertEqual(view.sequence_phase, "answer")
+        self.assertEqual(view.sequence_playback_speed(), 2)

@@ -1,6 +1,6 @@
 """Seeded models for five classic activities."""
 from functools import lru_cache
-from itertools import product
+from itertools import combinations, product
 import random
 
 from .generators import cell, finish, grid_domains, lines, reduce_givens
@@ -78,7 +78,30 @@ def profession_matches(board, cols, clues):
             yield index
 
 
-def professions(seed, level, *, classic_grid_version=2):
+def plant_profession_candidates(board, rows, cols, rng):
+    """Lay out five separate crosses for the solution and the four alternatives."""
+    centers = [(r, c) for r in range(1, rows-1) for c in range(1, cols-1)]
+    rng.shuffle(centers)
+    chosen = []
+    for row, col in centers:
+        if all(abs(row-r) + abs(col-c) >= 3 for r, c in chosen):
+            chosen.append((row, col))
+        if len(chosen) == 5:
+            break
+    if len(chosen) != 5:
+        return None
+    jobs = rng.sample(range(len(PROFESSIONS)), len(DIRECTIONS))
+    for omitted, (row, col) in enumerate(chosen):
+        for direction, (dr, dc) in enumerate(DIRECTIONS):
+            job = jobs[direction]
+            if omitted == direction+1:
+                job = (job + rng.randrange(1, len(PROFESSIONS))) % len(PROFESSIONS)
+            board[(row+dr)*cols + col+dc] = job
+    row, col = chosen[0]
+    return row*cols+col, tuple((direction, job, 1) for direction, job in enumerate(jobs))
+
+
+def professions(seed, level, *, classic_grid_version=3):
     rng = random.Random(seed)
     hard = level == "schwer"
     if classic_grid_version == 1:
@@ -86,21 +109,31 @@ def professions(seed, level, *, classic_grid_version=2):
     else:
         rows, cols = (10, 12) if hard else (7, 9)
     for _ in range(200):
-        board = tuple(rng.choices(range(len(PROFESSIONS)), k=rows*cols))
-        row, col = rng.randrange(1, rows-1), rng.randrange(1, cols-1)
-        answer = row*cols+col
-        clues = []
-        for direction in range(len(DIRECTIONS)):
-            reach = (cols if direction < 2 else rows)-1 if hard else 1
-            options = tuple(jobs_in_direction(board, rows, cols, row, col, direction, reach))
-            clues.append((direction, rng.choice(options), reach))
+        board = rng.choices(range(len(PROFESSIONS)), k=rows*cols)
+        if classic_grid_version >= 3 and not hard:
+            layout = plant_profession_candidates(board, rows, cols, rng)
+            if layout is None:
+                continue
+            answer, clues = layout
+        else:
+            row, col = rng.randrange(1, rows-1), rng.randrange(1, cols-1)
+            answer = row*cols+col
+            clues = []
+            for direction in range(len(DIRECTIONS)):
+                reach = (cols if direction < 2 else rows)-1 if hard else 1
+                options = tuple(jobs_in_direction(board, rows, cols, row, col, direction, reach))
+                clues.append((direction, rng.choice(options), reach))
         if tuple(profession_matches(board, cols, clues)) != (answer,):
             continue
         if hard and not any(len(tuple(profession_matches(board, cols, [clue]))) >= rows
                             for clue in clues):
             continue
+        if classic_grid_version >= 3 and not all(
+                any(index != answer for index in profession_matches(board, cols, subset))
+                for subset in combinations(clues, 3)):
+            continue
         puzzle = activity("handwerklich-begabt", seed, level, {"answer": answer}, rows=rows, cols=cols,
-                          board=board, clues=tuple(clues), classic_grid_version=classic_grid_version)
+                          board=tuple(board), clues=tuple(clues), classic_grid_version=classic_grid_version)
         if classic_grid_version == 1:
             puzzle.view["size"] = cols   # Keep the statistics key of the former square grid.
         return puzzle

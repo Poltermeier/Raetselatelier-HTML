@@ -22,6 +22,7 @@ class FeedbackUI:
         self.confetti_job = None
         self.celebrated = False
         self.success_dismissed = False
+        self.success_on_dismiss = None
         self.success_visible = False
         self.error_count = None
         self.celebration_runs = 0
@@ -31,9 +32,11 @@ class FeedbackUI:
         self.success_panel = tk.Frame(self.board_holder,bg=PAPER,highlightbackground=ACCENT,highlightthickness=2)
         self.confetti_canvas = tk.Canvas(self.success_panel,width=480,height=70,bg=PAPER,highlightthickness=0)
         self.confetti_canvas.pack(fill="x",pady=(5,0))
-        tk.Label(self.success_panel,text="Richtig gelöst!",fg=ACCENT,bg=PAPER,
-                 font=("Times",28,"bold")).pack(pady=(0,8))
+        self.success_heading = tk.Label(self.success_panel,text="Richtig gelöst!",fg=ACCENT,bg=PAPER,
+                                        font=("Times",28,"bold"))
+        self.success_heading.pack(pady=(0,8))
         self.success_explanation=tk.Label(self.success_panel,text='',fg=INK,bg=PAPER,justify='left',font=('Helvetica',11))
+        self.success_continue_button = ttk.Button(self.success_panel, text="Weiterspielen", style="Accent.TButton")
         buttons = tk.Frame(self.success_panel,bg=PAPER)
         buttons.pack(fill="x",padx=16,pady=(10,18))
         self.success_random_button = ttk.Button(buttons,text="Zufälliges neues Rätsel",command=self.random_puzzle)
@@ -107,6 +110,8 @@ class FeedbackUI:
 
     def hide_success(self,reset=False):
         self.success_panel.place_forget()
+        self.success_on_dismiss = None
+        self.success_continue_button.pack_forget()
         self.success_visible = False
         self.stop_confetti()
         if reset:
@@ -115,8 +120,11 @@ class FeedbackUI:
             self.error_count = None
 
     def dismiss_success(self):
+        on_dismiss = self.success_on_dismiss
         self.success_dismissed = True
         self.hide_success()
+        if on_dismiss is not None:
+            on_dismiss()
 
     def escape(self,event=None):
         if self.success_visible:
@@ -134,7 +142,8 @@ class FeedbackUI:
             self.dismiss_error()
         return "break"
 
-    def show_success(self, *, status="Richtig gelöst!", explanation=""):
+    def show_success(self, *, status="Richtig gelöst!", explanation="", title="Richtig gelöst!",
+                     continue_action=None, on_dismiss=None):
         if self.showing_solution or self.busy:
             return False
         self.status.configure(text=status,foreground=ACCENT)
@@ -144,6 +153,8 @@ class FeedbackUI:
         self.dismiss_error(reset=True)
         self.error_count = 0
         width = min(540,max(300,self.board_holder.winfo_width()-24))
+        self.success_heading.configure(text=title, wraplength=width-36)
+        self.success_on_dismiss = on_dismiss
         if self.puzzle.view['kind']=='chess':
             explanation=self.puzzle.solution_explanation()
         elif self.puzzle.view['kind']=='activity' and self.puzzle.view['mode']=='solitaire':
@@ -152,9 +163,13 @@ class FeedbackUI:
             self.success_explanation.configure(text=explanation,wraplength=width-36)
             self.success_explanation.pack(fill='x',padx=16,pady=(0,5),before=self.success_random_button.master)
         else:self.success_explanation.pack_forget()
+        if continue_action is not None:
+            self.success_continue_button.configure(command=continue_action)
+            self.success_continue_button.pack(fill="x", padx=16, pady=(4, 0), before=self.success_random_button.master)
         self.success_panel.update_idletasks()
         self.success_panel.place(relx=.5,rely=.45,anchor="center",width=width,
-                                 height=max(230,self.success_panel.winfo_reqheight()+8) if explanation else 230)
+                                 height=max(230,self.success_panel.winfo_reqheight()+8)
+                                 if explanation or continue_action else 230)
         self.success_panel.lift()
         self.success_visible = True
         if not self.celebrated:

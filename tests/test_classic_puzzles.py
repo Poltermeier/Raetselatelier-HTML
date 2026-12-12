@@ -1,4 +1,5 @@
 from dataclasses import replace
+from itertools import combinations
 import json
 from random import Random
 from types import SimpleNamespace
@@ -34,6 +35,8 @@ class ClassicPuzzlesTests(unittest.TestCase):
             v = p.view
             self.assertEqual((v["rows"], v["cols"], len(v["board"])), (rows, cols, rows*cols))
             self.assertEqual(tuple(profession_matches(v["board"], cols, v["clues"])), (p.solution["answer"],))
+            for subset in combinations(v["clues"], 3):
+                self.assertGreaterEqual(len(tuple(profession_matches(v["board"], cols, subset))), 2)
             self.assertEqual(p.check({"answer": 0})[0], "wrong")
 
     def test_maze_does_not_accept_jumps_or_wall_crossings(self):
@@ -65,7 +68,7 @@ class ClassicPuzzlesTests(unittest.TestCase):
 
     def test_checkpoints_use_saved_grid_version(self):
         for kind in ("handwerklich-begabt", "labyrinth"):
-            for version in ((1, 2, 3) if kind == "labyrinth" else (1, 2)):
+            for version in (1, 2, 3):
                 puzzle = generate(kind, 42, "schwer", classic_grid_version=version)
                 state = {"entries": puzzle.solution}
                 saved = json.loads(pack_checkpoint(puzzle, state, [], {}))

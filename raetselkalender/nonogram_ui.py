@@ -74,7 +74,9 @@ class NonogramUI:
             return
         self.nonogram_hearts.pack(side="left", padx=(2, 0))
         for index, heart in enumerate(self.nonogram_heart_labels):
-            heart.configure(foreground=HEART_RED if index < self.nonogram_lives else HEART_GRAY)
+            active_heart = index < self.nonogram_lives
+            heart.configure(text="♥" if active_heart else "♡",
+                            foreground=HEART_RED if active_heart else HEART_GRAY)
         label = f"{self.nonogram_lives} von {LIVES} Leben" if self.nonogram_lives else "Verloren · 0 Leben"
         self.nonogram_lives_label.configure(text=label, foreground=RED if self.nonogram_lives < LIVES else INK)
 

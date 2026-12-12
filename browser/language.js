@@ -1,6 +1,6 @@
 import puzzles from "./catalog-data.js?v=15";
 import { translateClue } from "./localized-clues.js?v=2";
-import { translateMessage } from "./game-messages.js?v=9";
+import { translateMessage } from "./game-messages.js?v=10";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {
@@ -506,6 +506,14 @@ Bereit|Get ready
 Du bist dran|Your turn
 Schau zu|Watch
 Partie beendet|Game over
+Farbfolge gewonnen!|You won Color Sequence!
+Fantastisch gespielt!|Fantastic performance!
+Gewonnen!|You won!
+Weiterspielen|Keep playing
+Du hast die ganze Folge mit 20 Feldern richtig wiederholt.|You repeated the entire 20-pad sequence correctly.
+Du hast dir 20 Signale auf neun Feldern gemerkt.|You remembered 20 signals across nine pads.
+Das ist eine außergewöhnliche Gedächtnisleistung!|That is an exceptional feat of memory!
+Wenn du weiterspielst, siehst du die nächste Folge einmal langsamer.|If you keep playing, the next sequence plays once at a slower speed.
 Die Engine denkt …|The engine is thinking …
 Set bestätigen|Confirm set
 Versuch abgeben|Submit guess

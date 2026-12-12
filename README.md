@@ -56,7 +56,7 @@ Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spielty
 - **Mein guter Nachbar** · Setze 1–6 je einmal in jede Zeile und Spalte.
 - **Minesweeper** · Finde die Minen.
 - **Netzwerktopologie** · Schalte Verbindungen in Gitternetzen, Clustern, Ringen mit Querverbindungen und hierarchischen Netzen.
-- **Nonogramm - Motiv** · Male eines von 48 Motiven im 15 × 15-Gitter anhand der Blocklängen aus. Auf Schwer sind die Motive asymmetrisch. Fertige Linien werden automatisch ausgekreuzt.
+- **Nonogramm - Motiv** · Male eines von 72 Motiven im 15 × 15-Gitter anhand der Blocklängen aus. Auf Schwer sind die Motive asymmetrisch. Fertige Linien werden automatisch ausgekreuzt.
 - **Musterwiedererkennung** · Finde alle gedrehten Vorkommen einer farbigen Vorlage im Raster.
 - **Numberlink** · Verbinde gleiche Zahlen durch orthogonale Pfade.
 - **Pfeil-Labyrinth** · Ziehe beliebig weit in Richtung des Pfeils auf deinem aktuellen Feld.
@@ -149,8 +149,8 @@ Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spielty
 
 ### Längere Denkspiele
 
-- **Farbfolge** · Merke dir die Farbreihenfolge und wiederhole sie.
-- **Farbfolge Extrem** · Merke dir die genaue Reihenfolge der Signale im 3 × 3 Feld.
+- **Farbfolge** · Wiederhole eine Folge mit 20 Signalen, um zu gewinnen. Danach kannst du weiterspielen.
+- **Farbfolge Extrem** · Gewinne mit 20 Signalen auf dem 3 × 3 Feld und spiele auf Wunsch weiter.
 - **Game of the Amazons** · Ziehe eine Amazone wie eine Schachdame und blockiere anschließend ein erreichbares Feld mit einem Pfeil.
 - **Hearts** · Gib zu Beginn gegebenenfalls drei Karten weiter.
 - **Hex** · Verbinde die beiden blauen Kanten mit einer durchgehenden Kette eigener Steine auf angrenzenden Sechsecken.

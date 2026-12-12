@@ -130,7 +130,9 @@ class PairedMazeTests(unittest.TestCase):
                 ui.start_confetti = Mock()
                 ui.board_holder = SimpleNamespace(winfo_width=lambda: 600)
                 ui.success_panel = Mock()
+                ui.success_heading = Mock()
                 ui.success_explanation = Mock()
+                ui.success_continue_button = Mock()
                 ui.victory_sound = Mock()
                 ui.preferences = {"volume": .5}
 

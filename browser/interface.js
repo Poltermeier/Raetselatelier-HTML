@@ -1,7 +1,7 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=28";
-import { themeColor } from "./theme-colors.js?v=1";
+import { locale, translate } from "./language.js?v=29";
+import { themeColor } from "./theme-colors.js?v=2";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -651,12 +651,14 @@ function drawShape(context, kind, points, options, puzzle) {
         if (closed) context.closePath();
     }
     const fill = kind === "line" || options.style === "arc" ? "" : options.fill;
+    const cat = options.tags?.includes("cat-icon");
     const stroke = themeColor(kind === "line" ? options.fill ?? "black"
-        : options.outline ?? (kind === "polygon" ? "" : "black"), "line");
+        : options.outline ?? (kind === "polygon" ? "" : "black"), cat && kind !== "line" ? "cat-outline" : "line");
     if (fill) {
         const nonogramInk = (puzzle === "nonogramm" || puzzle === "bild-nonogramm") && fill === "#233a32";
         const chessSquare = options.tags?.includes("chess-cell");
-        context.fillStyle = chessSquare ? fill : themeColor(fill, nonogramInk ? "ink" : "surface");
+        const role = cat ? "cat-face" : nonogramInk ? "ink" : "surface";
+        context.fillStyle = chessSquare ? fill : themeColor(fill, role);
         if (options.stipple) context.globalAlpha = ({ gray25: .25, gray75: .75 })[options.stipple] ?? .5;
         context.fill();
         context.globalAlpha = 1;

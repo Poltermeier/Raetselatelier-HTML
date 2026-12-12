@@ -378,6 +378,29 @@ Teebeutel|Tea bag
 Vogelscheuche|Scarecrow
 Fernglas|Binoculars
 Handwagen|Handcart
+Kirschen|Cherries
+Hantel|Dumbbell
+Kamm|Comb
+Melone|Melon
+Schneemann|Snowman
+Rettungsring|Life ring
+Schachbrett|Chessboard
+Lolli|Lollipop
+Kopfkissen|Pillow
+Wimpelkette|Bunting
+Laternenmast|Lamp post
+Rollschuh|Roller skate
+Tukan|Toucan
+Notenschlüssel|Clef
+Eichhörnchen|Squirrel
+Gitarrenkoffer|Guitar case
+Straßenbahn|Tram
+Leuchtrakete|Signal flare
+Handbohrer|Hand drill
+Hängematte|Hammock
+Gabelstapler|Forklift
+Regenstiefel|Rain boot
+Schaufelbagger|Excavator
 Bleistift|Pencil
 Flasche|Bottle
 Tischlampe|Table lamp

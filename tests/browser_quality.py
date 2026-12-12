@@ -535,6 +535,26 @@ def picture_nonogram_auto_cross(page):
     print("Browser: fünf neue Rätsel gelöst, Motiv-Nonogramm mit automatischem Kreuz und Rückgängig geprüft", flush=True)
 
 
+def picture_nonogram_lives(page):
+    kind = "bild-nonogramm"
+    choose(page, kind, seed="0", level="Mittel")
+    game_ready(page, kind)
+    board = page.locator(".tk-role-board")
+    surface = board.locator(".tk-canvas-surface")
+    counter = page.locator(".tk-role-nonogram-lives")
+    hearts = page.locator(".tk-role-nonogram-heart")
+    expect(hearts).to_have_text(["♥", "♥", "♥"])
+    puzzle = generate(kind, 0, "mittel")
+    blanks = [key for key, value in puzzle.solution.items() if not value][:3]
+    surface.scroll_into_view_if_needed()
+    for left, key in zip((2, 1, 0), blanks):
+        x, y = rect_center(canvas_items(board, f"cell:{key}")[0], surface.bounding_box())
+        page.mouse.click(x, y)
+        expect(hearts).to_have_text(["♥"]*left + ["♡"]*(3-left))
+        expect(counter).to_contain_text(f"{left} von 3 Leben" if left else "0 Leben")
+    expect(page.locator(".tk-role-status")).to_contain_text("Keine Leben mehr")
+
+
 def pentomino_touch(page, output):
     kind = "pentomino-puzzle"
     choose(page, kind, level="Mittel")
@@ -770,6 +790,7 @@ def main():
                     pentomino_touch(touch_page, args.output)
                     classic_games(touch_page)
                     picture_nonogram_auto_cross(touch_page)
+                    picture_nonogram_lives(touch_page)
                 finally:
                     touch_page.close()
                 pentomino_desktop(page)
