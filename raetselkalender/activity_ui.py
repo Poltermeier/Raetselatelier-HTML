@@ -559,6 +559,7 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, D
         self.update_notes_button()
         if self.showing_solution and mode=='solitaire':self.show_solitaire_step(0)
         elif self.showing_solution and mode=='twiddle':self.navigate_twiddle(0)
+        elif self.showing_solution and mode=='rotate-rings':self.navigate_rings(0)
         elif self.showing_solution and mode=='row-shift':self.show_row_shift_step(0)
         elif self.showing_solution and mode=='water-sort':self.show_water_sort_step(0)
         else:

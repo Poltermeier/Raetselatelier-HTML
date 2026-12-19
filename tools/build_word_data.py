@@ -400,5 +400,7 @@ if __name__ == "__main__":
     parser.add_argument("dwds", type=Path, help="Extrahierte DWDS-Stichwortliste im LMF-Format")
     args = parser.parse_args()
     destination = Path(__file__).resolve().parents[1] / "raetselkalender/data/german_words.json"
-    destination.write_text(json.dumps(build(args.odenet, args.frequency, args.morphology, args.dwds), ensure_ascii=False,
+    # The editorial pass removes non-German entries and records them for older seeds.
+    from word_editorial import refine
+    destination.write_text(json.dumps(refine(build(args.odenet, args.frequency, args.morphology, args.dwds)), ensure_ascii=False,
                                       separators=(",", ":")) + "\n", encoding="utf-8")

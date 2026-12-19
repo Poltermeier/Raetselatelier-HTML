@@ -93,6 +93,15 @@ inclusions retain familiar forms and editorial exclusions catch corpus
 fragments, uncommon variants and unsuitable English entries. Frequency also
 helps keep enough familiar answers on each board.
 
+A second editorial pass in [word_editorial.py](../tools/word_editorial.py)
+removes words that are not part of German usage: English and other foreign
+words, proper names, corpus fragments, contractions, misspellings, pre-1996
+spellings such as „mußte“ and offensive terms. The pass was reviewed by hand
+against Hunspell `de_DE` and the LanguageTool form list above. Retired entries
+are kept in the `retired` section of `german_words.json` so that older seeds
+and saved games still produce the boards they were published with.
+`build_word_data.py` applies the pass automatically.
+
 Schlängelwort and Wörter im Wort also use the project’s own editorial
 selection in [long_word_themes.json](../raetselkalender/data/long_word_themes.json).
 These longer German compounds are released under CC BY-SA 4.0 alongside the
@@ -123,5 +132,6 @@ python tools/build_word_data.py odenet_oneline.xml de_full.txt german-forms.txt 
 the project's original German category datasets for
 [medium](../raetselkalender/data/gruppen_mittel.json) and
 [hard](../raetselkalender/data/gruppen.json) difficulty. The additional words
-and expressions are listed with their editorial categories. The grouping datasets are shared under
+and expressions are listed with their editorial categories. The second
+revision fixed misspelled or ambiguous entries and added further themes. The grouping datasets are shared under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

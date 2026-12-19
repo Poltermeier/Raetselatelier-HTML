@@ -1,5 +1,6 @@
 """Playwright smoke tests and layout regressions for the shipped browser runtime."""
 import argparse
+import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -11,6 +12,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
 from raetselkalender.catalog import generate
+from raetselkalender.checkpoint import pack_checkpoint
 from raetselkalender.classic_puzzles import PROFESSIONS, SYMBOLS
 from raetselkalender.long_word_puzzles import neighbors_of
 from raetselkalender.pentomino import normalize_shape, transform_shape
@@ -303,6 +305,37 @@ def long_word_games(page):
     expect(page.locator(".tk-role-success")).to_be_visible()
     page.locator("#language-toggle").click()
     print("Browser: beide neuen Wortspiele gelöst", flush=True)
+
+
+def rotate_rings_and_old_checkpoint(page):
+    choose(page, "rotate-rings", seed="42", level="Mittel")
+    game_ready(page, "rotate-rings")
+    puzzle = generate("rotate-rings", 42, "mittel")
+    page.locator("#game-help").evaluate("(panel) => { panel.parentElement.open = true; }")
+    page.get_by_role("button", name="Tipp", exact=True).click()
+    expect(page.get_by_text("Tipp 1 von 2")).to_contain_text("Ring A")
+    page.get_by_role("button", name="Tipp vertiefen", exact=True).click()
+    expect(page.get_by_text("Tipp 2 von 2")).to_contain_text("Drehe ihn")
+    page.get_by_role("button", name="Tipp schließen", exact=True).click()
+    for ring, steps in puzzle.solution.items():
+        direction = "im Uhrzeigersinn" if steps > 0 else "gegen den Uhrzeigersinn"
+        button = page.get_by_label(f"Ring {'ABCD'[int(ring)]} {direction} drehen", exact=True)
+        for _ in range(abs(steps)):
+            button.click()
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    # A Gruppen checkpoint from before the revised theme catalog.
+    old = json.loads(pack_checkpoint(generate("gruppen", 5, "mittel"), {}, [], {}))
+    del old[4]["gruppen_version"]
+    page.evaluate("""(snapshot) => localStorage.setItem("simons-raetselatelier.checkpoint",
+        JSON.stringify({id: "gruppen", difficulty: "mittel", snapshot}))""", json.dumps(old))
+    page.reload()
+    page.locator("#resume-puzzle").click()
+    expect(page.locator("#resume-feedback")).to_contain_text("nicht mehr", timeout=40000)
+    page.locator("#resume-restart").click()
+    expect(page.locator("#setup-start button")).to_be_enabled(timeout=40000)
+    page.locator("#puzzle-setup .dialog-close").click()
+    expect(page.locator("#resume-puzzle")).to_be_hidden()
+    print("Browser: Rotate Rings gelöst, alter Gruppen-Spielstand gemeldet", flush=True)
 
 
 def canvas_items(board, tag):
@@ -800,6 +833,7 @@ def main():
                 pinned_notes_and_simulation(page)
                 meta_logic_games(page)
                 long_word_games(page)
+                rotate_rings_and_old_checkpoint(page)
                 smoke(page)
                 choose(page, "schachraetsel")
                 game_ready(page, "schachraetsel")

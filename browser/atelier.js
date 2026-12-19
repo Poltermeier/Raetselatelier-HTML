@@ -1,12 +1,12 @@
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=13";
-import { notepad } from "./notepad.js?v=14";
-import puzzles from "./catalog-data.js?v=15";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=14";
+import { notepad } from "./notepad.js?v=15";
+import puzzles from "./catalog-data.js?v=16";
 import { preview } from "./previews.js?v=18";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=29";
-import { englishRules } from "./game-rules.js?v=30";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=79";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=27";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=26";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=30";
+import { englishRules } from "./game-rules.js?v=31";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=80";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=28";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=27";
 
 
 const $ = (id) => document.getElementById(id);
@@ -608,6 +608,7 @@ document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, me
     restoring = false;
     $("resume-puzzle").disabled = false;
     $("resume-feedback").hidden = true;
+    $("resume-restart").hidden = true;
     rememberTutorial(puzzle);
     setGameDetailsVisible(true);
     updateGameDetails();
@@ -631,9 +632,20 @@ document.addEventListener("atelier:progress", ({ detail: [id, difficulty, snapsh
 });
 document.addEventListener("atelier:resume-failed", ({ detail }) => {
     restoring = false;
+    const incompatible = detail === "incompatible";
     $("resume-puzzle").disabled = false;
     $("resume-feedback").hidden = false;
-    $("resume-feedback").textContent = translate(detail);
+    $("resume-feedback").textContent = incompatible ? copy("resumeIncompatible") : translate(detail);
+    $("resume-restart").hidden = !incompatible;
+});
+$("resume-restart").addEventListener("click", () => {
+    const puzzle = byId.get(checkpoint?.id);
+    checkpoint = null;
+    store("checkpoint", null);
+    $("resume-restart").hidden = true;
+    $("resume-feedback").hidden = true;
+    renderPersonal();
+    if (puzzle) choosePuzzle(puzzle);
 });
 document.addEventListener("atelier:solved", ({ detail }) => {
     recordPuzzleSolved(detail);
@@ -858,6 +870,7 @@ $("resume-puzzle").addEventListener("click", async () => {
     if (!checkpoint || restoring) return;
     restoring = true;
     $("resume-puzzle").disabled = true;
+    $("resume-restart").hidden = true;
     $("resume-feedback").hidden = false;
     $("resume-feedback").textContent = copy("generating");
     engineIsReady = await startEngine();

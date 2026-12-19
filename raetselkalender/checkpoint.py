@@ -4,6 +4,7 @@ import json
 from .classic_puzzles import VERSIONED_GRIDS
 from .meta_logic import VERSIONED_META_TYPES
 from .sudoku_patterns import SUDOKU_PATTERN_TYPES
+from .word_games import WORD_VERSIONED_TYPES
 
 
 def encode(value):
@@ -55,6 +56,10 @@ def pack_checkpoint(puzzle, state, undo, extras):
         options["bee_version"] = puzzle.view.get("bee_version", 2)
     if puzzle.type_id in VERSIONED_META_TYPES:
         options["meta_version"] = puzzle.view.get("meta_version", 1)
+    if puzzle.type_id in WORD_VERSIONED_TYPES:
+        options["word_version"] = puzzle.view.get("word_version", 1)
+    if puzzle.type_id == "gruppen":
+        options["gruppen_version"] = puzzle.view["gruppen_version"]
     if puzzle.view.get("requested_family"):
         options["family"] = puzzle.view["requested_family"]
     return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, options, encode((state, undo, extras))],
@@ -85,4 +90,8 @@ def unpack_checkpoint(payload):
         options.setdefault("bee_version", 2)
     if key in VERSIONED_META_TYPES:
         options.setdefault("meta_version", 1)
+    if key in WORD_VERSIONED_TYPES or key in ("wordle",):
+        options.setdefault("word_version", 1)
+    if key == "gruppen":
+        options.setdefault("gruppen_version", 1)
     return key, seed, level, options, decode(progress)

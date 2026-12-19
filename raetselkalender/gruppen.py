@@ -14,7 +14,8 @@ MODE = "gruppen"
 
 # A board should not use overlapping broad domains such as Tiere and Vögel.
 RELATED_THEMES = (
-    frozenset(("Tiere", "Vögel", "Insekten", "Hunderassen", "Pferderassen", "Schmetterlinge", "Vogelarten am Wasser")),
+    frozenset(("Tiere", "Vögel", "Insekten", "Hunderassen", "Pferderassen", "Schmetterlinge", "Vogelarten am Wasser",
+               "Tiere auf dem Bauernhof", "Meerestiere")),
     frozenset(("Bäume und Blumen", "Im Garten", "Obst und Gemüse", "Gewürze und Küchenkräuter", "Baumfrüchte", "Baumarten")),
     frozenset(("Backwaren und Gebäck", "Kuchen und Torten", "Entsteht in der Bäckerei", "Weihnachtsgebäck")),
     frozenset(("Getränke", "Heiße Getränke")),
@@ -26,7 +27,17 @@ RELATED_THEMES = (
     frozenset(("Werkzeug und Werkstatt", "Werkzeuge zum Schneiden", "Handarbeiten und Basteln", "Technik im Alltag")),
     frozenset(("Sport und Bewegung", "Wintersportarten", "Sommersportarten", "Disziplinen der Leichtathletik",
                "Kampfsportarten", "Mannschaftssport")),
+    frozenset(("Am Körper", "Innere Organe")),
+    frozenset(("Musikinstrumente", "Blechblasinstrumente")),
+    frozenset(("Gesteine und Mineralien", "Edelsteine", "Metalle")),
+    frozenset(("Landschaften und Gewässer", "Meere", "Gebirge")),
+    frozenset(("Brettspiele", "Kartenspiele", "Schachfiguren", "Im Kartenstapel")),
+    frozenset(("Berufe", "Berufe im Restaurant", "Berufe im Gesundheitswesen", "Handwerksberufe",
+               "Berufe auf einer Bühne")),
 )
+# Version 2 revised the theme catalog. Checkpoints of version 1 can no longer
+# be restored and are reported as incompatible.
+VERSION = 2
 
 
 @dataclass
@@ -135,6 +146,8 @@ def gruppen(seed, difficulty):
         return GruppenPuzzle(MODE, "Gruppen",
             "Finde vier Gruppen aus je vier zusammengehörenden Wörtern. Wähle vier Felder und prüfe die Gruppe. "
             "Jedes Wort gehört genau zu einer Gruppe. Auf Schwer können Wörter zunächst zu mehreren Themen passen.",
-            Model({}, []), {}, {}, dict(kind="activity", mode=MODE, words=words), seed, difficulty,
+            Model({}, []), {}, {}, dict(kind="activity", mode=MODE, words=words,
+                                        gruppen_version=VERSION),
+            seed, difficulty,
             analysis=dict(unique=True, uniqueness_scope="theme_catalog"), groups=tuple(groups))
     raise LogicalProofMissing("Keine eindeutige Zusammenstellung aus vier Gruppen gefunden.")

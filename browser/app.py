@@ -18,6 +18,7 @@ from raetselkalender.preferences import normalize_preferences
 from raetselkalender.paired_maze import MAZE_TITLES, MOVE_NAMES, WAIT, generate_maze
 from raetselkalender.sequence_ui import PADS
 from raetselkalender.switch_matrix import SWITCH_GLYPHS
+from raetselkalender.rotate_rings import RING_NAMES
 from raetselkalender.word_games import display_word
 from raetselkalender.placement_puzzles import PIECE_NAMES
 from raetselkalender.deduction_ui import CASE_COLORS
@@ -263,6 +264,10 @@ class BrowserApp(gui.App):
         elif self.puzzle.view["mode"] == "twiddle":
             for (r, c), button in self.twiddle_buttons.items():
                 tk.send("label", button.id, f"Block drehen ab Zeile {r+1}, Spalte {c+1}")
+        elif self.puzzle.view["mode"] == "rotate-rings":
+            for (ring, direction), button in self.ring_buttons.items():
+                turn = "im Uhrzeigersinn" if direction > 0 else "gegen den Uhrzeigersinn"
+                tk.send("label", button.id, f"Ring {RING_NAMES[ring]} {turn} drehen")
 
     def label_switch(self, button, index, lit):
         row, col = divmod(index, self.puzzle.view["size"])
@@ -549,8 +554,15 @@ class BrowserApp(gui.App):
                 self.set_busy(False)
                 tk.send("resume-failed", self.main.id, "Generierung abgebrochen.")
             except Exception as error:
+                # A seed regenerates the same board, so a failure here means
+                # the saved progress no longer fits the current version.
+                print(f"Spielstand nicht wiederherstellbar: {type(error).__name__}: {error}")
                 self.set_busy(False)
-                tk.send("resume-failed", self.main.id, str(error) or "Der Spielstand konnte nicht geladen werden.")
+                tk.send("resume-failed", self.main.id, "incompatible")
+            finally:
+                # Nothing else flushes the queue after this task, e.g. when the
+                # checkpoint fails and no board is drawn.
+                tk.flush()
 
         self.root.after(16, lambda: asyncio.ensure_future(restore()))
 
@@ -589,7 +601,7 @@ class BrowserApp(gui.App):
             form = 2
         if "snake_version" in puzzle.view:
             form = puzzle.view["snake_version"]
-        if puzzle.view.get("intervals_version") == 2 or puzzle.view.get("classic_grid_version") == 3:
+        if puzzle.view.get("intervals_version") in (2, 3) or puzzle.view.get("classic_grid_version") == 3:
             form = puzzle.view.get("intervals_version") or puzzle.view["classic_grid_version"]
         if "picture_version" in puzzle.view:
             form = puzzle.view["picture_version"]

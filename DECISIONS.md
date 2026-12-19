@@ -34,7 +34,7 @@ Kurze Regelfragen eignen sich für Mechaniken mit leicht verständlicher Eingabe
 
 Favoriten, Statistiken und unterstützte Spielstände werden im Browser gespeichert. Beim Fortsetzen sind Rätsel-ID, Seed und Generatoroptionen Teil des Checkpoints. Der freie Notizblock bleibt im Tab und leert sich beim Abschluss, Zurücksetzen oder Rätselwechsel. Feldnotizen folgen der jeweiligen Spielmechanik. Das automatische Tutorial-Angebot merkt sich seine Anzeige über ein Cookie für den Projektpfad. [Checkpoint](raetselkalender/checkpoint.py) · [Statistik](browser/statistics.js) · [Notizblock](browser/notepad.js)
 
-Die Rätsel-ID dient als dauerhafter Schlüssel für Katalog, Favoriten, Statistik und Fortsetzen. Der sichtbare Titel kann sich ändern. Bei einer Generatoränderung, die vorhandene Aufgaben aus demselben Seed anders aufbauen würde, können Versionsoptionen ältere Checkpoints auf die frühere Generierung leiten. [Beispiele für Entscheidungslogik und Logikschaltungen](raetselkalender/checkpoint.py)
+Die Rätsel-ID dient als dauerhafter Schlüssel für Katalog, Favoriten, Statistik und Fortsetzen. Der sichtbare Titel kann sich ändern. Bei einer Generatoränderung, die vorhandene Aufgaben aus demselben Seed anders aufbauen würde, können Versionsoptionen ältere Checkpoints auf die frühere Generierung leiten. Wird eine alte Version bewusst entfernt, wie die erste Themenliste von Gruppen, lehnt der Generator ihre Option ab. Die Startseite meldet den Spielstand dann als nicht mehr kompatibel und bietet an, das Rätsel neu zu beginnen. Die Statistik bleibt erhalten. [Beispiele für Entscheidungslogik und Logikschaltungen](raetselkalender/checkpoint.py)
 
 ## 8. Qualitätsprüfung auf mehreren Ebenen
 

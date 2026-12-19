@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **126 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -139,6 +139,7 @@ Webport des Rätselkalender-Generators mit **125 spielbaren Rätsel- und Spielty
 
 - **Mustervervollständigung** · Vergleiche Form, Farbe und Anordnung der Elemente.
 - **Pentomino Puzzle** · Bedecke das Raster lückenlos mit den vorgegebenen Teilen.
+- **Rotate Rings** · Drehe verkoppelte Ringe, bis alle Lücken am Ausgang stehen und der Kern frei ist.
 - **Row Shift** · Schiebe einen kantenbenachbarten Zahlenstein in die einzige Lücke.
 - **Twiddle** · Drehe quadratische Felderblöcke, um die Zahlen zeilenweise von links oben zu sortieren.
 - **Würfelnetz** · Falte das Netz gedanklich.

@@ -30,7 +30,7 @@ SPECIAL_HINTS = {
     **dict.fromkeys(LAB_TITLES, "logic_lab_hint"),
     **dict.fromkeys(SPATIAL_TITLES.keys() | NETWORK_TITLES.keys(), "spatial_hint"),
     "distance": "distance_hint", "summe-produkt": "sum_product_hint",
-    "schaltmatrix": "switch_hint",
+    "schaltmatrix": "switch_hint", "rotate-rings": "rings_hint",
     "fillomino": "fillomino_hint", "kombinationsschloss": "lock_hint",
     "breite-plus-hoehe": "rectangle_hint", "shikaku": "rectangle_hint",
     "h2o": "placement_hint", "twiddle": "twiddle_hint",

@@ -5,14 +5,15 @@ import tkinter as tk
 from .friedman import evaluate_friedman
 
 from .new_puzzles import inverse_turns, rotate_block
+from .rotate_rings_ui import RotateRingsUI
 from .switch_matrix import SWITCH_GLYPHS
 
-NEW_ACTIVITY_MODES = {"friedman", "twiddle", "schaltmatrix"}
+NEW_ACTIVITY_MODES = {"friedman", "twiddle", "schaltmatrix", "rotate-rings"}
 INK, MUTED, ACCENT = "#233a32", "#63736a", "#27644c"
 TWIDDLE_START = 28
 
 
-class NewPuzzlesUI:
+class NewPuzzlesUI(RotateRingsUI):
     def render_distance(self):
         points = self.puzzle.view["points"]
         step = 69
@@ -30,9 +31,14 @@ class NewPuzzlesUI:
     def initial_new_activity(self):
         if self.puzzle.view["mode"] == "friedman":
             return {"expression": ""}
+        if self.puzzle.view["mode"] == "rotate-rings":
+            return {"board": list(self.puzzle.view["initial"]), "moves": []}
         return {"board": self.puzzle.view["initial"], "moves": []}
 
     def render_new_activity(self):
+        if self.puzzle.view["mode"] == "rotate-rings":
+            self.render_rotate_rings()
+            return
         if self.puzzle.view["mode"] == "schaltmatrix":
             self.render_switch_matrix()
             return
@@ -140,7 +146,9 @@ class NewPuzzlesUI:
         self.on_change()
 
     def prepare_new_activity_solution(self):
-        if self.puzzle.view["mode"] == "schaltmatrix":
+        if self.puzzle.view["mode"] == "rotate-rings":
+            self.prepare_rings_solution()
+        elif self.puzzle.view["mode"] == "schaltmatrix":
             self.activity_state = {"board": 0, "moves": []}
         elif self.puzzle.view["mode"] == "friedman":
             self.activity_state = {"expression": self.puzzle.result}
@@ -178,6 +186,9 @@ class NewPuzzlesUI:
         return "Vergleiche beide Drehrichtungen für den markierten Block. Welche Zahl kannst du dadurch näher an ihren Platz bringen?"
 
     def paint_new_activity(self):
+        if self.puzzle.view["mode"] == "rotate-rings":
+            self.paint_rotate_rings()
+            return
         if self.puzzle.view["mode"] == "schaltmatrix":
             self.paint_switch_matrix()
             return
@@ -241,7 +252,10 @@ class NewPuzzlesUI:
 
     def on_new_activity_change(self):
         self.paint_activity()
-        if self.puzzle.view["mode"] == "schaltmatrix":
+        if self.puzzle.view["mode"] == "rotate-rings":
+            solved = not any(self.activity_state["board"])
+            text = self.rings_status()
+        elif self.puzzle.view["mode"] == "schaltmatrix":
             solved = not self.activity_state["board"]
             text = self.switch_status()
         elif self.puzzle.view["mode"] == "friedman":

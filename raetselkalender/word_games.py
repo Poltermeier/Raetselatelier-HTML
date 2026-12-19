@@ -12,6 +12,8 @@ from .solver import Model
 
 LONG_WORD_MODES = ("schlaengelwort", "woerter-im-wort")
 WORD_MODES = ("wortspur", "buchstabenwerkstatt", "wortring", *LONG_WORD_MODES)
+# Types that redraw retired entries from version 2 of the word data on.
+WORD_VERSIONED_TYPES = frozenset({"wortspur", "wortring"})
 ALPHABET = "abcdefghijklmnopqrstuvwxyzäöüß"
 BITS = {letter: 1 << i for i, letter in enumerate(ALPHABET)}
 
@@ -25,6 +27,14 @@ class Lexicon:
     bee_common: frozenset[str]
     bee_words_v3: frozenset[str]
     bee_common_v3: frozenset[str]
+    bee_words_v4: frozenset[str]
+    bee_common_v4: frozenset[str]
+    # Entries retired by tools/word_editorial.py. Older generator versions
+    # still draw from the legacy lists so saved seeds keep their boards.
+    legacy_words: frozenset[str]
+    legacy_themes: dict[str, frozenset[str]]
+    legacy_wordle: tuple[str, ...]
+    retired: frozenset[str]
 
 
 def normalize_word(text):
@@ -39,24 +49,42 @@ def display_word(word):
 def lexicon():
     path = files("raetselkalender").joinpath("data", "german_words.json")
     data = json.loads(path.read_text(encoding="utf-8"))
+    retired = data["retired"]
+    themes = {theme: frozenset(words) for theme, words in data["themes"].items()}
+    legacy_themes = {theme: (words - set(retired["themes_added"].get(theme, ())))
+                     | set(retired["themes"].get(theme, ())) for theme, words in themes.items()}
+    words = frozenset(data["words"])
     return Lexicon(
-        words=frozenset(data["words"]),
-        themes={theme: frozenset(words) for theme, words in data["themes"].items()},
+        words=words,
+        themes=themes,
         wordle=tuple(data["wordle"]),
         bee_words=frozenset(data["bee_words"]),
         bee_common=frozenset(data["bee_common"]),
-        bee_words_v3=frozenset(data["bee_words_v3"]),
-        bee_common_v3=frozenset(data["bee_common_v3"]),
+        bee_words_v3=frozenset(data["bee_words_v4"]).union(retired["bee_words_v3"]),
+        bee_common_v3=frozenset(data["bee_common_v4"]).union(retired["bee_common_v3"]),
+        bee_words_v4=frozenset(data["bee_words_v4"]),
+        bee_common_v4=frozenset(data["bee_common_v4"]),
+        legacy_words=(words - set(retired["words_added"])) | set(retired["words"]),
+        legacy_themes=legacy_themes,
+        legacy_wordle=tuple(sorted({*data["wordle"], *retired["wordle"]})),
+        retired=frozenset(retired["words"]).union(retired["wordle"], retired["bee_words_v3"],
+                                                  *retired["themes"].values()),
     )
+
+
+def bee_vocabulary(version):
+    data = lexicon()
+    return {2: (data.bee_words, data.bee_common), 3: (data.bee_words_v3, data.bee_common_v3),
+            4: (data.bee_words_v4, data.bee_common_v4)}[version]
 
 
 def letter_mask(word):
     return sum(BITS[letter] for letter in set(word))
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def workshop_lexicon(version):
-    vocabulary = lexicon().bee_words if version == 2 else lexicon().bee_words_v3
+    vocabulary = bee_vocabulary(version)[0]
     indexed = tuple((word, letter_mask(word)) for word in sorted(vocabulary))
     vowels = letter_mask("aeiouäöü")
     masks = tuple(sorted({mask for word, mask in indexed
@@ -88,8 +116,17 @@ def ring_readings(letters):
 @lru_cache(maxsize=2)
 def ring_candidates(difficulty):
     lower, upper = (4, 10) if difficulty == "mittel" else (11, 16)
-    return tuple((theme, word) for theme, words in lexicon().themes.items() for word in sorted(words)
+    return tuple((theme, word) for theme, words in lexicon().legacy_themes.items() for word in sorted(words)
                  if lower <= len(word) <= upper and ring_readings(word).intersection(words) == {word})
+
+
+def seeded_choice(rng, candidates, word_version, key=lambda item: item):
+    """Draw like version 1 and redraw retired entries, so other seeds keep their word."""
+    choice = rng.choice(candidates)
+    if word_version >= 2:
+        while key(choice) in lexicon().retired:
+            choice = rng.choice(candidates)
+    return choice
 
 
 class WordPuzzle(Puzzle):
@@ -111,7 +148,7 @@ class WordPuzzle(Puzzle):
         elif len(word) != view["length"]:
             return f"Das Wort braucht genau {view['length']} Buchstaben."
         elif mode == "wortspur":
-            if word not in lexicon().words:
+            if word not in lexicon().words and word != self.answer_words[0]:
                 return "Dieses Wort steht nicht im deutschen Spielwortschatz."
         elif word != self.answer_words[0]:
             if word not in ring_readings(view["letters"]):
@@ -141,22 +178,23 @@ def make_word_puzzle(mode, title, rules, seed, difficulty, answers, *, puzzle_ty
     return puzzle
 
 
-def wortspur(seed, difficulty):
+def wortspur(seed, difficulty, *, word_version=2):
     rng = random.Random(seed)
     length, attempts = (5, 6) if difficulty == "mittel" else (6, 5)
-    word = rng.choice([word for word in lexicon().wordle if len(word) == length])
+    word = seeded_choice(rng, [word for word in lexicon().legacy_wordle if len(word) == length], word_version)
+    versioned = {"word_version": word_version} if word_version != 1 else {}
     return make_word_puzzle("wortspur", "Wordle",
         f"Errate das deutsche Wort mit {length} Buchstaben in {attempts} Versuchen. "
         "Zu jedem Buchstaben erfährst du, ob er richtig steht, an anderer Stelle vorkommt oder fehlt. "
         "Ä, Ö, Ü und ß zählen als eigene Buchstaben.",
-        seed, difficulty, (word,), length=length, attempts=attempts)
+        seed, difficulty, (word,), length=length, attempts=attempts, **versioned)
 
 
-def buchstabenwerkstatt(seed, difficulty, *, bee_version=3):
+def buchstabenwerkstatt(seed, difficulty, *, bee_version=4):
     rng = random.Random(seed)
     minimum, goal = (4, 8) if difficulty == "mittel" else (5, 12)
     indexed, masks = workshop_lexicon(bee_version)
-    common = lexicon().bee_common if bee_version == 2 else lexicon().bee_common_v3
+    common = bee_vocabulary(bee_version)[1]
     for mask in rng.sample(masks, len(masks)):
         answers = tuple(word for word, bits in indexed if len(word) >= minimum and bits & mask == bits)
         familiar = Counter(letter for word in answers if word in common for letter in word)
@@ -178,9 +216,9 @@ def buchstabenwerkstatt(seed, difficulty, *, bee_version=3):
     raise ValueError("Für diesen Seed konnte keine ausreichend ergiebige Buchstabenauswahl erzeugt werden.")
 
 
-def wortring(seed, difficulty):
+def wortring(seed, difficulty, *, word_version=2):
     rng = random.Random(seed)
-    theme, word = rng.choice(ring_candidates(difficulty))
+    theme, word = seeded_choice(rng, ring_candidates(difficulty), word_version, key=lambda item: item[1])
     count = len(word)
     start = rng.randrange(count)
     direction = rng.choice((1, -1))
@@ -192,6 +230,8 @@ def wortring(seed, difficulty):
         "Lies den Ring im oder gegen den Uhrzeigersinn und verwende jedes Feld genau einmal. "
         "Tippe das Wort ein oder wähle die Buchstaben nacheinander im Ring.",
         seed, difficulty, (word,), theme=theme, length=count, letters=letters)
+    if word_version != 1:
+        puzzle.view["word_version"] = word_version
     puzzle.ring_start = start
     puzzle.ring_direction = direction
     return puzzle

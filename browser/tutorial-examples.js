@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=29";
+import { copy, pick } from "./language.js?v=30";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -312,6 +312,13 @@ const miniPuzzles = {
               "An initially lit lamp needs an odd number of changes. Lamps that started dark need an even number."],
         render: switchPractice,
     },
+    "rotate-rings": {
+        prompt: ["Bringe beide Lücken nach oben zum Ausgang. Ring A nimmt Ring B in dieselbe Richtung mit, Ring B dreht sich allein.",
+                 "Bring both gaps to the exit at the top. Ring A carries ring B in the same direction. Ring B turns on its own."],
+        why: ["Nur die Tasten von A bewegen A. Richte deshalb zuerst A aus und korrigiere danach B, auch wenn B dabei kurz verrutscht.",
+              "Only A's buttons move A. Align A first, then correct B, even if B slips out of place on the way."],
+        render: ringsPractice,
+    },
 };
 
 export function miniPuzzleFor(id) {
@@ -605,6 +612,56 @@ function quoridorPractice(target, state, active, grade) {
         button.disabled = !active || !playable.has(index);
         panel.append(button);
     }
+    target.replaceChildren(panel);
+}
+
+function ringsPractice(target, state, active, grade) {
+    const slots = 4, names = ["A", "B"];
+    state.rings ??= [1, 0];
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 160 160");
+    svg.setAttribute("width", "160");
+    svg.setAttribute("height", "160");
+    svg.setAttribute("role", "img");
+    svg.style.justifySelf = "center";
+    svg.setAttribute("aria-label", state.rings.map((position, ring) => `${pick(["Ring", "Ring"])} ${names[ring]}: ${
+        position ? pick([`Lücke ${position} Viertel im Uhrzeigersinn vom Ausgang`, `gap ${position} quarter turn${position > 1 ? "s" : ""} clockwise from the exit`])
+            : pick(["Lücke am Ausgang", "gap at the exit"])}`).join(" · "));
+    const arc = (radius, position, color) => {
+        const gap = Math.PI / 2 - position * 2 * Math.PI / slots, half = .45;
+        const point = (angle) => `${80 + radius * Math.cos(angle)} ${80 - radius * Math.sin(angle)}`;
+        const path = document.createElementNS(svg.namespaceURI, "path");
+        path.setAttribute("d", `M ${point(gap - half)} A ${radius} ${radius} 0 1 1 ${point(gap + half)}`);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", color);
+        path.setAttribute("stroke-width", "12");
+        return path;
+    };
+    const exit = document.createElementNS(svg.namespaceURI, "path");
+    exit.setAttribute("d", "M 72 4 L 88 4 L 80 13 Z");
+    exit.setAttribute("fill", "#27644c");
+    const core = document.createElementNS(svg.namespaceURI, "circle");
+    Object.entries({cx: 80, cy: 80, r: 16, fill: "#f0ca6c"}).forEach(([key, value]) => core.setAttribute(key, value));
+    svg.append(exit, arc(34, state.rings[0], "#27644c"), arc(60, state.rings[1], "#17619b"), core);
+    const buttons = document.createElement("div");
+    names.forEach((name, ring) => [[-1, "↺"], [1, "↻"]].forEach(([direction, glyph]) => {
+        const button = exerciseButton(`${name} ${glyph}`, () => {
+            state.rings = state.rings.map((position, index) =>
+                index === ring || (ring === 0 && index === 1) ? (position + direction + slots) % slots : position);
+            if (state.rings.every((position) => !position)) grade(true);
+            else {
+                ringsPractice(target, state, true, grade);
+                target.querySelectorAll("button")[ring * 2 + (direction > 0)].focus();
+            }
+        });
+        button.disabled = !active;
+        button.setAttribute("aria-label", pick([`Ring ${name} ${direction > 0 ? "im Uhrzeigersinn" : "gegen den Uhrzeigersinn"} drehen`,
+            `Turn ring ${name} ${direction > 0 ? "clockwise" : "counterclockwise"}`]));
+        buttons.append(button);
+    }));
+    const panel = document.createElement("div");
+    panel.className = "mini-case";
+    panel.append(svg, buttons);
     target.replaceChildren(panel);
 }
 

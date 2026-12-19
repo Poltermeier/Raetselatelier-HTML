@@ -1,6 +1,6 @@
-import puzzles from "./catalog-data.js?v=15";
+import puzzles from "./catalog-data.js?v=16";
 import { translateClue } from "./localized-clues.js?v=2";
-import { translateMessage } from "./game-messages.js?v=10";
+import { translateMessage } from "./game-messages.js?v=11";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {
@@ -77,6 +77,9 @@ export const homeText = {
     more: ["Mehr", "More"],
     close: ["Schließen", "Close"],
     cancel: ["Abbrechen", "Cancel"],
+    resumeIncompatible: ["Dieser Spielstand stammt aus einer älteren Version und passt nach dem Update nicht mehr. Du kannst das Rätsel neu beginnen – deine Statistik bleibt erhalten.",
+        "This saved game comes from an older version and no longer fits after the update. You can start the puzzle again – your statistics are kept."],
+    resumeRestart: ["Neu beginnen", "Start again"],
     language: ["Sprache", "Language"],
 };
 
@@ -271,6 +274,8 @@ Eingabe vollständig.|All entries filled.
 Letzte Eingabe vervollständigen …|Finish the last entry …
 Ungültige Eingabe: Beachte den erlaubten Zahlenbereich.|Invalid input. Check the allowed range.
 Lösungsansicht · deine bisherigen Eingaben bleiben erhalten.|Solution view · your entries are kept.
+Lösungsansicht · deine Eingaben bleiben erhalten.|Solution view · your entries are kept.
+Deine Eingaben wurden wiederhergestellt.|Your entries have been restored.
 Richtig|Correct
 Schließen|Close
 Zurück|Back

@@ -25,9 +25,9 @@ from .mahjong import mahjong
 from .line_generators import abknicker,light_rays
 from .workshop_games import cryptogram,target24,circuits,row_shift
 from .pentomino import pentomino
-from .word_games import wortspur, buchstabenwerkstatt, wortring
+from .word_games import WORD_VERSIONED_TYPES, wortspur, buchstabenwerkstatt, wortring
 from .long_word_puzzles import schlaengelwort, woerter_im_wort
-from .gruppen import gruppen
+from .gruppen import VERSION as GRUPPEN_VERSION, gruppen
 from .ermittlungsakte import ermittlungsakte
 from .pipes import pipes,PIPE_SIZES
 from .solver import SearchLimit
@@ -43,6 +43,7 @@ from .placement_puzzles import chess_placement, harakiri, water
 from .spatial_puzzles import SPATIAL_TITLES, aquarium, battleships, galaxies
 from .network_puzzles import NETWORK_TITLES, TOPOLOGY_FAMILIES, power_grid, topology
 from .switch_matrix import switch_matrix
+from .rotate_rings import rotate_rings
 from .meta_logic import GENERATORS as META_GENERATORS, TITLES as META_TITLES, VERSIONED_META_TYPES
 from .discovery_puzzles import GENERATORS as DISCOVERY_GENERATORS, TITLES as DISCOVERY_TITLES
 from .picture_nonogram import PICTURE_TITLE, PICTURE_TYPE, picture_nonogram
@@ -105,6 +106,7 @@ CATALOG = [
     PuzzleType("friedman-zahlen", "Friedman Zahlen", friedman),
     PuzzleType("summe-produkt", "Summe Produkt", sum_product),
     PuzzleType("twiddle", "Twiddle", twiddle),
+    PuzzleType("rotate-rings", "Rotate Rings", rotate_rings),
     PuzzleType("rechenfreude", "Rechenfreude", g.arithmetic),
     PuzzleType("perlenschnursudoku", "Perlenschnursudoku", g.pearls),
     PuzzleType("kistenguck", "Kistenguck", calendar.kistenguck),
@@ -214,7 +216,7 @@ def random_puzzle_type(seed, difficulty):
     return random.Random(seed).choice(choices)
 
 
-def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, sudoku_version=None, bee_version=None, picture_version=None, classic_grid_version=None, intervals_version=None, on_attempt=None):
+def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, family=None, wager_version=None, wager_scenario=None, circuit_version=None, meta_version=None, snake_version=None, sudoku_version=None, bee_version=None, picture_version=None, classic_grid_version=None, intervals_version=None, word_version=None, gruppen_version=None, on_attempt=None):
     levels = puzzle_levels(type_id)
     if difficulty not in levels:
         raise ValueError("Schwierigkeit muss eine der folgenden Stufen sein: " + ", ".join(levels))
@@ -256,7 +258,7 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
             raise ValueError("Unbekannte Schlängelwort-Version")
         options["snake_version"] = snake_version
     if intervals_version is not None:
-        if item.id != "woerter-im-wort" or type(intervals_version) is not int or intervals_version not in (1, 2):
+        if item.id != "woerter-im-wort" or type(intervals_version) is not int or intervals_version not in (1, 2, 3):
             raise ValueError("Unbekannte Wörter-im-Wort-Version")
         options["intervals_version"] = intervals_version
     if sudoku_version is not None:
@@ -265,9 +267,18 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
     if item.id in ("rinjin-sudoku", "kakuro-sudoku"):
         options["sudoku_version"] = sudoku_version or 2
     if bee_version is not None:
-        if item.id != "buchstabenwerkstatt" or type(bee_version) is not int or bee_version not in (2, 3):
+        if item.id != "buchstabenwerkstatt" or type(bee_version) is not int or bee_version not in (2, 3, 4):
             raise ValueError("Unbekannte Spelling-Bee-Version")
         options["bee_version"] = bee_version
+    if word_version is not None:
+        if item.id not in WORD_VERSIONED_TYPES or type(word_version) is not int or word_version not in (1, 2):
+            raise ValueError("Unbekannte Wortlistenversion")
+        options["word_version"] = word_version
+    if gruppen_version is not None:
+        # Only the current catalog exists. Older checkpoints fail here and the
+        # browser offers to start the puzzle again.
+        if item.id != "gruppen" or gruppen_version != GRUPPEN_VERSION:
+            raise ValueError("Unbekannte Gruppen-Version")
     if wager_version is not None:
         if item.id != "wettlogik" or type(wager_version) is not int or wager_version not in (1, 2, 3, 4):
             raise ValueError("Unbekannte Szenarioversion")

@@ -24,7 +24,7 @@ class GruppenTests(unittest.TestCase):
                     self.assertEqual(puzzle.check_group(group[::-1]), index)
                     self.assertIsNone(puzzle.check_group(group[:3]))
                 self.assertNotIn("solution", puzzle.export())
-                self.assertEqual(set(puzzle.export()["view"]), {"kind", "mode", "words"})
+                self.assertEqual(set(puzzle.export()["view"]), {"kind", "mode", "words", "gruppen_version"})
                 self.assertEqual(len(puzzle.export(True)["solution"]), 4)
                 seen.add(tuple(words))
                 if difficulty == "schwer":
@@ -33,6 +33,29 @@ class GruppenTests(unittest.TestCase):
             self.assertEqual(len(seen), 25)
             self.assertEqual(generate("gruppen", 42, difficulty).export(True),
                              generate("gruppen", 42, difficulty).export(True))
+
+    def test_checkpoints_restore_the_current_catalog_and_reject_the_retired_one(self):
+        import json
+        from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
+        for difficulty in ("mittel", "schwer"):
+            original = generate("gruppen", 42, difficulty)
+            checkpoint = json.loads(pack_checkpoint(original, {}, [], {}))
+            key, seed, level, options, _ = unpack_checkpoint(json.dumps(checkpoint))
+            self.assertEqual(generate(key, seed, level, **options).groups, original.groups)
+            # Checkpoints from before the revision carry no version and are incompatible.
+            del checkpoint[4]["gruppen_version"]
+            key, seed, level, options, _ = unpack_checkpoint(json.dumps(checkpoint))
+            with self.assertRaises(ValueError):
+                generate(key, seed, level, **options)
+
+    def test_revised_themes_fix_unclear_entries(self):
+        hard, medium = theme_bank("schwer"), theme_bank("mittel")
+        self.assertIn("Trägerrakete", medium["Raumfahrt"])
+        self.assertNotIn("Kutter", hard["Dinge mit einer Schneide"])
+        self.assertNotIn("Treibholz", hard["Goldschmiedewerkzeug"])
+        self.assertNotIn("Blick", hard["Wörter mit „Kreuz“ davor"])
+        self.assertIn("Sternzeichen", medium)
+        self.assertNotIn("Schmuck am Finger", hard)
 
     def test_partition_validation_detects_an_alternate_grouping(self):
         catalog = {
@@ -45,8 +68,8 @@ class GruppenTests(unittest.TestCase):
         self.assertEqual(partition_count("abcdefgh", equivalent), 1)
 
     def test_extended_categories_include_everyday_and_wordplay_entries(self):
-        self.assertGreaterEqual(len(theme_bank("mittel")), 98)
-        self.assertGreaterEqual(len(theme_bank("schwer")), 167)
+        self.assertGreaterEqual(len(theme_bank("mittel")), 120)
+        self.assertGreaterEqual(len(theme_bank("schwer")), 189)
         self.assertIn("Zürichsee", theme_bank("mittel")["Große Seen im Alpenraum"])
         self.assertIn("Fall", theme_bank("schwer")["Wörter mit „Wasser“ davor"])
         self.assertGreater(len(set().union(*map(set, partition_bank().values()))), 2300)

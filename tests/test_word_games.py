@@ -71,7 +71,7 @@ class GermanWordGames(unittest.TestCase):
                          "dich", "nische", "schien", "jüdische", "jüdischen"} <= data.bee_words_v3)
 
     def test_spelling_bee_checkpoint_retains_its_word_list(self):
-        for version in (2, 3):
+        for version in (2, 3, 4):
             puzzle = generate("spelling-bee", 42, "mittel", bee_version=version)
             checkpoint = json.loads(pack_checkpoint(puzzle, {}, [], {}))
             if version == 2:
@@ -80,6 +80,48 @@ class GermanWordGames(unittest.TestCase):
             restored = generate(key, seed, level, **options)
             self.assertEqual(restored.view, puzzle.view)
             self.assertEqual(restored.answer_words, puzzle.answer_words)
+
+    def test_editorial_cleanup_removes_non_german_entries_and_keeps_german_words(self):
+        data = lexicon()
+        removed = {"mußte", "bißchen", "board", "tokyo", "yeah", "aufm", "morgendstern", "zehntkampf"}
+        for vocabulary in (data.words, set(data.wordle), data.bee_words_v4, *data.themes.values()):
+            self.assertTrue(removed.isdisjoint(vocabulary))
+        self.assertTrue({"neger", "bitch", "ficken", "sorry"}.isdisjoint(data.wordle))
+        self.assertTrue({"bitch", "beat", "nehm", "schäm", "mußte", "fotze"}.isdisjoint(data.bee_words_v4))
+        self.assertTrue({"musste", "bisschen", "kiwi", "ballett", "laptop", "schön", "gehen"} <= data.words)
+        self.assertIn("morgenstern", data.themes["Weltraum und Astronomie"])
+        self.assertIn("zehnkampf", data.themes["Sport und Bewegung"])
+        # Retired entries remain available for the generator versions that published them.
+        self.assertIn("mußte", data.bee_words_v3)
+        self.assertIn("board", data.legacy_wordle)
+        self.assertIn("morgendstern", data.legacy_themes["Weltraum und Astronomie"])
+
+    def test_editorial_lists_reproduce_the_published_source_lists(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+        from word_editorial import DATA, legacy, refine
+        stored = json.loads(DATA.read_text(encoding="utf-8"))
+        self.assertEqual(refine(legacy(stored)), stored)
+
+    def test_word_version_redraws_retired_words_and_old_checkpoints_keep_theirs(self):
+        data = lexicon()
+        changed = 0
+        for key in ("wordle", "wortring"):
+            for seed in range(150):
+                current = generate(key, seed, "mittel")
+                original = generate(key, seed, "mittel", word_version=1)
+                self.assertNotIn(current.answer_words[0], data.retired)
+                self.assertEqual(current.view["word_version"], 2)
+                self.assertNotIn("word_version", original.view)
+                changed += current.answer_words != original.answer_words
+                checkpoint = json.loads(pack_checkpoint(original, {}, [], {}))
+                del checkpoint[4]["word_version"]
+                key_, seed_, level, options, _ = unpack_checkpoint(json.dumps(checkpoint))
+                self.assertEqual(generate(key_, seed_, level, **options).answer_words, original.answer_words)
+        self.assertLess(changed, 30)
+        legacy = generate("wordle", 49, "mittel", word_version=1)
+        self.assertEqual(legacy.word_error(legacy.answer_words[0]), "")
 
     def test_ring_replays_every_position_in_either_direction(self):
         themes = lexicon().themes

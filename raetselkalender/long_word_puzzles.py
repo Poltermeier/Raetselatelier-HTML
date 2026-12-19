@@ -21,7 +21,7 @@ CLUE_EXCLUSIONS = frozenset({
 
 @lru_cache(maxsize=1)
 def long_themes():
-    base = lexicon().themes
+    base = lexicon().legacy_themes
     path = files("raetselkalender").joinpath("data", "long_word_themes.json")
     additions = json.loads(path.read_text(encoding="utf-8"))
     return {theme: base[theme] | set(additions.get(theme, ())) for theme in base}
@@ -29,7 +29,8 @@ def long_themes():
 
 @lru_cache(maxsize=1)
 def long_vocabulary():
-    return lexicon().words.union(lexicon().bee_words, *long_themes().values())
+    # The legacy entries stay as competing readings, so existing boards keep their unique answer.
+    return lexicon().legacy_words.union(lexicon().bee_words, *long_themes().values())
 
 
 @lru_cache(maxsize=None)
@@ -120,10 +121,14 @@ def signature(word):
     return "".join(sorted(word))
 
 
-@lru_cache(maxsize=1)
-def familiar_anagrams():
+@lru_cache(maxsize=2)
+def familiar_anagrams(refined=False):
     # Keep clue words recognizable even though the full dictionary verifies answers.
-    vocabulary = lexicon().bee_common.union(lexicon().wordle, *lexicon().themes.values())
+    data = lexicon()
+    if refined:
+        vocabulary = data.bee_common_v4.union(data.wordle, *data.themes.values())
+    else:
+        vocabulary = data.bee_common.union(data.legacy_wordle, *data.legacy_themes.values())
     index = defaultdict(list)
     for word in sorted(vocabulary - CLUE_EXCLUSIONS):
         if 4 <= len(word) <= 10:
@@ -131,8 +136,8 @@ def familiar_anagrams():
     return index
 
 
-def overlapping_sets(word, count, *, reveal_segment=False):
-    index = familiar_anagrams()
+def overlapping_sets(word, count, *, reveal_segment=False, refined=False):
+    index = familiar_anagrams(refined)
     windows = []
     for start in range(len(word) - 3):
         for end in range(start + 4, min(start + 10, len(word)) + 1):
@@ -267,14 +272,17 @@ def schlaengelwort(seed, difficulty, *, snake_version=2):
     raise LogicalProofMissing("Kein eindeutiges Schlängelwort gefunden.")
 
 
-def woerter_im_wort(seed, difficulty, *, intervals_version=2):
+def woerter_im_wort(seed, difficulty, *, intervals_version=3):
     rng = random.Random(seed)
     hard = difficulty == "schwer"
     minimum, maximum, count = (12, 16, 4) if hard else (10, 12, 3)
     candidates = [(theme, word) for theme, words in long_themes().items() for word in sorted(words)
                   if minimum <= len(word) <= maximum]
+    refined = intervals_version >= 3
     for _, word in rng.sample(candidates, len(candidates)):
-        layouts = list(overlapping_sets(word, count, reveal_segment=intervals_version == 1))
+        if refined and word in lexicon().retired:
+            continue
+        layouts = list(overlapping_sets(word, count, reveal_segment=intervals_version == 1, refined=refined))
         rng.shuffle(layouts)
         for spans in layouts:
             clues = []
