@@ -1,87 +1,86 @@
-"""Rotate Rings: interlocked rings that slide off the board one after another.
+"""Rotate Rings: open rings held in each other's sockets, freed one after another.
 
-Rings sit on a square grid. Orthogonal neighbours overlap and are interlocked
-at two crossing points. A link opens when one of the two rings has a gap on
-one of their crossings, a rod lets go of a ring only through that ring's own
-gap. A ring whose links and rods are all open slides off the board at once.
+Rings lie apart on the board along a winding chain. Two neighbouring rings are
+joined by a small socket that sits on the *owner* ring; the rim of the other
+ring, the *runner*, runs through it. The runner slides through the socket when
+it turns and comes out once its gap sits in the socket. As long as a runner
+hangs in a ring's socket, that ring is blocked and cannot turn. Rods are fixed
+to the board and hold a ring with a socket in the same way. A ring that hangs
+in no socket and holds no ring in its own sockets slides off the board.
 
 Ring kinds:
 
-``normal``  one gap, turns in steps of 30 degrees.
+``normal``  one gap, turns in steps of 45 degrees.
 ``double``  two opposite gaps.
-``rigid``   cannot be turned.
-``gear``    turning it turns its turnable neighbours one step the other way.
-``locked``  cannot be turned until the ring holding its key has left the board.
-``key``     an ordinary ring that holds the key of a locked ring.
+``disc``    a closed candy disc: it never turns and only owns sockets.
+``ratchet`` turns only in the direction of its arrows (``spin`` +1 clockwise).
 
-Removing a ring never blocks another one: it only takes away links and opens
-locks, and the turnable rings can be set independently because gears are
-never linked to each other. A ring that can be freed now therefore stays
-freeable, so a greedy search decides solvability exactly.
+Removing a ring never blocks another one: it only takes away sockets and
+unblocks their owners. Every turn moves a single ring, so the turnable rings
+can be set independently while blocked rings keep their place.
+A ring that can be freed now therefore stays freeable, so a greedy search
+decides solvability exactly.
 """
-from math import acos, atan2, cos, degrees, hypot, radians, sin
+from math import atan2, cos, degrees, hypot, radians, sin
 from random import Random
 
 from .puzzle import LogicalProofMissing, Puzzle
 from .solver import Model
 
-SLOTS = 12
+SLOTS = 8
 STEP = 360 / SLOTS
-GAP_HALF = 18
-RADIUS = 38
-SPACING = 60
-TOP = 64
+RADIUS = 30
+DISTANCE = 98
 WIDTH = 412
+MARGIN = 24
+ROD_LENGTH = 58
 NAMES = "ABCDEFGHIJKLMNOP"
+COLORS = 8
 SETTINGS = {
-    # grid, rings, rods, kinds besides normal, minimum waves, minimum turns
-    "mittel": (4, 8, 1, {"double": 1, "rigid": 1, "lock": 1}, 3, 10),
-    "schwer": (5, 12, 2, {"double": 2, "rigid": 2, "gear": 2, "lock": 2}, 4, 20),
+    # rings, rods, kinds besides normal, height in steps, minimum waves, minimum turns
+    "mittel": (8, 1, {"double": 1, "disc": 1}, 3.2, 3, 9),
+    "schwer": (12, 2, {"double": 2, "disc": 2, "ratchet": 2}, 4.6, 4, 16),
 }
 
 
-def slot_angle(slot):
-    return slot * STEP
-
-
-def slots_near(angle):
-    return tuple(k for k in range(SLOTS) if abs((k*STEP - angle + 180) % 360 - 180) <= GAP_HALF)
+def unit(slot):
+    """Screen direction of a slot: slot 0 points right, slots count counter-clockwise."""
+    angle = radians(slot * STEP)
+    return cos(angle), -sin(angle)
 
 
 def angle_at(center, point):
     return degrees(atan2(center[1] - point[1], point[0] - center[0])) % 360
 
 
-def crossings(a, b, radius=RADIUS):
-    (ax, ay), (bx, by) = a, b
-    distance = hypot(bx - ax, by - ay)
-    base = atan2(by - ay, bx - ax)
-    spread = acos(distance / (2*radius))
-    return tuple((ax + radius*cos(base + s*spread), ay + radius*sin(base + s*spread)) for s in (-1, 1))
+def slot_towards(center, point):
+    return round(angle_at(center, point) / STEP) % SLOTS
 
 
 def gaps(ring, orientation):
+    if ring["kind"] == "disc":
+        return set()
     if ring["kind"] == "double":
         return {orientation % SLOTS, (orientation + SLOTS//2) % SLOTS}
     return {orientation % SLOTS}
 
 
+def holds(view, present, index):
+    """Rings that still hang in the sockets of a ring."""
+    return [link["runner"] for link in view["links"] if link["owner"] == index and present[link["runner"]]]
+
+
 def turnable(view, present, index):
-    ring = view["rings"][index]
-    if not present[index] or ring["kind"] == "rigid":
-        return False
-    return ring["kind"] != "locked" or not present[ring["key"]]
+    return bool(present[index]) and view["rings"][index]["kind"] != "disc" and not holds(view, present, index)
 
 
 def link_open(view, orient, link):
-    i, j = link["rings"]
-    rings = view["rings"]
-    return bool(gaps(rings[i], orient[i]) & set(link["cover"][0])
-                or gaps(rings[j], orient[j]) & set(link["cover"][1]))
+    runner = link["runner"]
+    return link["cover"] in gaps(view["rings"][runner], orient[runner])
 
 
 def blockers(view, orient, present, index):
-    """Links and rods that still hold a ring on the board."""
+    """Sockets that still keep a ring on the board."""
     holding = []
     for link in view["links"]:
         if index in link["rings"]:
@@ -89,8 +88,7 @@ def blockers(view, orient, present, index):
             if present[other] and not link_open(view, orient, link):
                 holding.append(("link", other))
     for number, rod in enumerate(view["rods"]):
-        cover = rod["rings"].get(index)
-        if cover is not None and not gaps(view["rings"][index], orient[index]) & set(cover):
+        if rod["ring"] == index and rod["cover"] not in gaps(view["rings"][index], orient[index]):
             holding.append(("rod", number))
     return holding
 
@@ -112,14 +110,11 @@ def settle(view, orient, present):
 
 def turn(view, orient, present, index, direction):
     """Turn a ring one step (+1 clockwise); returns the new orientations and present rings."""
-    if not turnable(view, present, index):
+    ring = view["rings"][index]
+    if not turnable(view, present, index) or ring["kind"] == "ratchet" and direction != ring["spin"]:
         return None
     orient = list(orient)
     orient[index] = (orient[index] - direction) % SLOTS
-    if view["rings"][index]["kind"] == "gear":
-        for other in view["neighbours"][index]:
-            if turnable(view, present, other):
-                orient[other] = (orient[other] + direction) % SLOTS
     present, _ = settle(view, orient, present)
     return orient, present
 
@@ -128,46 +123,45 @@ def circular(a, b):
     return min((a - b) % SLOTS, (b - a) % SLOTS)
 
 
-def orientations_covering(ring, cover):
-    return [o for o in range(SLOTS) if gaps(ring, o) & set(cover)]
+def signed_steps(ring, current, target):
+    """Single turns from one orientation to another: positive clockwise, negative counter-clockwise."""
+    ahead = (current - target) % SLOTS
+    if ring["kind"] == "ratchet":
+        return ahead if ring["spin"] == 1 else ahead - SLOTS if ahead else 0
+    return ahead if ahead <= SLOTS // 2 else ahead - SLOTS
+
+
+def cost(ring, current, target):
+    return abs(signed_steps(ring, current, target))
 
 
 def release_plan(view, orient, present, index):
     """Cheapest target orientations that free one ring now, or None."""
     rings = view["rings"]
     own = list(range(SLOTS)) if turnable(view, present, index) else [orient[index]]
-    rods = [rod["rings"][index] for rod in view["rods"] if index in rod["rings"]]
+    needs = [rod["cover"] for rod in view["rods"] if rod["ring"] == index]
+    needs += [link["cover"] for link in view["links"] if link["runner"] == index and present[link["owner"]]]
     best = None
     for choice in own:
-        mine = gaps(rings[index], choice)
-        if any(not mine & set(cover) for cover in rods):
+        if any(cover not in gaps(rings[index], choice) for cover in needs):
             continue
-        plan, cost = {index: choice}, circular(choice, orient[index])
+        plan, total = {index: choice}, cost(rings[index], orient[index], choice)
         for link in view["links"]:
-            if index not in link["rings"]:
+            runner = link["runner"]
+            if link["owner"] != index or not present[runner]:
                 continue
-            side = link["rings"].index(index)
-            other = link["rings"][1 - side]
-            if not present[other] or mine & set(link["cover"][side]):
-                continue
-            options = orientations_covering(rings[other], link["cover"][1 - side])
-            if not turnable(view, present, other):
-                options = [orient[other]] if orient[other] in options else []
+            options = [o for o in range(SLOTS) if link["cover"] in gaps(rings[runner], o)]
+            if not turnable(view, present, runner):
+                options = [orient[runner]] if orient[runner] in options else []
             if not options:
                 break
-            target = min(options, key=lambda o: (circular(o, orient[other]), o))
-            plan[other] = target
-            cost += circular(target, orient[other])
+            target = min(options, key=lambda o: (cost(rings[runner], orient[runner], o), o))
+            plan[runner] = target
+            total += cost(rings[runner], orient[runner], target)
         else:
-            if best is None or cost < best[1]:
-                best = plan, cost
+            if best is None or total < best[1]:
+                best = plan, total
     return best
-
-
-def plan_moves(view, orient, plan):
-    """Single turns that reach a plan: gears first, as they move their neighbours."""
-    order = sorted(plan, key=lambda i: view["rings"][i]["kind"] != "gear")
-    return order
 
 
 def next_release(view, orient, present):
@@ -192,10 +186,9 @@ def solve(view, orient, present, limit=400):
         if found is None:
             return None
         _, index, plan = found
-        for ring in plan_moves(view, orient, plan):
+        for ring in sorted(plan):
             while present[index] and present[ring] and orient[ring] != plan[ring]:
-                ahead = (orient[ring] - plan[ring]) % SLOTS
-                direction = 1 if ahead <= SLOTS//2 else -1
+                direction = 1 if signed_steps(view["rings"][ring], orient[ring], plan[ring]) > 0 else -1
                 step = turn(view, orient, present, ring, direction)
                 if step is None:
                     return None
@@ -244,73 +237,138 @@ class RotateRingsPuzzle(Puzzle):
         return ("correct" if not any(result[1]) else "incomplete"), []
 
 
-def grow_cluster(rng, size, count):
-    cells = [(rng.randrange(size), rng.randrange(size))]
-    while len(cells) < count:
-        r, c = rng.choice(cells)
-        dr, dc = rng.choice(((0, 1), (1, 0), (0, -1), (-1, 0)))
-        cell = r+dr, c+dc
-        if 0 <= cell[0] < size and 0 <= cell[1] < size and cell not in cells:
-            cells.append(cell)
-    return sorted(cells)
+def segment_distance(point, start, end):
+    (px, py), (ax, ay), (bx, by) = point, start, end
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((px-ax)*dx + (py-ay)*dy) / (dx*dx + dy*dy)))
+    return hypot(px - ax - t*dx, py - ay - t*dy)
 
 
-def build_board(rng, size, count, rods, kinds):
-    cells = grow_cluster(rng, size, count)
-    top, first = min(r for r, _ in cells), min(c for _, c in cells)
-    cells = [(r - top, c - first) for r, c in cells]
-    rows, cols = max(r for r, _ in cells) + 1, max(c for _, c in cells) + 1
-    left = (WIDTH - (cols-1)*SPACING) / 2
-    centers = [(left + c*SPACING, TOP + r*SPACING) for r, c in cells]
-    rings = [{"x": x, "y": y, "kind": "normal", "name": NAMES[i]} for i, (x, y) in enumerate(centers)]
-    neighbours = [[] for _ in cells]
-    links = []
-    for i, (r, c) in enumerate(cells):
-        for j, other in enumerate(cells):
-            if i < j and abs(other[0]-r) + abs(other[1]-c) == 1:
-                points = crossings(centers[i], centers[j])
-                cover = tuple(tuple(sorted({k for p in points for k in slots_near(angle_at(centers[side], p))}))
-                              for side in (i, j))
-                links.append({"rings": (i, j), "cover": cover, "points": points})
-                neighbours[i].append(j)
-                neighbours[j].append(i)
-    lines = [("row", r) for r in sorted({r for r, _ in cells})] + [("col", c) for c in sorted({c for _, c in cells})]
-    lines = [line for line in lines if sum(cell[line[0] == "col"] == line[1] for cell in cells) >= 2]
-    rod_list = []
-    for kind, number in rng.sample(lines, min(rods, len(lines))):
-        members = {i: ((0, 6) if kind == "row" else (3, 9)) for i, cell in enumerate(cells)
-                   if cell[kind == "col"] == number}
-        if kind == "row":
-            y = TOP + number*SPACING
-            line = (left - RADIUS - 22, y, left + (cols-1)*SPACING + RADIUS + 22, y)
-        else:
-            x = left + number*SPACING
-            line = (x, TOP - RADIUS - 22, x, TOP + (rows-1)*SPACING + RADIUS + 22)
-        rod_list.append({"line": line, "rings": members})
+def grow_chain(rng, count, height):
+    """Ring centres along a winding chain; neighbours sit exactly one step apart."""
+    span = WIDTH - 2*(RADIUS + MARGIN)
+    points, heading, degree = [(0.0, 0.0)], [None], [0]
+    for _ in range(600):
+        if len(points) == count:
+            return points
+        leaves = [i for i in range(len(points)) if degree[i] <= 1]
+        base = rng.choice(leaves if leaves and rng.random() < .8 else
+                          [i for i in range(len(points)) if degree[i] < 3])
+        previous = heading[base]
+        # Prefer bends, so the chain turns corners instead of filling a square.
+        options = list(range(SLOTS)) if previous is None else [(previous + d) % SLOTS for d in (-2, -1, -1, 1, 1, 2, 0)]
+        slot = rng.choice(options)
+        dx, dy = unit(slot)
+        point = points[base][0] + DISTANCE*dx, points[base][1] + DISTANCE*dy
+        near = [hypot(point[0]-x, point[1]-y) for x, y in points]
+        if any(d < DISTANCE - .5 or DISTANCE + .5 < d < DISTANCE + 18 for d in near):
+            continue
+        xs, ys = [x for x, _ in points] + [point[0]], [y for _, y in points] + [point[1]]
+        if max(xs) - min(xs) > span or max(ys) - min(ys) > height*DISTANCE:
+            continue
+        for i, d in enumerate(near):
+            if d <= DISTANCE + .5:
+                degree[i] += 1
+        points.append(point)
+        heading.append(slot)
+        degree.append(sum(d <= DISTANCE + .5 for d in near))
+    return points if len(points) == count else None
+
+
+def color_rings(rng, points):
+    """Distinct colours for every pair of rings that sit close together."""
+    colors = [None] * len(points)
+    order = list(range(len(points)))
+    rng.shuffle(order)
+    for i in order:
+        taken = {colors[j] for j in range(len(points)) if colors[j] is not None
+                 and hypot(points[i][0]-points[j][0], points[i][1]-points[j][1]) < 2*DISTANCE}
+        free = [c for c in range(COLORS) if c not in taken]
+        colors[i] = rng.choice(free) if free else rng.randrange(COLORS)
+    return colors
+
+
+def build_board(rng, count, rods, kinds, height):
+    points = grow_chain(rng, count, height)
+    if points is None:
+        return None
+    left = (WIDTH - (max(x for x, _ in points) - min(x for x, _ in points))) / 2 - min(x for x, _ in points)
+    top = RADIUS + MARGIN + 6 - min(y for _, y in points)
+    centers = [(round(x + left, 2), round(y + top, 2)) for x, y in points]
+    colors = color_rings(rng, centers)
+    rings = [{"x": x, "y": y, "kind": "normal", "name": NAMES[i], "color": colors[i]}
+             for i, (x, y) in enumerate(centers)]
+    neighbours = [[] for _ in centers]
+    pairs = [(i, j) for i in range(count) for j in range(i+1, count)
+             if hypot(centers[i][0]-centers[j][0], centers[i][1]-centers[j][1]) <= DISTANCE + 1]
+    for i, j in pairs:
+        neighbours[i].append(j)
+        neighbours[j].append(i)
     free = list(range(count))
     rng.shuffle(free)
     for kind, amount in kinds.items():
         for _ in range(amount):
-            if kind == "lock":
-                locked, key = free.pop(), free.pop()
-                rings[locked].update(kind="locked", key=key)
-                rings[key].update(kind="key", lock=locked)
-            elif kind == "gear":
-                choice = next((i for i in free if all(rings[n]["kind"] != "gear" for n in neighbours[i])), None)
-                if choice is None:
-                    return None
-                free.remove(choice)
-                rings[choice]["kind"] = "gear"
+            if kind == "disc":
+                choice = next((i for i in free if all(rings[n]["kind"] != kind for n in neighbours[i])), None)
             else:
-                rings[free.pop()]["kind"] = kind
-    return dict(rings=rings, links=links, rods=rod_list, neighbours=neighbours, rows=rows)
+                choice = free[-1] if free else None
+            if choice is None:
+                return None
+            free.remove(choice)
+            rings[choice]["kind"] = kind
+            if kind == "ratchet":
+                rings[choice]["spin"] = rng.choice((1, -1))
+    links = []
+    for i, j in pairs:
+        if rings[i]["kind"] == "disc":
+            owner, runner = i, j
+        elif rings[j]["kind"] == "disc":
+            owner, runner = j, i
+        else:
+            owner, runner = (i, j) if rng.random() < .5 else (j, i)
+        (ox, oy), (rx, ry) = centers[owner], centers[runner]
+        towards = slot_towards(centers[runner], centers[owner])
+        dx, dy = unit(towards)
+        links.append({"rings": (owner, runner), "owner": owner, "runner": runner, "cover": towards,
+                      "clip": (round(rx + RADIUS*dx, 2), round(ry + RADIUS*dy, 2)),
+                      "base": (round(ox - RADIUS*dx, 2), round(oy - RADIUS*dy, 2))})
+    rod_list = []
+    candidates = [(i, slot) for i in range(count) for slot in range(SLOTS) if rings[i]["kind"] != "disc"]
+    rng.shuffle(candidates)
+    bottom = max(y for _, y in centers) + RADIUS + MARGIN
+    for index, slot in candidates:
+        if len(rod_list) == rods:
+            break
+        if any(rod["ring"] == index for rod in rod_list):
+            continue
+        x, y = centers[index]
+        dx, dy = unit(slot)
+        start = x + RADIUS*dx, y + RADIUS*dy
+        end = x + (RADIUS + ROD_LENGTH)*dx, y + (RADIUS + ROD_LENGTH)*dy
+        if not (MARGIN <= end[0] <= WIDTH - MARGIN and MARGIN <= end[1] <= bottom + 20):
+            continue
+        if any(segment_distance(centers[k], start, end) < RADIUS + 20 for k in range(count) if k != index):
+            continue
+        if any(segment_distance(link[part], start, end) < 22
+               for link in links if index not in link["rings"] for part in ("clip", "base")):
+            continue
+        if any(slot == slot_towards(centers[index], centers[other]) for other in neighbours[index]):
+            continue
+        if any(segment_distance(rod["line"][2:], start, end) < 30 for rod in rod_list):
+            continue
+        rod_list.append({"ring": index, "cover": slot, "line": (round(start[0], 2), round(start[1], 2),
+                                                                round(end[0], 2), round(end[1], 2))})
+    if len(rod_list) < rods:
+        return None
+    height = max([y + RADIUS for _, y in centers] + [rod["line"][3] + 8 for rod in rod_list]) + MARGIN
+    return dict(rings=rings, links=links, rods=rod_list, neighbours=neighbours, height=round(height, 2))
 
 
 def rotate_rings(seed, difficulty):
-    size, count, rods, kinds, minimum_waves, minimum_turns = SETTINGS["schwer" if difficulty == "schwer" else "mittel"]
+    count, rods, kinds, height, minimum_waves, minimum_turns = SETTINGS["schwer" if difficulty == "schwer" else "mittel"]
     rng = Random(seed)
-    for attempt in range(1, 2001):
-        board = build_board(rng, size, count, rods, kinds)
+    for attempt in range(1, 4001):
+        board = build_board(rng, count, rods, kinds, height)
         if board is None:
             continue
         view = dict(kind="activity", mode="rotate-rings", slots=SLOTS, radius=RADIUS, **board)
@@ -329,13 +387,14 @@ def rotate_rings(seed, difficulty):
         raise LogicalProofMissing("Kein lösbares Ringbrett gefunden.")
     view["initial"] = initial
     solution = {str(i): move for i, move in enumerate(moves)}
-    instructions = ("Löse alle Ringe vom Brett. Tippe einen Ring an, um ihn einen Schritt zu drehen. "
-                    "Zwei verhakte Ringe trennen sich, sobald eine ihrer Lücken auf einer gemeinsamen Kreuzung liegt. "
-                    "Von einer Stange kommt ein Ring nur mit seiner eigenen Lücke los. Ist ein Ring überall offen, "
-                    "gleitet er heraus. Graue Ringe sind starr, Doppelringe haben zwei Lücken, und Schlossringe drehen "
-                    "sich erst, wenn ihr Schlüssel frei ist.")
+    instructions = ("Löse alle Ringe vom Brett. Ziehe einen Ring im Kreis, um ihn zu drehen, oder tippe ihn an "
+                    "für einen Schritt. Benachbarte Ringe sind über kleine Mulden verbunden: Ein Ring, der durch "
+                    "eine Mulde läuft, kommt nur mit seiner Lücke heraus. Solange ein Ring in einer Mulde hängt, "
+                    "ist der Ring mit dieser Mulde blockiert. Stangen halten einen Ring ebenso fest. Hängt ein Ring "
+                    "nirgends mehr und hält er keinen anderen, gleitet er vom Brett. Doppelringe haben zwei Lücken, "
+                    "Bonbons drehen sich nie.")
     if difficulty == "schwer":
-        instructions += " Zahnringe drehen ihre Nachbarn gegenläufig mit."
+        instructions += " Pfeilringe drehen sich nur in Pfeilrichtung."
     analysis = dict(solution_verified=True, unique=False, mathematically_unique=False, didactic_logical=False,
                     solution_method="greedy_release_order", release_waves=rounds, sample_turns=len(moves),
                     generation_attempts=attempt)

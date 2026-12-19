@@ -1,6 +1,7 @@
 """Playwright smoke tests and layout regressions for the shipped browser runtime."""
 import argparse
 import json
+import math
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -16,6 +17,7 @@ from raetselkalender.checkpoint import pack_checkpoint
 from raetselkalender.classic_puzzles import PROFESSIONS, SYMBOLS
 from raetselkalender.long_word_puzzles import neighbors_of
 from raetselkalender.pentomino import normalize_shape, transform_shape
+from raetselkalender.rotate_rings import turn as turn_ring
 from raetselkalender.word_games import display_word
 from raetselkalender.meta_logic_ui import MOVE_LABELS, statement_text
 
@@ -317,6 +319,32 @@ def rotate_rings_and_old_checkpoint(page):
     page.get_by_role("button", name="Tipp vertiefen", exact=True).click()
     expect(page.get_by_text("Tipp 2 von 2")).to_contain_text("gleitet Ring")
     page.get_by_role("button", name="Tipp schließen", exact=True).click()
+    # Hold the mouse on a ring and drag it a quarter turn round: two single turns, one undo step.
+    view = puzzle.view
+    present = [True] * len(view["rings"])
+
+    def keeps_every_ring(index):
+        first = turn_ring(view, view["initial"], present, index, 1)
+        return first and all(first[1]) and all(turn_ring(view, *first, index, 1)[1])
+
+    ring = next(i for i in range(len(present)) if view["rings"][i]["kind"] == "normal" and keeps_every_ring(i))
+    surface = page.locator(".tk-role-board .tk-canvas-surface")
+    box = surface.bounding_box()
+    # The board backdrop spans x 8 to 404 and starts at y 4; the adapter zooms its coordinates.
+    x1, y1, x2, _ = canvas_items(page.locator(".tk-role-board"), "rings-backdrop")[0]
+    scale = (x2 - x1) / 396
+    spot = view["rings"][ring]
+    center = box["x"] + x1 + (spot["x"] - 8)*scale, box["y"] + y1 + (spot["y"] - 4)*scale
+    reach = view["radius"]*scale
+    page.mouse.move(center[0], center[1] - reach)
+    page.mouse.down()
+    for degrees in range(10, 100, 10):
+        angle = math.radians(90 - degrees)
+        page.mouse.move(center[0] + reach*math.cos(angle), center[1] - reach*math.sin(angle))
+    page.mouse.up()
+    expect(page.locator(".tk-role-status")).to_contain_text("2 Drehungen")
+    page.get_by_role("button", name="Rückgängig").click()
+    expect(page.locator(".tk-role-status")).not_to_contain_text("2 Drehungen")
     names = [ring["name"] for ring in puzzle.view["rings"]]
     clockwise = page.locator('[aria-label^="Ring "][aria-label$=" im Uhrzeigersinn drehen"]')
     for number, (ring, direction) in enumerate(puzzle.solution.values(), 1):

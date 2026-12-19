@@ -313,10 +313,10 @@ const miniPuzzles = {
         render: switchPractice,
     },
     "rotate-rings": {
-        prompt: ["Löse beide Ringe. A und B sind verhakt, B hängt zusätzlich an der Stange. Drehe die Ringe mit den Tasten.",
-                 "Free both rings. A and B are interlocked, and B also hangs on the rod. Turn the rings with the buttons."],
-        why: ["Die Verbindung öffnet sich, wenn eine der beiden Lücken auf einer Kreuzung liegt. Von der Stange kommt B nur mit seiner eigenen Lücke los.",
-              "The link opens when one of the two gaps sits on a crossing. B only gets off the rod through its own gap."],
+        prompt: ["Löse beide Ringe. B läuft durch die Mulde von A, A hängt an der Stange. Drehe die Ringe mit den Tasten.",
+                 "Free both rings. B runs through the socket on A, and A hangs on the rod. Turn the rings with the buttons."],
+        why: ["Solange B in der Mulde hängt, ist A blockiert. Liegt die Lücke von B in der Mulde, gleitet B heraus. Danach kommt A mit seiner eigenen Lücke von der Stange los.",
+              "While B hangs in the socket, A is blocked. Once B's gap sits in the socket, B slides out. Then A gets off the rod through its own gap."],
         render: ringsPractice,
     },
 };
@@ -616,19 +616,20 @@ function quoridorPractice(target, state, active, grade) {
 }
 
 function ringsPractice(target, state, active, grade) {
-    // Eight positions, counted counterclockwise from the right. A crosses B on its
-    // positions 1 and 7, B crosses A on 3 and 5, and the rod crosses B on 2 and 6.
-    const slots = 8, names = ["A", "B"], centers = [[52, 80], [100, 80]], radius = 34;
-    state.rings ??= [4, 0];
+    // Eight positions, counted counterclockwise from the right. B runs through the socket on A
+    // and comes out with its gap on position 4. A is blocked while B hangs in its socket and
+    // leaves the rod with its own gap on position 4.
+    const slots = 8, names = ["A", "B"], centers = [[72, 70], [142, 70]], radius = 24;
+    state.rings ??= [2, 2];
     state.present ??= [true, true];
-    const free = () => {
-        const linkOpen = !state.present[0] || !state.present[1] || [1, 7].includes(state.rings[0]) || [3, 5].includes(state.rings[1]);
-        return [state.present[0] && !linkOpen, state.present[1] && !(linkOpen && [2, 6].includes(state.rings[1]))];
+    const settle = () => {
+        if (state.present[1] && state.rings[1] === 4) state.present[1] = false;
+        if (state.present[0] && !state.present[1] && state.rings[0] === 4) state.present[0] = false;
     };
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 160 160");
-    svg.setAttribute("width", "160");
-    svg.setAttribute("height", "160");
+    svg.setAttribute("viewBox", "0 0 200 140");
+    svg.setAttribute("width", "200");
+    svg.setAttribute("height", "140");
     svg.setAttribute("role", "img");
     svg.style.justifySelf = "center";
     const left = state.present.filter(Boolean).length;
@@ -638,23 +639,36 @@ function ringsPractice(target, state, active, grade) {
         Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
         return node;
     };
-    if (state.present[1]) svg.append(element("line", {x1: 100, y1: 10, x2: 100, y2: 150, stroke: "#76604a", "stroke-width": 6, "stroke-linecap": "round"}));
-    ["#2f7d5b", "#1f6aa5"].forEach((color, ring) => {
+    svg.append(element("rect", {x: 2, y: 2, width: 196, height: 136, rx: 10, fill: "#f7f0e3"}));
+    svg.append(element("line", {x1: 14, y1: 70, x2: 48, y2: 70, stroke: "#5d6977", "stroke-width": 9, "stroke-linecap": "round"}));
+    svg.append(element("line", {x1: 14, y1: 70, x2: 48, y2: 70, stroke: "#8f9cab", "stroke-width": 5, "stroke-linecap": "round"}));
+    if (state.present[0] && state.present[1]) {
+        svg.append(element("line", {x1: 96, y1: 70, x2: 118, y2: 70, stroke: "#ff8a14", "stroke-width": 5}));
+    }
+    ["#ff8a14", "#2f7bff"].forEach((color, ring) => {
         if (!state.present[ring]) return;
         const [cx, cy] = centers[ring];
-        const gap = state.rings[ring] * Math.PI / 4, half = .32;
+        const gap = state.rings[ring] * Math.PI / 4, half = .47;
         const point = (angle) => `${cx + radius * Math.cos(angle)} ${cy - radius * Math.sin(angle)}`;
         svg.append(element("path", {d: `M ${point(gap + half)} A ${radius} ${radius} 0 1 0 ${point(gap - half)}`,
-            fill: "none", stroke: color, "stroke-width": 8}));
+            fill: "none", stroke: color, "stroke-width": 9, "stroke-linecap": "round"}));
         const label = element("text", {x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: "#233a32"});
         label.textContent = names[ring];
         svg.append(label);
     });
+    const socket = (x, color) => svg.append(element("rect", {x: x - 6, y: 62, width: 12, height: 16, rx: 4, fill: color, stroke: "#233a32", "stroke-opacity": .35}));
+    if (state.present[0] && state.present[1]) socket(118, "#ff8a14");
+    if (state.present[0]) socket(48, "#8f9cab");
     const buttons = document.createElement("div");
     names.forEach((name, ring) => [[-1, "↺"], [1, "↻"]].forEach(([direction, glyph]) => {
         const button = exerciseButton(`${name} ${glyph}`, () => {
-            state.rings[ring] = (state.rings[ring] - direction + slots) % slots;
-            state.present = free();
+            if (ring === 0 && state.present[1]) {
+                state.note = pick(["A ist blockiert: B hängt noch in seiner Mulde.", "A is blocked: B still hangs in its socket."]);
+            } else {
+                state.note = "";
+                state.rings[ring] = (state.rings[ring] - direction + slots) % slots;
+                settle();
+            }
             if (!state.present.some(Boolean)) grade(true);
             else {
                 ringsPractice(target, state, true, grade);
@@ -666,9 +680,12 @@ function ringsPractice(target, state, active, grade) {
             `Turn ring ${name} ${direction > 0 ? "clockwise" : "counterclockwise"}`]));
         buttons.append(button);
     }));
+    const note = document.createElement("p");
+    note.setAttribute("role", "status");
+    note.textContent = state.note || "";
     const panel = document.createElement("div");
     panel.className = "mini-case";
-    panel.append(svg, buttons);
+    panel.append(svg, buttons, note);
     target.replaceChildren(panel);
 }
 

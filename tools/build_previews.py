@@ -27,7 +27,7 @@ CROP = {
     "streichholzraetsel": (0, .42, 1, 1),
     "sets": (0, .09, 1, .92),
     "twiddle": (0, 0, 1, .76),
-    "rotate-rings": (0, 0, 1, .655),
+    "rotate-rings": (0, 0, 1, .815),
 }
 LARGE_BOARD = """
 #game-page { max-width: 1250px; }

@@ -139,7 +139,7 @@ Webport des Rätselkalender-Generators mit **126 spielbaren Rätsel- und Spielty
 
 - **Mustervervollständigung** · Vergleiche Form, Farbe und Anordnung der Elemente.
 - **Pentomino Puzzle** · Bedecke das Raster lückenlos mit den vorgegebenen Teilen.
-- **Rotate Rings** · Drehe verhakte Ringe, bis ihre Lücken auf den Kreuzungen liegen, und löse sie nach und nach vom Brett.
+- **Rotate Rings** · Drehe bunte Ringe, bis ihre Lücken in den Mulden liegen, und löse sie nach und nach vom Brett.
 - **Row Shift** · Schiebe einen kantenbenachbarten Zahlenstein in die einzige Lücke.
 - **Twiddle** · Drehe quadratische Felderblöcke, um die Zahlen zeilenweise von links oben zu sortieren.
 - **Würfelnetz** · Falte das Netz gedanklich.

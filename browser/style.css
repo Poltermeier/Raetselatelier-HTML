@@ -83,6 +83,12 @@ input[type="text"] { background: var(--paper); border: 1px solid #aebdb2; border
 /* Only the scroll region contributes to the board's scrollable extent. */
 .tk-canvas-content { position: relative; min-width: 100%; min-height: 100%; overflow: clip; }
 .tk-role-board[data-drag="true"]:not([data-scroll-mode="true"]) .tk-canvas-surface { touch-action: none; }
+/* Holding and dragging on a board neither highlights it nor opens the long-press menu. */
+.tk-role-board[data-drag="true"], .tk-role-board[data-drag="true"] .tk-canvas-surface {
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
 .tk-role-board[data-scroll-mode="true"] .tk-canvas-windows > .tk-widget { pointer-events: none; }
 .board-scroll-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding-bottom: 8px; }
 .board-scroll-controls p { margin: 0; color: var(--muted); font-size: 13px; }

@@ -21,7 +21,7 @@ schachaufstellung|Place the king, queen, rook, bishop and knight so that none at
 friedman-zahlen|Write the target number as an expression using its own digits in the same order. You may use +, −, ×, /, parentheses, powers such as 2^3, and adjacent digits joined as a larger number. Exponents must be integers. Use at least one operation.
 summe-produkt|Fill the matrix with distinct positive integers. All rows must have the same sum and all columns must have the same product.
 twiddle|Put the numbers 1 to {tiles} in order, reading rows from the top left. Choose a direction and use the round buttons to rotate a {block} block by 90 degrees.
-rotate-rings|Free every ring from the board. Tap a ring to turn it one step. Two interlocked rings come apart as soon as one of their gaps sits on a shared crossing. A ring only gets off a rod through its own gap. Once a ring is open everywhere, it slides off. Gray rings are rigid, double rings have two gaps, and locked rings only turn once their key is free.{gears}
+rotate-rings|Free every ring from the board. Drag a ring around to turn it, or tap it for one step. Neighboring rings are joined by small sockets: a ring that runs through a socket only comes out through its gap. While a ring hangs in a socket, the ring holding that socket is blocked. Rods hold a ring the same way. Once a ring hangs nowhere and holds no other ring, it slides off the board. Double rings have two gaps, and candies never turn.{arrows}
 rechenfreude|Each symbol stands for a different number from 1 to 9. A symbol has the same value wherever it appears. Find the values from the four equations, then calculate the final expression. Multiplication and division come before addition and subtraction. All divisions have no remainder.
 perlenschnursudoku|Use digits 1 to 9 exactly once in every row, column, long diagonal and string of pearls. The nine strings contain nine pearls each. The two colored diagonals share the center cell. There are no additional box constraints.
 kistenguck|Place exactly seven boxes. Click a cell to place or remove one. Empty cells count as clear and can be crossed out using Notes. Leave the four colored clue cells empty. Each clue counts all boxes in its row and column in all four directions. Boxes do not hide one another.
@@ -148,7 +148,7 @@ const quantities = {
         text.includes("eigene Kombinationen") ? " You can weigh your own combinations against one another." : "" },
     distance: { points: /1 bis (\d+)/ },
     twiddle: { tiles: /1 bis (\d+)/, block: /(\d+\s*×\s*\d+)[- ]Block/ },
-    "rotate-rings": { gears: (text) => text.includes("Zahnringe") ? " Gear rings turn their neighbors the other way." : "" },
+    "rotate-rings": { arrows: (text) => text.includes("Pfeilringe") ? " Arrow rings only turn the way their arrows point." : "" },
     "breite-plus-hoehe": { dimensions: /(\d+\s*×\s*\d+)/ },
     "rinjin-sudoku": { range: /1\s*[-–]\s*(\d+)/ },
     hidato: { lastNumber: /1 bis (\d+)/ },
