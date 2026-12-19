@@ -264,17 +264,6 @@ class BrowserApp(gui.App):
             for (r, c), button in self.twiddle_buttons.items():
                 tk.send("label", button.id, f"Block drehen ab Zeile {r+1}, Spalte {c+1}")
 
-    def label_ring_controls(self):
-        name = self.puzzle.view["rings"][self.rings_selected]["name"]
-        labels = {
-            "previous": ("Vorherigen Ring wählen", "Choose the previous ring"),
-            "next": ("Nächsten Ring wählen", "Choose the next ring"),
-            "counter": (f"Ring {name} gegen den Uhrzeigersinn drehen", f"Turn ring {name} counterclockwise"),
-            "clockwise": (f"Ring {name} im Uhrzeigersinn drehen", f"Turn ring {name} clockwise"),
-        }
-        for key, (german, english) in labels.items():
-            tk.send("label", self.ring_controls[key].id, self.discovery_text(german, english))
-
     def label_switch(self, button, index, lit):
         row, col = divmod(index, self.puzzle.view["size"])
         glyph = SWITCH_GLYPHS[self.puzzle.view["switches"][index]]

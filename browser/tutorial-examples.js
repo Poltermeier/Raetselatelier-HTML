@@ -313,10 +313,10 @@ const miniPuzzles = {
         render: switchPractice,
     },
     "rotate-rings": {
-        prompt: ["Löse beide Ringe. B läuft durch die Mulde von A, A hängt an der Stange. Drehe die Ringe mit den Tasten.",
-                 "Free both rings. B runs through the socket on A, and A hangs on the rod. Turn the rings with the buttons."],
-        why: ["Solange B in der Mulde hängt, ist A blockiert. Liegt die Lücke von B in der Mulde, gleitet B heraus. Danach kommt A mit seiner eigenen Lücke von der Stange los.",
-              "While B hangs in the socket, A is blocked. Once B's gap sits in the socket, B slides out. Then A gets off the rod through its own gap."],
+        prompt: ["Löse alle Ringe. B und C hängen in den Mulden von A. Die Stange zwischen B und C lässt keine Lücke an ihren Enden vorbei.",
+                 "Free every ring. B and C hang in the sockets of A. The rod between B and C lets no gap past its ends."],
+        why: ["Liegt eine Lücke in der Mulde, gleitet der Ring heraus. Fällt C weg, fällt auch die Stange, und B kann seine Lücke auf dem kurzen Weg zur Mulde drehen. Mit leeren Mulden gleitet A zuletzt von selbst heraus.",
+              "Once a gap sits in the socket, that ring slides out. When C is gone, the rod drops too, and B can turn its gap the short way to the socket. With empty sockets, A finally slides out on its own."],
         render: ringsPractice,
     },
 };
@@ -616,63 +616,86 @@ function quoridorPractice(target, state, active, grade) {
 }
 
 function ringsPractice(target, state, active, grade) {
-    // Eight positions, counted counterclockwise from the right. B runs through the socket on A
-    // and comes out with its gap on position 4. A is blocked while B hangs in its socket and
-    // leaves the rod with its own gap on position 4.
-    const slots = 8, names = ["A", "B"], centers = [[72, 70], [142, 70]], radius = 24;
-    state.rings ??= [2, 2];
-    state.present ??= [true, true];
+    // Eight positions, counted counterclockwise from the right. B and C run through sockets on A
+    // and come out with their gaps on 4 (B) and 2 (C). A rod lies between B and C and rests on
+    // B at 5 and on C at 1: no gap may turn onto these ends until B or C is gone.
+    const slots = 8, names = ["A", "B", "C"], radius = 22;
+    const centers = [[64, 50], [134, 50], [64, 120]];
+    state.rings ??= [0, 6, 4];
+    state.present ??= [true, true, true];
+    const rod = () => state.present[1] && state.present[2];
     const settle = () => {
         if (state.present[1] && state.rings[1] === 4) state.present[1] = false;
-        if (state.present[0] && !state.present[1] && state.rings[0] === 4) state.present[0] = false;
+        if (state.present[2] && state.rings[2] === 2) state.present[2] = false;
+        if (!state.present[1] && !state.present[2]) state.present[0] = false;
     };
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 200 140");
+    svg.setAttribute("viewBox", "0 0 200 170");
     svg.setAttribute("width", "200");
-    svg.setAttribute("height", "140");
+    svg.setAttribute("height", "170");
     svg.setAttribute("role", "img");
     svg.style.justifySelf = "center";
     const left = state.present.filter(Boolean).length;
-    svg.setAttribute("aria-label", pick([`${left} von 2 Ringen hängen noch`, `${left} of 2 rings still attached`]));
+    svg.setAttribute("aria-label", pick([`${left} von 3 Ringen hängen noch`, `${left} of 3 rings still attached`]));
     const element = (name, attributes) => {
         const node = document.createElementNS(svg.namespaceURI, name);
         Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
         return node;
     };
-    svg.append(element("rect", {x: 2, y: 2, width: 196, height: 136, rx: 10, fill: "#f7f0e3"}));
-    svg.append(element("line", {x1: 14, y1: 70, x2: 48, y2: 70, stroke: "#5d6977", "stroke-width": 9, "stroke-linecap": "round"}));
-    svg.append(element("line", {x1: 14, y1: 70, x2: 48, y2: 70, stroke: "#8f9cab", "stroke-width": 5, "stroke-linecap": "round"}));
-    if (state.present[0] && state.present[1]) {
-        svg.append(element("line", {x1: 96, y1: 70, x2: 118, y2: 70, stroke: "#ff8a14", "stroke-width": 5}));
-    }
-    ["#ff8a14", "#2f7bff"].forEach((color, ring) => {
+    svg.append(element("rect", {x: 2, y: 2, width: 196, height: 166, rx: 10, fill: "#f7f0e3"}));
+    const colors = ["#ff8a14", "#2f7bff", "#9b4dea"];
+    const stubs = [[[86, 50], [112, 50]], [[64, 72], [64, 98]]];
+    stubs.forEach(([from, to], index) => {
+        if (state.present[0] && state.present[index + 1]) {
+            svg.append(element("line", {x1: from[0], y1: from[1], x2: to[0], y2: to[1], stroke: colors[0], "stroke-width": 5}));
+        }
+    });
+    colors.forEach((color, ring) => {
         if (!state.present[ring]) return;
         const [cx, cy] = centers[ring];
-        const gap = state.rings[ring] * Math.PI / 4, half = .47;
-        const point = (angle) => `${cx + radius * Math.cos(angle)} ${cy - radius * Math.sin(angle)}`;
-        svg.append(element("path", {d: `M ${point(gap + half)} A ${radius} ${radius} 0 1 0 ${point(gap - half)}`,
-            fill: "none", stroke: color, "stroke-width": 9, "stroke-linecap": "round"}));
+        if (ring === 0) {
+            svg.append(element("circle", {cx, cy, r: radius + 4, fill: color}));
+            svg.append(element("circle", {cx, cy, r: 10, fill: "#fffdf7"}));
+        } else {
+            const gap = state.rings[ring] * Math.PI / 4, half = .47;
+            const point = (angle) => `${cx + radius * Math.cos(angle)} ${cy - radius * Math.sin(angle)}`;
+            svg.append(element("path", {d: `M ${point(gap + half)} A ${radius} ${radius} 0 1 0 ${point(gap - half)}`,
+                fill: "none", stroke: color, "stroke-width": 9, "stroke-linecap": "round"}));
+        }
         const label = element("text", {x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: "#233a32"});
         label.textContent = names[ring];
         svg.append(label);
     });
-    const socket = (x, color) => svg.append(element("rect", {x: x - 6, y: 62, width: 12, height: 16, rx: 4, fill: color, stroke: "#233a32", "stroke-opacity": .35}));
-    if (state.present[0] && state.present[1]) socket(118, "#ff8a14");
-    if (state.present[0]) socket(48, "#8f9cab");
+    stubs.forEach(([, to], index) => {
+        if (state.present[0] && state.present[index + 1]) {
+            const [x, y] = to;
+            svg.append(element("rect", {x: x - 7, y: y - 7, width: 14, height: 14, rx: 4, fill: colors[0], stroke: "#233a32", "stroke-opacity": .35}));
+        }
+    });
+    if (rod()) {
+        svg.append(element("line", {x1: 119, y1: 61, x2: 71, y2: 109, stroke: "#5d6977", "stroke-width": 10, "stroke-linecap": "round"}));
+        svg.append(element("line", {x1: 119, y1: 61, x2: 71, y2: 109, stroke: "#8f9cab", "stroke-width": 6, "stroke-linecap": "round"}));
+        svg.append(element("rect", {x: 87, y: 77, width: 16, height: 16, rx: 4, fill: "#fbf8f1", stroke: "#c9c2b3",
+            transform: "rotate(45 95 85)"}));
+    }
     const buttons = document.createElement("div");
-    names.forEach((name, ring) => [[-1, "↺"], [1, "↻"]].forEach(([direction, glyph]) => {
+    [1, 2].forEach((ring) => [[-1, "↺"], [1, "↻"]].forEach(([direction, glyph]) => {
+        const name = names[ring];
         const button = exerciseButton(`${name} ${glyph}`, () => {
-            if (ring === 0 && state.present[1]) {
-                state.note = pick(["A ist blockiert: B hängt noch in seiner Mulde.", "A is blocked: B still hangs in its socket."]);
+            const next = (state.rings[ring] - direction + slots) % slots;
+            const stop = ring === 1 ? 5 : 1;
+            if (rod() && next === stop) {
+                state.note = pick([`Die Stange hält die Lücke von ${name} auf. Dreh andersherum oder löse zuerst den anderen Ring.`,
+                    `The rod stops ${name}'s gap. Turn the other way or free the other ring first.`]);
             } else {
                 state.note = "";
-                state.rings[ring] = (state.rings[ring] - direction + slots) % slots;
+                state.rings[ring] = next;
                 settle();
             }
             if (!state.present.some(Boolean)) grade(true);
             else {
                 ringsPractice(target, state, true, grade);
-                target.querySelectorAll("button")[ring * 2 + (direction > 0)].focus();
+                target.querySelectorAll("button")[(ring - 1) * 2 + (direction > 0)].focus();
             }
         });
         button.disabled = !active || !state.present[ring];

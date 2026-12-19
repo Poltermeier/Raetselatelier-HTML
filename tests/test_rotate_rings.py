@@ -19,7 +19,7 @@ def board(*kinds, owner=0, rods=()):
 
 class RotateRingsTests(unittest.TestCase):
     def test_socket_opens_with_the_runner_gap_and_blocks_its_owner(self):
-        view = board("normal", "normal", rods=[{"ring": 1, "cover": 2, "line": (0, 0, 0, 0)}])
+        view = board("normal", "normal")
         present = [True, True]
         # B runs through A's socket: A cannot turn while B hangs in it.
         self.assertFalse(turnable(view, present, 0))
@@ -29,12 +29,28 @@ class RotateRingsTests(unittest.TestCase):
         # Only the runner's gap opens the socket, not the owner's.
         self.assertEqual(blockers(view, [4, 0], present, 0), [("link", 1)])
         self.assertEqual(blockers(view, [0, 4], present, 0), [])
-        # B is out of the socket, but the rod still holds it until its gap reaches the rod.
-        self.assertEqual(blockers(view, [0, 4], present, 1), [("rod", 0)])
-        self.assertEqual(settle(view, [0, 4], present), ([False, True], [0]))
-        self.assertEqual(settle(view, [0, 2], [False, True]), ([False, False], [1]))
+        # With B out of the socket both rings are free and slide off together.
+        self.assertEqual(settle(view, [0, 4], present), ([False, False], [0, 1]))
         # Once B has left, A can turn again.
         self.assertTrue(turnable(view, [True, False], 0))
+
+    def test_rods_stop_gaps_until_one_of_their_rings_is_gone(self):
+        rod = {"rings": (1, 2), "slots": (6, 2), "ends": ((0, 0), (0, 0))}
+        view = board("normal", "normal")
+        view["rings"].append({"x": 198, "y": 300, "kind": "normal", "name": "C", "color": 2})
+        view["neighbours"].append([])
+        view["rods"] = [rod]
+        present = [True, True, True]
+        # B's gap on 5 cannot turn counter-clockwise onto the rod end on 6.
+        self.assertIsNone(turn(view, [0, 5, 0], present, 1, -1))
+        self.assertIsNotNone(turn(view, [0, 5, 0], present, 1, 1))
+        # From 5 to 4 is one clockwise step, away from the rod.
+        self.assertEqual(signed_steps(view, present, 1, 5, 4), 1)
+        # From 7 to 5 the short way passes the rod end on 6, so B goes six steps the other way round.
+        self.assertEqual(signed_steps(view, present, 1, 7, 5), -6)
+        self.assertEqual(signed_steps(view, [True, True, False], 1, 7, 5), 2)
+        # Once ring C is gone, the rod falls away and B turns freely.
+        self.assertIsNotNone(turn(view, [0, 5, 0], [True, True, False], 1, -1))
 
     def test_disc_double_and_ratchet_rings(self):
         view = board("disc", "double")
@@ -46,8 +62,8 @@ class RotateRingsTests(unittest.TestCase):
         self.assertIsNone(turn(ratchet, [3, 0], [True, True], 0, 1))
         self.assertEqual(turn(ratchet, [3, 0], [True, True], 0, -1)[0], [4, 0])
         # Its plan only counts turns the ratchet can make: from 3 to 1 takes six counter-clockwise steps.
-        self.assertEqual(signed_steps(ratchet["rings"][0], 3, 1), -6)
-        self.assertEqual(signed_steps({"kind": "normal"}, 3, 1), 2)
+        self.assertEqual(signed_steps(ratchet, [True, True], 0, 3, 1), -6)
+        self.assertEqual(signed_steps(view, [True, True], 1, 3, 1), 2)
 
     def test_generated_boards_are_solvable_and_levels_differ(self):
         for level in ("mittel", "schwer"):
@@ -83,7 +99,8 @@ class RotateRingsTests(unittest.TestCase):
         self.assertEqual(p.check({0: (0, 2)}), ("invalid", []))
         # A detour of one full turn on a free ring still ends with every ring off the board.
         ring = next(i for i, r in enumerate(p.view["rings"])
-                    if r["kind"] == "normal" and turnable(p.view, [True]*len(p.view["rings"]), i))
+                    if r["kind"] == "normal" and turnable(p.view, [True]*len(p.view["rings"]), i)
+                    and not any(i in rod["rings"] for rod in p.view["rods"]))
         detour = [(ring, 1)] * SLOTS + moves
         self.assertEqual(p.check(dict(enumerate(detour)))[0], "correct")
         # Another player's order, found from a later position, also clears the board.

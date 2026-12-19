@@ -346,15 +346,15 @@ def rotate_rings_and_old_checkpoint(page):
     page.get_by_role("button", name="Rückgängig").click()
     expect(page.locator(".tk-role-status")).not_to_contain_text("2 Drehungen")
     names = [ring["name"] for ring in puzzle.view["rings"]]
-    clockwise = page.locator('[aria-label^="Ring "][aria-label$=" im Uhrzeigersinn drehen"]')
+    status = page.locator(".tk-role-status")
+    page.locator(".tk-role-board").focus()
     for number, (ring, direction) in enumerate(puzzle.solution.values(), 1):
-        # Wait for each answer of the engine, as labels follow the selected ring.
-        while (label := clockwise.get_attribute("aria-label")) != f"Ring {names[ring]} im Uhrzeigersinn drehen":
-            page.get_by_label("Nächsten Ring wählen", exact=True).click()
-            expect(clockwise).not_to_have_attribute("aria-label", label)
-        turn = "im Uhrzeigersinn" if direction > 0 else "gegen den Uhrzeigersinn"
-        page.get_by_label(f"Ring {names[ring]} {turn} drehen", exact=True).click()
-        expect(page.locator(".tk-role-status")).to_contain_text(
+        # Choose the ring with the arrow keys, waiting for each answer of the engine.
+        while (text := status.inner_text()) != f"Ring {names[ring]} gewählt · ↑ dreht im Uhrzeigersinn, ↓ dagegen":
+            page.keyboard.press("ArrowRight")
+            expect(status).not_to_have_text(text)
+        page.keyboard.press("ArrowUp" if direction > 0 else "ArrowDown")
+        expect(status).to_contain_text(
             f"{number} {'Drehung' if number == 1 else 'Drehungen'}" if number < len(puzzle.solution) else "Richtig")
     expect(page.locator(".tk-role-success")).to_be_visible()
     # A Gruppen checkpoint from before the revised theme catalog.

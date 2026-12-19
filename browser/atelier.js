@@ -3,9 +3,9 @@ import { notepad } from "./notepad.js?v=15";
 import puzzles from "./catalog-data.js?v=16";
 import { preview } from "./previews.js?v=18";
 import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=30";
-import { englishRules } from "./game-rules.js?v=31";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=80";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=28";
+import { englishRules } from "./game-rules.js?v=32";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=81";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=29";
 import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=27";
 
 
