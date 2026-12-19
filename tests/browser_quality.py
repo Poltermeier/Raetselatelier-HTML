@@ -329,7 +329,11 @@ def rotate_rings_and_old_checkpoint(page):
 
     ring = next(i for i in range(len(present)) if view["rings"][i]["kind"] == "normal" and keeps_every_ring(i))
     surface = page.locator(".tk-role-board .tk-canvas-surface")
-    box = surface.bounding_box()
+    surface.scroll_into_view_if_needed()
+    # Wait until the board stops moving after the hint closed, so the drag stays on the ring.
+    box = None
+    while box != (box := surface.bounding_box()):
+        page.wait_for_timeout(150)
     # The board backdrop spans x 8 to 404 and starts at y 4; the adapter zooms its coordinates.
     x1, y1, x2, _ = canvas_items(page.locator(".tk-role-board"), "rings-backdrop")[0]
     scale = (x2 - x1) / 396
