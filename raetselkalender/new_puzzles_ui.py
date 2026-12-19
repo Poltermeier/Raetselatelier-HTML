@@ -32,7 +32,8 @@ class NewPuzzlesUI(RotateRingsUI):
         if self.puzzle.view["mode"] == "friedman":
             return {"expression": ""}
         if self.puzzle.view["mode"] == "rotate-rings":
-            return {"board": list(self.puzzle.view["initial"]), "moves": []}
+            return {"orient": list(self.puzzle.view["initial"]), "present": [True]*len(self.puzzle.view["rings"]),
+                    "moves": []}
         return {"board": self.puzzle.view["initial"], "moves": []}
 
     def render_new_activity(self):
@@ -253,7 +254,7 @@ class NewPuzzlesUI(RotateRingsUI):
     def on_new_activity_change(self):
         self.paint_activity()
         if self.puzzle.view["mode"] == "rotate-rings":
-            solved = not any(self.activity_state["board"])
+            solved = not any(self.activity_state["present"])
             text = self.rings_status()
         elif self.puzzle.view["mode"] == "schaltmatrix":
             solved = not self.activity_state["board"]

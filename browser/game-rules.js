@@ -21,7 +21,7 @@ schachaufstellung|Place the king, queen, rook, bishop and knight so that none at
 friedman-zahlen|Write the target number as an expression using its own digits in the same order. You may use +, −, ×, /, parentheses, powers such as 2^3, and adjacent digits joined as a larger number. Exponents must be integers. Use at least one operation.
 summe-produkt|Fill the matrix with distinct positive integers. All rows must have the same sum and all columns must have the same product.
 twiddle|Put the numbers 1 to {tiles} in order, reading rows from the top left. Choose a direction and use the round buttons to rotate a {block} block by 90 degrees.
-rotate-rings|Turn the {rings} rings until every gap sits at the exit at the top and the core is free. Each turn moves the ring one step and carries its linked rings along – ↻ in the same direction, ↺ in the opposite direction.{cycle}
+rotate-rings|Free every ring from the board. Tap a ring to turn it one step. Two interlocked rings come apart as soon as one of their gaps sits on a shared crossing. A ring only gets off a rod through its own gap. Once a ring is open everywhere, it slides off. Gray rings are rigid, double rings have two gaps, and locked rings only turn once their key is free.{gears}
 rechenfreude|Each symbol stands for a different number from 1 to 9. A symbol has the same value wherever it appears. Find the values from the four equations, then calculate the final expression. Multiplication and division come before addition and subtraction. All divisions have no remainder.
 perlenschnursudoku|Use digits 1 to 9 exactly once in every row, column, long diagonal and string of pearls. The nine strings contain nine pearls each. The two colored diagonals share the center cell. There are no additional box constraints.
 kistenguck|Place exactly seven boxes. Click a cell to place or remove one. Empty cells count as clear and can be crossed out using Notes. Leave the four colored clue cells empty. Each clue counts all boxes in its row and column in all four directions. Boxes do not hide one another.
@@ -148,8 +148,7 @@ const quantities = {
         text.includes("eigene Kombinationen") ? " You can weigh your own combinations against one another." : "" },
     distance: { points: /1 bis (\d+)/ },
     twiddle: { tiles: /1 bis (\d+)/, block: /(\d+\s*×\s*\d+)[- ]Block/ },
-    "rotate-rings": { rings: /die (\d+) Ringe/, cycle: (text) => text.includes("gegenseitig") ?
-        " Some rings move each other." : "" },
+    "rotate-rings": { gears: (text) => text.includes("Zahnringe") ? " Gear rings turn their neighbors the other way." : "" },
     "breite-plus-hoehe": { dimensions: /(\d+\s*×\s*\d+)/ },
     "rinjin-sudoku": { range: /1\s*[-–]\s*(\d+)/ },
     hidato: { lastNumber: /1 bis (\d+)/ },

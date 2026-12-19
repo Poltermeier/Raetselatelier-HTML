@@ -200,12 +200,6 @@ jede genau einmal|use each exactly once
 Wähle den gefalteten Würfel|Choose the folded cube
 gegen den Uhrzeigersinn|counterclockwise
 im Uhrzeigersinn|clockwise
-einen Schritt im Uhrzeigersinn|one step clockwise
-einen Schritt gegen den Uhrzeigersinn|one step counterclockwise
-bewegt nur sich selbst|moves only itself
-↻ gleiche Richtung · ↺ Gegenrichtung|↻ same direction · ↺ opposite direction
-Ausgang|Exit
-Alle Lücken stehen am Ausgang.|Every gap is at the exit.
 keine Wiederholung|no repeats
 Keine falschen Eingaben gefunden.|No incorrect entries found.
 1 Fehler gefunden.|Found one mistake.
@@ -657,19 +651,6 @@ Der Stich geht an {person}.|{person} wins the trick.
 {person} holt alle 26 Punkte.|{person} takes all 26 points.
 Lösungsweg · {n} von {total} Drehungen|Solution · {n} of {total} rotations
 Lösungsweg · {n} von {total} Drehungen · als Nächstes {next}|Solution · {n} of {total} rotations · next {next}
-{n} Drehungen · {a} von {b} Lücken am Ausgang · kürzester Weg {m}|{n} turns · {a} of {b} gaps at the exit · shortest solution {m}
-{n} Drehung · {a} von {b} Lücken am Ausgang · kürzester Weg {m}|{n} turn · {a} of {b} gaps at the exit · shortest solution {m}
-nimmt mit: {links}|carries along: {links}
-{n} Schritte im Uhrzeigersinn|{n} steps clockwise
-{n} Schritte gegen den Uhrzeigersinn|{n} steps counterclockwise
-Ring {ring} im Uhrzeigersinn drehen|Turn ring {ring} clockwise
-Ring {ring} gegen den Uhrzeigersinn drehen|Turn ring {ring} counterclockwise
-Ring {ring} wird nur von seinen eigenen Tasten bewegt. Wie weit steht seine Lücke vom Ausgang entfernt?|Only ring {ring}’s own buttons move it. How far is its gap from the exit?
-Die Ringe innerhalb von Ring {ring} stehen schon richtig. Welche Tasten bewegen diesen Ring jetzt noch?|The rings inside ring {ring} are already aligned. Which buttons still move this ring?
-Ring {ring} muss noch gedreht werden. Die Reihenfolge der Drehungen ist egal – entscheidend ist, wie oft jede Taste insgesamt gedreht wird.|Ring {ring} still needs turning. The order of the turns does not matter – what counts is how often each button is turned in total.
-Ring {ring} wird nur von seinen eigenen Tasten bewegt. Drehe ihn {move}.|Only ring {ring}’s own buttons move it. Turn it {move}.
-Die inneren Ringe sind ausgerichtet, also soll keine ihrer Tasten mehr gedreht werden. Dann bleibt nur Ring {ring} selbst: Drehe ihn {move}.|The inner rings are aligned, so none of their buttons should be turned any more. That leaves ring {ring} itself: turn it {move}.
-Jede Lücke muss um ihren Abstand zurück, und jede Taste zählt bei allen Ringen mit, die sie bewegt. Daraus folgt eindeutig: Ring {ring} braucht insgesamt noch {move}.|Each gap must travel back by its distance, and each button counts for every ring it moves. This determines uniquely that ring {ring} still needs {move} in total.
 Das Wort braucht zwischen {min} und {max} Buchstaben.|The word must have between {min} and {max} letters.
 Das Wort braucht genau {n} Buchstaben.|The word must have exactly {n} letters.
 {letter} muss im Wort vorkommen.|The word must include {letter}.

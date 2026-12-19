@@ -1,43 +1,51 @@
-"""Concentric rings with turn buttons, ring clicks and a replayable solution."""
-from math import cos, radians, sin
+"""Interlocked rings on a board: tap to turn, buttons for keyboard play, replayable solution."""
+from math import cos, hypot, radians, sin
 
-from .rotate_rings import RING_NAMES, acyclic, apply_turns, required_turns
+from .assistance_ui import BLUE, TIP
+from .rotate_rings import (GAP_HALF, SLOTS, STEP, SPACING, TOP, angle_at, blockers, gaps, next_release,
+                           turn, turnable)
 
 INK, MUTED, ACCENT = "#233a32", "#63736a", "#27644c"
-RING_COLORS = ("#27644c", "#17619b", "#b0662a", "#7a4f9a")
-CENTER_X, CENTER_Y = 206, 194
-ROWS_TOP, ROW_HEIGHT = 362, 48
+RING_COLORS = ("#2f7d5b", "#1f6aa5", "#c0672c", "#7a4f9a", "#b23a4f", "#2a8c95", "#8a7a1f", "#4e5fb8")
+RIGID, ROD, BOLT = "#8d9691", "#76604a", "#4b3d30"
+LOCK_COLORS = ("#c9962b", "#c2447a")
+BAND = 9
 
 
-def move_text(steps):
-    direction = "im Uhrzeigersinn" if steps > 0 else "gegen den Uhrzeigersinn"
+def steps_text(steps, german=True):
     count = abs(steps)
-    return f"einen Schritt {direction}" if count == 1 else f"{count} Schritte {direction}"
+    if german:
+        direction = "im Uhrzeigersinn" if steps > 0 else "gegen den Uhrzeigersinn"
+        return f"einen Schritt {direction}" if count == 1 else f"{count} Schritte {direction}"
+    direction = "clockwise" if steps > 0 else "counterclockwise"
+    return f"one step {direction}" if count == 1 else f"{count} steps {direction}"
+
+
+def signed_turns(current, target):
+    """Clockwise steps (negative: counter-clockwise) from one orientation to another."""
+    ahead = (current - target) % SLOTS
+    return ahead if ahead <= SLOTS // 2 else ahead - SLOTS
 
 
 class RotateRingsUI:
-    def ring_radius(self, ring):
-        rings = self.puzzle.view["rings"]
-        step = 30 if rings == 4 else 38
-        return 50 + ring*step
-
-    def ring_rows_bottom(self):
-        return ROWS_TOP + self.puzzle.view["rings"]*ROW_HEIGHT
+    def rings_board_bottom(self):
+        return TOP + (self.puzzle.view["rows"]-1)*SPACING + self.puzzle.view["radius"] + 26
 
     def render_rotate_rings(self):
-        view = self.puzzle.view
         self.rings_step = 0
         self.rings_replay = ()
-        self.ring_buttons = {}
-        for ring in range(view["rings"]):
-            y = ROWS_TOP + ring*ROW_HEIGHT + ROW_HEIGHT/2
-            for x, direction, glyph in ((300, -1, "↺"), (356, 1, "↻")):
-                self.ring_buttons[ring, direction] = self.activity_button(
-                    glyph, lambda ring=ring, direction=direction: self.turn_ring(ring, direction),
-                    x, y, 48, height=38, style="TButton", tags=("rings-play", f"ring-button:{ring}"))
-        bottom = self.ring_rows_bottom()
+        self.rings_selected = 0
+        y = self.rings_board_bottom() + 26
+        self.ring_controls = {
+            name: self.activity_button(glyph, command, x, y, 52, height=40, style="TButton", tags=("rings-play",))
+            for name, glyph, command, x in (
+                ("previous", "◀", lambda: self.select_ring(-1), 86),
+                ("next", "▶", lambda: self.select_ring(1), 146),
+                ("counter", "↺", lambda: self.turn_ring(self.rings_selected, -1), 266),
+                ("clockwise", "↻", lambda: self.turn_ring(self.rings_selected, 1), 326),
+            )}
         self.rings_navigation = [
-            self.activity_button(label, lambda op=op: self.navigate_rings(op), 59+i*98, bottom+34, 88,
+            self.activity_button(label, lambda op=op: self.navigate_rings(op), 59+i*98, y, 88,
                                  tags=("rings-replay",), style="TButton")
             for i, (label, op) in enumerate((("Anfang", 0), ("Zurück", -1), ("Weiter", 1), ("Ziel", 2)))
         ]
@@ -45,40 +53,78 @@ class RotateRingsUI:
         self.canvas.bind("<Button-3>", lambda event: self.click_rings(event, direction=-1))
         self.paint_rotate_rings()
 
+    # -- interaction -------------------------------------------------------
+    def rings_state(self):
+        if self.showing_solution:
+            return self.rings_replay[self.rings_step]
+        return self.activity_state["orient"], self.activity_state["present"]
+
     def ring_at(self, event):
+        view = self.puzzle.view
         x, y = self.canvas.canvasx(event.x), self.canvas.canvasy(event.y)
-        distance = ((x-CENTER_X)**2 + (y-CENTER_Y)**2) ** .5
-        ring = min(range(self.puzzle.view["rings"]), key=lambda i: abs(self.ring_radius(i)-distance))
-        return ring if abs(self.ring_radius(ring)-distance) <= 13 else None
+        _, present = self.rings_state()
+        options = [(abs(hypot(x-ring["x"], y-ring["y"]) - view["radius"]), hypot(x-ring["x"], y-ring["y"]), i)
+                   for i, ring in enumerate(view["rings"]) if present[i]]
+        band = [option for option in options if option[0] <= 12]
+        if band:
+            return min(band)[2]
+        inside = [option for option in options if option[1] <= view["radius"]*.7]
+        return min(inside, key=lambda option: option[1])[2] if inside else None
 
     def click_rings(self, event, direction=1):
         if self.busy or self.showing_solution:
             return
         ring = self.ring_at(event)
         if ring is not None:
+            self.rings_selected = ring
             self.turn_ring(ring, direction)
 
-    def turn_ring(self, ring, direction):
-        if self.busy or self.showing_solution or not any(self.activity_state["board"]):
+    def select_ring(self, offset, paint=True):
+        if self.busy or self.showing_solution:
+            return
+        present = self.activity_state["present"]
+        index = self.rings_selected
+        for _ in range(len(present)):
+            index = (index + offset) % len(present)
+            if present[index]:
+                self.rings_selected = index
+                break
+        if paint:
+            self.paint_activity()
+
+    def turn_ring(self, index, direction):
+        state = self.activity_state
+        if self.busy or self.showing_solution or not state["present"][index]:
             return
         view = self.puzzle.view
-        turns = [0]*view["rings"]
-        turns[ring] = direction
-        self.activity_state["board"] = list(apply_turns(self.activity_state["board"], view["matrix"], turns, view["slots"]))
-        self.activity_state["moves"].append([ring, direction])
+        step = turn(view, state["orient"], state["present"], index, direction)
+        if step is None:
+            ring = view["rings"][index]
+            name = ring["name"]
+            if ring["kind"] == "locked":
+                key = view["rings"][ring["key"]]["name"]
+                text = self.discovery_text(
+                    f"Ring {name} ist noch verschlossen. Sein Schlüssel steckt in Ring {key}.",
+                    f"Ring {name} is still locked. Its key is inside ring {key}.")
+            else:
+                text = self.discovery_text(f"Ring {name} ist starr und lässt sich nicht drehen.",
+                                           f"Ring {name} is rigid and cannot be turned.")
+            self.paint_activity()
+            self.status.configure(text=text, foreground=INK)
+            return
+        state["orient"], state["present"] = list(step[0]), list(step[1])
+        state["moves"].append([index, direction])
+        if not state["present"][index] and any(state["present"]):
+            self.select_ring(1, paint=False)
         self.on_change()
-
-    def rings_solution_moves(self):
-        return tuple((int(ring), 1 if steps > 0 else -1)
-                     for ring, steps in self.puzzle.solution.items() for _ in range(abs(steps)))
 
     def prepare_rings_solution(self):
         view = self.puzzle.view
-        replay = [tuple(view["initial"])]
-        for ring, direction in self.rings_solution_moves():
-            turns = [0]*view["rings"]
-            turns[ring] = direction
-            replay.append(apply_turns(replay[-1], view["matrix"], turns, view["slots"]))
+        orient, present = list(view["initial"]), [True]*len(view["rings"])
+        replay = [(orient, present)]
+        for ring, direction in self.puzzle.solution.values():
+            orient, present = turn(view, orient, present, ring, direction)
+            replay.append((orient, present))
         self.rings_replay = tuple(replay)
         self.rings_step = 0
 
@@ -89,111 +135,212 @@ class RotateRingsUI:
             self.paint_activity()
             self.status.configure(text=f"Lösungsweg · {self.rings_step} von {last} Drehungen", foreground=INK)
 
-    def ring_links_text(self, ring):
-        links = [f"{RING_NAMES[target]} {'↻' if sign > 0 else '↺'}"
-                 for source, target, sign in self.puzzle.view["links"] if source == ring]
-        return f"nimmt mit: {' · '.join(links)}" if links else "bewegt nur sich selbst"
+    # -- drawing -----------------------------------------------------------
+    def ring_color(self, index):
+        ring = self.puzzle.view["rings"][index]
+        return RIGID if ring["kind"] == "rigid" else RING_COLORS[index % len(RING_COLORS)]
+
+    def draw_ring_band(self, index, orient, tags):
+        view = self.puzzle.view
+        ring, radius = view["rings"][index], view["radius"]
+        x, y = ring["x"], ring["y"]
+        openings = sorted(gaps(ring, orient[index]))
+        color = self.ring_color(index)
+        if len(openings) == 1:
+            spans = [(openings[0]*STEP + GAP_HALF, 360 - 2*GAP_HALF)]
+        else:
+            spans = [(a*STEP + GAP_HALF, 180 - 2*GAP_HALF) for a in openings]
+        for start, extent in spans:
+            self.canvas.create_arc(x-radius, y-radius, x+radius, y+radius, start=start, extent=extent,
+                                   style="arc", outline=color, width=BAND, tags=(*tags, f"ring:{index}"))
+        if ring["kind"] == "gear":
+            for k in range(SLOTS):
+                a = radians(k*STEP + STEP/2)
+                inner, outer = radius + BAND/2 - 1, radius + BAND/2 + 4
+                self.canvas.create_line(x + inner*cos(a), y - inner*sin(a), x + outer*cos(a), y - outer*sin(a),
+                                        fill=color, width=4, tags=tags)
+        if ring["kind"] == "double":
+            inner = radius - BAND/2 - 3
+            for start, extent in spans:
+                self.canvas.create_arc(x-inner, y-inner, x+inner, y+inner, start=start, extent=extent,
+                                       style="arc", outline=color, width=2, tags=tags)
+
+    def ring_segment(self, index, angle, orient, tags):
+        """A short piece of a ring drawn on top, so crossings look interlocked."""
+        view = self.puzzle.view
+        ring, radius = view["rings"][index], view["radius"]
+        if any(abs((g*STEP - angle + 180) % 360 - 180) <= GAP_HALF + 8 for g in gaps(ring, orient[index])):
+            return
+        x, y = ring["x"], ring["y"]
+        self.canvas.create_arc(x-radius, y-radius, x+radius, y+radius, start=angle-11, extent=22, style="arc",
+                               outline=self.ring_color(index), width=BAND, tags=tags)
+
+    def draw_lock(self, x, y, color, tags):
+        self.canvas.create_arc(x-6, y-13, x+6, y-1, start=0, extent=180, style="arc", outline=color, width=3,
+                               tags=tags)
+        self.canvas.create_rectangle(x-9, y-6, x+9, y+7, fill=color, outline="", tags=tags)
+        self.canvas.create_oval(x-2, y-2, x+2, y+2, fill="#fffef9", outline="", tags=tags)
+
+    def draw_key(self, x, y, color, tags):
+        self.canvas.create_oval(x-12, y-5, x-2, y+5, outline=color, width=3, tags=tags)
+        self.canvas.create_line(x-2, y, x+12, y, fill=color, width=3, tags=tags)
+        self.canvas.create_line(x+7, y, x+7, y+6, fill=color, width=3, tags=tags)
+        self.canvas.create_line(x+11, y, x+11, y+5, fill=color, width=3, tags=tags)
 
     def paint_rotate_rings(self):
         view = self.puzzle.view
-        rings, slots = view["rings"], view["slots"]
-        board = self.rings_replay[self.rings_step] if self.showing_solution else self.activity_state["board"]
-        solved = not any(board)
+        orient, present = self.rings_state()
         tags = ("activity-board",)
-        outer = self.ring_radius(rings-1)
-        self.canvas.create_oval(CENTER_X-outer-22, CENTER_Y-outer-22, CENTER_X+outer+22, CENTER_Y+outer+22,
-                                fill="#edf3ee", outline="#bbcdc1", width=2, tags=tags)
-        self.canvas.create_rectangle(CENTER_X-11, CENTER_Y-outer-22, CENTER_X+11, CENTER_Y,
-                                     fill="#f8e7b4" if solved else "#fffef9", outline="", tags=tags)
-        self.canvas.create_polygon(CENTER_X-12, CENTER_Y-outer-36, CENTER_X+12, CENTER_Y-outer-36,
-                                   CENTER_X, CENTER_Y-outer-24, fill=ACCENT, outline="", tags=tags)
-        self.word_text(CENTER_X+18, CENTER_Y-outer-41, "Ausgang", size=10, color=MUTED)
-        width = 360/slots
-        for slot in range(1, slots):
-            # Rim marks count the steps between a gap and the exit.
-            angle = radians(90 - slot*width)
-            x, y = CENTER_X + (outer+13)*cos(angle), CENTER_Y - (outer+13)*sin(angle)
-            self.canvas.create_oval(x-2.5, y-2.5, x+2.5, y+2.5, fill="#9db5a6", outline="", tags=tags)
-        for ring in range(rings):
-            radius = self.ring_radius(ring)
-            box = (CENTER_X-radius, CENTER_Y-radius, CENTER_X+radius, CENTER_Y+radius)
-            gap = 90 - board[ring]*width
-            half = width*.34
-            color = RING_COLORS[ring]
-            self.canvas.create_arc(*box, start=gap+half, extent=360-2*half, style="arc", outline=color,
-                                   width=14, tags=(*tags, f"ring:{ring}"))
-            label_angle = gap + 180
-            lx = CENTER_X + radius*cos(radians(label_angle))
-            ly = CENTER_Y - radius*sin(radians(label_angle))
-            self.canvas.create_text(lx, ly, text=RING_NAMES[ring], fill="#ffffff", font=("Helvetica", 10, "bold"),
-                                    tags=tags)
-        core = 24
-        self.canvas.create_oval(CENTER_X-core, CENTER_Y-core, CENTER_X+core, CENTER_Y+core,
-                                fill="#f0ca6c" if solved else "#e4ede6", outline="#8a6d1f" if solved else "#96b09b",
-                                width=2, tags=tags)
-        self.canvas.create_text(CENTER_X, CENTER_Y, text="★" if solved else "●", fill="#8a6d1f" if solved else MUTED,
-                                font=("Helvetica", 16, "bold"), tags=tags)
+        radius = view["radius"]
+        bottom = self.rings_board_bottom()
+        self.canvas.create_rectangle(10, 4, 402, bottom-2, fill="#f2f0e6", outline="#d9d3bf", width=2, tags=tags)
+        rods = [rod for rod in view["rods"] if any(present[i] for i in rod["rings"])]
+        for rod in rods:
+            x1, y1, x2, y2 = rod["line"]
+            self.canvas.create_line(x1, y1, x2, y2, fill=ROD, width=7, capstyle="round", tags=tags)
+            for x, y in ((x1, y1), (x2, y2)):
+                self.canvas.create_oval(x-7, y-7, x+7, y+7, fill=BOLT, outline="", tags=tags)
+        for index in range(len(present)):
+            if present[index]:
+                self.draw_ring_band(index, orient, tags)
+        rings = view["rings"]
+        for link in view["links"]:
+            i, j = link["rings"]
+            if present[i] and present[j]:
+                first, second = link["points"]
+                self.ring_segment(i, angle_at((rings[i]["x"], rings[i]["y"]), first), orient, tags)
+                self.ring_segment(j, angle_at((rings[j]["x"], rings[j]["y"]), second), orient, tags)
+        for rod in rods:
+            x1, y1, x2, y2 = rod["line"]
+            for index in rod["rings"]:
+                if not present[index]:
+                    continue
+                ring = rings[index]
+                # The rod passes over the ring on its left or upper side.
+                if y1 == y2 and 6 not in gaps(ring, orient[index]):
+                    self.canvas.create_line(ring["x"]-radius-7, y1, ring["x"]-radius+7, y1, fill=ROD, width=7,
+                                            tags=tags)
+                elif x1 == x2 and 3 not in gaps(ring, orient[index]):
+                    self.canvas.create_line(x1, ring["y"]-radius-7, x1, ring["y"]-radius+7, fill=ROD, width=7,
+                                            tags=tags)
+        locks = sorted(i for i, ring in enumerate(rings) if ring["kind"] == "locked")
+        for index, ring in enumerate(rings):
+            if not present[index]:
+                continue
+            x, y = ring["x"], ring["y"]
+            if ring["kind"] == "locked" and present[ring["key"]]:
+                self.draw_lock(x, y+12, LOCK_COLORS[locks.index(index) % 2], tags)
+            if ring["kind"] == "key":
+                self.draw_key(x, y+12, LOCK_COLORS[locks.index(ring["lock"]) % 2], tags)
+            if ring["kind"] == "rigid":
+                self.canvas.create_oval(x-6, y+6, x+6, y+18, fill=BOLT, outline="", tags=tags)
+                self.canvas.create_line(x-4, y+12, x+4, y+12, fill="#d8d2c4", width=2, tags=tags)
+            self.canvas.create_oval(x-9, y-17, x+9, y+1, fill="#fffef9", outline="", tags=tags)
+            self.canvas.create_text(x, y-8, text=ring["name"], fill=INK, font=("Helvetica", 11, "bold"),
+                                    tags=(*tags, f"ring-name:{index}"))
+        outer = radius + BAND/2 + 6
+        if not self.showing_solution and any(present) and present[self.rings_selected]:
+            ring = rings[self.rings_selected]
+            self.canvas.create_oval(ring["x"]-outer, ring["y"]-outer, ring["x"]+outer, ring["y"]+outer,
+                                    outline="#17619b", width=2, dash=(5, 3), tags=tags)
         following = None
         if self.showing_solution and self.rings_step < len(self.rings_replay)-1:
-            following = self.rings_solution_moves()[self.rings_step]
-        for ring in range(rings):
-            top = ROWS_TOP + ring*ROW_HEIGHT
-            highlight = following is not None and following[0] == ring
-            self.canvas.create_rectangle(16, top+3, 396, top+ROW_HEIGHT-3, fill="#f1f5ed",
-                                         outline="#17619b" if highlight else "#d2ddd5", width=3 if highlight else 1,
-                                         tags=(*tags, f"ring-row:{ring}"))
-            self.canvas.create_oval(28, top+15, 46, top+33, fill=RING_COLORS[ring], outline="", tags=tags)
-            aligned = "✓" if board[ring] == 0 else ""
-            self.word_text(54, top+8, f"Ring {RING_NAMES[ring]} {aligned}".strip(), size=12, bold=True)
-            self.word_text(54, top+27, self.ring_links_text(ring), size=10, color=MUTED, width=210)
-        bottom = self.ring_rows_bottom()
+            following = self.puzzle.solution[str(self.rings_step)]
+            ring = rings[following[0]]
+            self.canvas.create_oval(ring["x"]-outer, ring["y"]-outer, ring["x"]+outer, ring["y"]+outer,
+                                    outline="#17619b", width=3, tags=tags)
+        if not any(present):
+            self.canvas.create_text(206, bottom/2, text="★", fill="#c9962b", font=("Helvetica", 54, "bold"),
+                                    tags=tags)
         self.update_activity_controls()
         self.canvas.itemconfigure("rings-play", state="hidden" if self.showing_solution else "normal")
         self.update_activity_solution_navigation("rings-replay", self.rings_navigation,
                                                  self.rings_step, len(self.rings_replay)-1)
-        if solved and not self.showing_solution:
-            for button in self.ring_buttons.values():
-                button.configure(state="disabled")
+        if not any(present) and not self.showing_solution:
+            for control in self.ring_controls.values():
+                control.configure(state="disabled")
+        y = bottom + 58
         if self.showing_solution:
             text = f"Lösungsweg · {self.rings_step} von {len(self.rings_replay)-1} Drehungen"
             if following:
-                text += f" · als Nächstes Ring {RING_NAMES[following[0]]} {'↻' if following[1] > 0 else '↺'}"
-            self.word_text(22, bottom+62, text, size=12, color=MUTED)
-        else:
-            self.word_text(22, bottom+8, "↻ gleiche Richtung · ↺ Gegenrichtung", size=10, color=MUTED)
-        self.canvas.configure(scrollregion=(0, 0, 412, bottom+92), cursor="hand2")
+                text += f" · als Nächstes Ring {rings[following[0]]['name']} {'↻' if following[1] > 0 else '↺'}"
+            self.word_text(22, y, text, size=12, color=MUTED)
+        elif any(present):
+            self.canvas.create_text(206, bottom+26, text=rings[self.rings_selected]["name"], fill=INK,
+                                    font=("Helvetica", 15, "bold"), tags=tags)
+            self.word_text(22, y, self.discovery_text(
+                "Tippe einen Ring an, um ihn im Uhrzeigersinn zu drehen, oder wähle ihn mit ◀ ▶.",
+                "Tap a ring to turn it clockwise, or choose it with ◀ ▶."), size=10, color=MUTED, width=370)
+        self.label_ring_controls()
+        self.canvas.configure(scrollregion=(0, 0, 412, y+40), cursor="hand2")
 
+    def label_ring_controls(self):
+        pass
+
+    # -- status and hints --------------------------------------------------
     def rings_status(self):
-        board = self.activity_state["board"]
-        aligned = sum(position == 0 for position in board)
+        present = self.activity_state["present"]
         moves = len(self.activity_state["moves"])
-        return (f"{moves} {'Drehung' if moves == 1 else 'Drehungen'} · {aligned} von {len(board)} Lücken am Ausgang "
-                f"· kürzester Weg {self.puzzle.view['minimum']}")
+        removed = len(present) - sum(present)
+        return self.discovery_text(
+            f"{moves} {'Drehung' if moves == 1 else 'Drehungen'} · {removed} von {len(present)} Ringen gelöst",
+            f"{moves} {'turn' if moves == 1 else 'turns'} · {removed} of {len(present)} rings freed")
 
     def rings_hint(self):
         view = self.puzzle.view
-        board = self.activity_state["board"]
-        if not any(board):
-            return "Alle Lücken stehen am Ausgang."
-        turns = required_turns(board, view["inverse"], view["slots"])
-        outward = acyclic(view["rings"], view["links"])
-        if outward:
-            ring = next(i for i, steps in enumerate(turns) if steps)
-        else:
-            ring = min((i for i, steps in enumerate(turns) if steps), key=lambda i: (abs(turns[i]), i))
-        name, steps = RING_NAMES[ring], turns[ring]
-        self.mark_hint_target("ring-row", ring)
+        orient, present = self.activity_state["orient"], self.activity_state["present"]
+        if not any(present):
+            return self.discovery_text("Alle Ringe sind gelöst.", "Every ring is free.")
+        found = next_release(view, orient, present)
+        if found is None:
+            return None
+        _, index, plan = found
+        rings = view["rings"]
+        name = rings[index]["name"]
+        for marked in plan if self.hint_stage else (index,):
+            ring = rings[marked]
+            outer = view["radius"] + BAND/2 + 3
+            self.canvas.create_oval(ring["x"]-outer, ring["y"]-outer, ring["x"]+outer, ring["y"]+outer,
+                                    outline=BLUE, width=3, tags=(TIP,))
+        holding = blockers(view, orient, present, index)
+        partners = sorted(rings[other]["name"] for kind, other in holding if kind == "link")
+        on_rod = any(index in rod["rings"] for rod in view["rods"])
         if not self.hint_stage:
-            if outward and ring == 0:
-                return f"Ring {name} wird nur von seinen eigenen Tasten bewegt. Wie weit steht seine Lücke vom Ausgang entfernt?"
-            if outward:
-                return f"Die Ringe innerhalb von Ring {name} stehen schon richtig. Welche Tasten bewegen diesen Ring jetzt noch?"
-            return (f"Ring {name} muss noch gedreht werden. Die Reihenfolge der Drehungen ist egal – "
-                    "entscheidend ist, wie oft jede Taste insgesamt gedreht wird.")
-        if outward and ring == 0:
-            return f"Ring {name} wird nur von seinen eigenen Tasten bewegt. Drehe ihn {move_text(steps)}."
-        if outward:
-            return (f"Die inneren Ringe sind ausgerichtet, also soll keine ihrer Tasten mehr gedreht werden. "
-                    f"Dann bleibt nur Ring {name} selbst: Drehe ihn {move_text(steps)}.")
-        return (f"Jede Lücke muss um ihren Abstand zurück, und jede Taste zählt bei allen Ringen mit, die sie bewegt. "
-                f"Daraus folgt eindeutig: Ring {name} braucht insgesamt noch {move_text(steps)}.")
+            de, en = f"Ring {name} kann als Nächstes frei werden.", f"Ring {name} can be freed next."
+            if len(partners) == 1:
+                de += f" Er ist noch mit {partners[0]} verhakt. Auf eine der beiden Kreuzungen gehört eine Lücke."
+                en += f" It is still hooked into {partners[0]}. One of their two crossings needs a gap."
+            elif partners:
+                de += (f" Er ist noch mit {', '.join(partners)} verhakt. "
+                       "Zu jedem dieser Ringe braucht er eine offene Kreuzung.")
+                en += (f" It is still hooked into {', '.join(partners)}. "
+                       "Each of these rings needs an open crossing with it.")
+            if on_rod:
+                de += " Von der Stange kommt er nur mit seiner eigenen Lücke los."
+                en += " Only its own gap gets it off the rod."
+            if not turnable(view, present, index):
+                de += " Er selbst lässt sich nicht drehen, also müssen sich die Nachbarn öffnen."
+                en += " It cannot turn itself, so its neighbors must open towards it."
+            return self.discovery_text(de, en)
+        steps_de, steps_en = [], []
+        for other in sorted(plan, key=lambda i: (rings[i]["kind"] != "gear", i != index, i)):
+            steps = signed_turns(orient[other], plan[other])
+            if not steps:
+                continue
+            if other == index:
+                covered = [rings[link["rings"][link["rings"][0] == index]]["name"] for link in view["links"]
+                           if index in link["rings"]
+                           and gaps(rings[index], plan[index]) & set(link["cover"][link["rings"].index(index)])]
+                why_de, why_en = (("Lücke auf die Stange", "gap onto the rod") if on_rod else
+                                  (f"Lücke zur Kreuzung mit {covered[0]}", f"gap onto the crossing with {covered[0]}")
+                                  if covered else ("Lücke auf eine Kreuzung", "gap onto a crossing"))
+            else:
+                why_de, why_en = f"Lücke zur Kreuzung mit {name}", f"gap onto the crossing with {name}"
+            steps_de.append(f"Ring {rings[other]['name']} {steps_text(steps)} ({why_de})")
+            steps_en.append(f"ring {rings[other]['name']} {steps_text(steps, False)} ({why_en})")
+        de = f"Drehe {', dann '.join(steps_de)}. Danach gleitet Ring {name} heraus."
+        en = f"Turn {', then '.join(steps_en)}. Ring {name} then slides off."
+        if len(steps_de) > 1 and any(rings[i]["kind"] == "gear" and signed_turns(orient[i], plan[i]) for i in plan):
+            de += " Den Zahnring zuerst, weil er seine Nachbarn mitdreht."
+            en += " Turn the gear ring first, as it moves its neighbors."
+        return self.discovery_text(de, en)

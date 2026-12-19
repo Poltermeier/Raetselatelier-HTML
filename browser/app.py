@@ -18,7 +18,6 @@ from raetselkalender.preferences import normalize_preferences
 from raetselkalender.paired_maze import MAZE_TITLES, MOVE_NAMES, WAIT, generate_maze
 from raetselkalender.sequence_ui import PADS
 from raetselkalender.switch_matrix import SWITCH_GLYPHS
-from raetselkalender.rotate_rings import RING_NAMES
 from raetselkalender.word_games import display_word
 from raetselkalender.placement_puzzles import PIECE_NAMES
 from raetselkalender.deduction_ui import CASE_COLORS
@@ -264,10 +263,17 @@ class BrowserApp(gui.App):
         elif self.puzzle.view["mode"] == "twiddle":
             for (r, c), button in self.twiddle_buttons.items():
                 tk.send("label", button.id, f"Block drehen ab Zeile {r+1}, Spalte {c+1}")
-        elif self.puzzle.view["mode"] == "rotate-rings":
-            for (ring, direction), button in self.ring_buttons.items():
-                turn = "im Uhrzeigersinn" if direction > 0 else "gegen den Uhrzeigersinn"
-                tk.send("label", button.id, f"Ring {RING_NAMES[ring]} {turn} drehen")
+
+    def label_ring_controls(self):
+        name = self.puzzle.view["rings"][self.rings_selected]["name"]
+        labels = {
+            "previous": ("Vorherigen Ring wählen", "Choose the previous ring"),
+            "next": ("Nächsten Ring wählen", "Choose the next ring"),
+            "counter": (f"Ring {name} gegen den Uhrzeigersinn drehen", f"Turn ring {name} counterclockwise"),
+            "clockwise": (f"Ring {name} im Uhrzeigersinn drehen", f"Turn ring {name} clockwise"),
+        }
+        for key, (german, english) in labels.items():
+            tk.send("label", self.ring_controls[key].id, self.discovery_text(german, english))
 
     def label_switch(self, button, index, lit):
         row, col = divmod(index, self.puzzle.view["size"])

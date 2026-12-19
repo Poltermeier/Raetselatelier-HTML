@@ -313,10 +313,10 @@ const miniPuzzles = {
         render: switchPractice,
     },
     "rotate-rings": {
-        prompt: ["Bringe beide Lücken nach oben zum Ausgang. Ring A nimmt Ring B in dieselbe Richtung mit, Ring B dreht sich allein.",
-                 "Bring both gaps to the exit at the top. Ring A carries ring B in the same direction. Ring B turns on its own."],
-        why: ["Nur die Tasten von A bewegen A. Richte deshalb zuerst A aus und korrigiere danach B, auch wenn B dabei kurz verrutscht.",
-              "Only A's buttons move A. Align A first, then correct B, even if B slips out of place on the way."],
+        prompt: ["Löse beide Ringe. A und B sind verhakt, B hängt zusätzlich an der Stange. Drehe die Ringe mit den Tasten.",
+                 "Free both rings. A and B are interlocked, and B also hangs on the rod. Turn the rings with the buttons."],
+        why: ["Die Verbindung öffnet sich, wenn eine der beiden Lücken auf einer Kreuzung liegt. Von der Stange kommt B nur mit seiner eigenen Lücke los.",
+              "The link opens when one of the two gaps sits on a crossing. B only gets off the rod through its own gap."],
         render: ringsPractice,
     },
 };
@@ -616,45 +616,52 @@ function quoridorPractice(target, state, active, grade) {
 }
 
 function ringsPractice(target, state, active, grade) {
-    const slots = 4, names = ["A", "B"];
-    state.rings ??= [1, 0];
+    // Eight positions, counted counterclockwise from the right. A crosses B on its
+    // positions 1 and 7, B crosses A on 3 and 5, and the rod crosses B on 2 and 6.
+    const slots = 8, names = ["A", "B"], centers = [[52, 80], [100, 80]], radius = 34;
+    state.rings ??= [4, 0];
+    state.present ??= [true, true];
+    const free = () => {
+        const linkOpen = !state.present[0] || !state.present[1] || [1, 7].includes(state.rings[0]) || [3, 5].includes(state.rings[1]);
+        return [state.present[0] && !linkOpen, state.present[1] && !(linkOpen && [2, 6].includes(state.rings[1]))];
+    };
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 160 160");
     svg.setAttribute("width", "160");
     svg.setAttribute("height", "160");
     svg.setAttribute("role", "img");
     svg.style.justifySelf = "center";
-    svg.setAttribute("aria-label", state.rings.map((position, ring) => `${pick(["Ring", "Ring"])} ${names[ring]}: ${
-        position ? pick([`Lücke ${position} Viertel im Uhrzeigersinn vom Ausgang`, `gap ${position} quarter turn${position > 1 ? "s" : ""} clockwise from the exit`])
-            : pick(["Lücke am Ausgang", "gap at the exit"])}`).join(" · "));
-    const arc = (radius, position, color) => {
-        const gap = Math.PI / 2 - position * 2 * Math.PI / slots, half = .45;
-        const point = (angle) => `${80 + radius * Math.cos(angle)} ${80 - radius * Math.sin(angle)}`;
-        const path = document.createElementNS(svg.namespaceURI, "path");
-        path.setAttribute("d", `M ${point(gap - half)} A ${radius} ${radius} 0 1 1 ${point(gap + half)}`);
-        path.setAttribute("fill", "none");
-        path.setAttribute("stroke", color);
-        path.setAttribute("stroke-width", "12");
-        return path;
+    const left = state.present.filter(Boolean).length;
+    svg.setAttribute("aria-label", pick([`${left} von 2 Ringen hängen noch`, `${left} of 2 rings still attached`]));
+    const element = (name, attributes) => {
+        const node = document.createElementNS(svg.namespaceURI, name);
+        Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
+        return node;
     };
-    const exit = document.createElementNS(svg.namespaceURI, "path");
-    exit.setAttribute("d", "M 72 4 L 88 4 L 80 13 Z");
-    exit.setAttribute("fill", "#27644c");
-    const core = document.createElementNS(svg.namespaceURI, "circle");
-    Object.entries({cx: 80, cy: 80, r: 16, fill: "#f0ca6c"}).forEach(([key, value]) => core.setAttribute(key, value));
-    svg.append(exit, arc(34, state.rings[0], "#27644c"), arc(60, state.rings[1], "#17619b"), core);
+    if (state.present[1]) svg.append(element("line", {x1: 100, y1: 10, x2: 100, y2: 150, stroke: "#76604a", "stroke-width": 6, "stroke-linecap": "round"}));
+    ["#2f7d5b", "#1f6aa5"].forEach((color, ring) => {
+        if (!state.present[ring]) return;
+        const [cx, cy] = centers[ring];
+        const gap = state.rings[ring] * Math.PI / 4, half = .32;
+        const point = (angle) => `${cx + radius * Math.cos(angle)} ${cy - radius * Math.sin(angle)}`;
+        svg.append(element("path", {d: `M ${point(gap + half)} A ${radius} ${radius} 0 1 0 ${point(gap - half)}`,
+            fill: "none", stroke: color, "stroke-width": 8}));
+        const label = element("text", {x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: "#233a32"});
+        label.textContent = names[ring];
+        svg.append(label);
+    });
     const buttons = document.createElement("div");
     names.forEach((name, ring) => [[-1, "↺"], [1, "↻"]].forEach(([direction, glyph]) => {
         const button = exerciseButton(`${name} ${glyph}`, () => {
-            state.rings = state.rings.map((position, index) =>
-                index === ring || (ring === 0 && index === 1) ? (position + direction + slots) % slots : position);
-            if (state.rings.every((position) => !position)) grade(true);
+            state.rings[ring] = (state.rings[ring] - direction + slots) % slots;
+            state.present = free();
+            if (!state.present.some(Boolean)) grade(true);
             else {
                 ringsPractice(target, state, true, grade);
                 target.querySelectorAll("button")[ring * 2 + (direction > 0)].focus();
             }
         });
-        button.disabled = !active;
+        button.disabled = !active || !state.present[ring];
         button.setAttribute("aria-label", pick([`Ring ${name} ${direction > 0 ? "im Uhrzeigersinn" : "gegen den Uhrzeigersinn"} drehen`,
             `Turn ring ${name} ${direction > 0 ? "clockwise" : "counterclockwise"}`]));
         buttons.append(button);

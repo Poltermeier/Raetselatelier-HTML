@@ -313,15 +313,21 @@ def rotate_rings_and_old_checkpoint(page):
     puzzle = generate("rotate-rings", 42, "mittel")
     page.locator("#game-help").evaluate("(panel) => { panel.parentElement.open = true; }")
     page.get_by_role("button", name="Tipp", exact=True).click()
-    expect(page.get_by_text("Tipp 1 von 2")).to_contain_text("Ring A")
+    expect(page.get_by_text("Tipp 1 von 2")).to_contain_text("kann als Nächstes frei werden")
     page.get_by_role("button", name="Tipp vertiefen", exact=True).click()
-    expect(page.get_by_text("Tipp 2 von 2")).to_contain_text("Drehe ihn")
+    expect(page.get_by_text("Tipp 2 von 2")).to_contain_text("gleitet Ring")
     page.get_by_role("button", name="Tipp schließen", exact=True).click()
-    for ring, steps in puzzle.solution.items():
-        direction = "im Uhrzeigersinn" if steps > 0 else "gegen den Uhrzeigersinn"
-        button = page.get_by_label(f"Ring {'ABCD'[int(ring)]} {direction} drehen", exact=True)
-        for _ in range(abs(steps)):
-            button.click()
+    names = [ring["name"] for ring in puzzle.view["rings"]]
+    clockwise = page.locator('[aria-label^="Ring "][aria-label$=" im Uhrzeigersinn drehen"]')
+    for number, (ring, direction) in enumerate(puzzle.solution.values(), 1):
+        # Wait for each answer of the engine, as labels follow the selected ring.
+        while (label := clockwise.get_attribute("aria-label")) != f"Ring {names[ring]} im Uhrzeigersinn drehen":
+            page.get_by_label("Nächsten Ring wählen", exact=True).click()
+            expect(clockwise).not_to_have_attribute("aria-label", label)
+        turn = "im Uhrzeigersinn" if direction > 0 else "gegen den Uhrzeigersinn"
+        page.get_by_label(f"Ring {names[ring]} {turn} drehen", exact=True).click()
+        expect(page.locator(".tk-role-status")).to_contain_text(
+            f"{number} {'Drehung' if number == 1 else 'Drehungen'}" if number < len(puzzle.solution) else "Richtig")
     expect(page.locator(".tk-role-success")).to_be_visible()
     # A Gruppen checkpoint from before the revised theme catalog.
     old = json.loads(pack_checkpoint(generate("gruppen", 5, "mittel"), {}, [], {}))
