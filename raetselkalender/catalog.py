@@ -127,6 +127,7 @@ CATALOG = [
     PuzzleType("kombinationsschloss", "Kombinationsschloss", calendar.combination_lock),
     PuzzleType("denk-denk-pyramide", "Denk Denk Pyramide", calendar.pyramid),
     PuzzleType("crossie", "Crossie", calendar.crossie),
+    PuzzleType("sudoku", "Klassisches Sudoku", g.classic_sudoku),
     PuzzleType("formen-sudoku", "Formen Sudoku", calendar.jigsaw),
     PuzzleType("hidato", "Hidato", g.hidato),
     PuzzleType("lauter-einser-und-zweier-5x5", "Lauter Einser und Zweier 5x5", calendar.ones_twos),

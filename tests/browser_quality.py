@@ -412,6 +412,29 @@ def catalog_order(page):
     expect(personal).to_be_hidden()
 
 
+def sudoku_and_feedback(page):
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.locator(".feedback-banner .copy-email").click()
+    expect(page.locator(".feedback-banner [role=status]")).to_have_text("Adresse kopiert")
+    assert page.evaluate("navigator.clipboard.readText()") == "poltermeier2@gmail.com"
+    page.evaluate("navigator.clipboard.writeText('')")
+    choose(page, "sudoku", level="Leicht")
+    game_ready(page, "sudoku")
+    page.get_by_text("Mehr", exact=True).click()
+    page.get_by_role("button", name="Feedback", exact=True).click()
+    page.locator("#feedback-dialog .copy-email").click()
+    expect(page.locator("#feedback-dialog [role=status]")).to_have_text("Adresse kopiert")
+    assert page.evaluate("navigator.clipboard.readText()") == "poltermeier2@gmail.com"
+    page.locator("#feedback-dialog .dialog-close").click()
+    puzzle = generate("sudoku", 42, "leicht")
+    for key in puzzle.editable:
+        row, col = map(int, key.split(","))
+        field = page.get_by_label(f"Zeile {row+1}, Spalte {col+1}", exact=True)
+        field.fill(str(puzzle.solution[key]))
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    page.locator("#back-to-catalog").click()
+
+
 def appearance(page, url):
     page.emulate_media(color_scheme="dark")
     page.goto(url)
@@ -850,6 +873,7 @@ def main():
             page.goto(url)
             try:
                 catalog_order(page)
+                sudoku_and_feedback(page)
                 theme_page = browser.new_page(viewport={"width": 320, "height": 820})
                 try:
                     appearance(theme_page, url)

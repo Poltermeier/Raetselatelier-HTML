@@ -16,7 +16,7 @@ MODEL_HINTS = frozenset("""
     harakiri rechenfreude perlenschnursudoku kistenguck mein-guter-nachbar
     binaersystem beziehungskiste denk-denk kakuro-sudoku camping kropki-sudoku
     windrose rinjin-sudoku nonogramm bild-nonogramm bienensudoku pontifex-hashikake
-    denk-denk-pyramide crossie formen-sudoku hidato lauter-einser-und-zweier-5x5
+    denk-denk-pyramide crossie sudoku formen-sudoku hidato lauter-einser-und-zweier-5x5
     lauter-einser-und-zweier-6x6 mini-sudoku strassen kaesekaestchen
     tuer-an-tuer-sudoku von-1-bis-9 osternest-sudoku zehnergitter slitherlink
     killer-sudoku numberlink country-road minesweeper ripple-effect katzensuche

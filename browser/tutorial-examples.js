@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=30";
+import { copy, pick } from "./language.js?v=31";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -53,6 +53,12 @@ const examples = {
     },
     "bild-nonogramm": {
         why: ["Wenn Blockzahl und Zeilenlänge gleich sind, bleibt keine Lücke für ein freies Feld. So kannst du eine ganze Zeile auf einmal markieren.", "When the run equals the line length, there is no room for an empty cell. You can mark the entire line in one go."],
+    },
+    sudoku: {
+        rows: ["1 2 ?", "4 5 6", "· 8 9"],
+        prompt: ["In diesem Block fehlen zwei Ziffern. In der obersten Zeile steht außerhalb des Blocks schon eine 7. Welche Ziffer gehört ins Fragezeichen?", "Two digits are missing from this box. The top row already contains a 7 outside the box. Which digit belongs at the question mark?"],
+        choices: [["3", "3"], ["7", "7"]],
+        why: ["Im Block fehlen 3 und 7. Die Zeile schließt die 7 oben aus. Also steht oben rechts die 3 und unten links die 7.", "The box needs 3 and 7. The top row rules out 7, so 3 goes at the top right and 7 at the bottom left."],
     },
     "formen-sudoku": {
         rows: ["2 · 6", "4 ■ ?", "· ? 5"], region: [0, 3, 4, 7],

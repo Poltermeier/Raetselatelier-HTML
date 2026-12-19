@@ -78,6 +78,17 @@ def sudoku_model(*, diagonal=False) -> Model:
     return Model(grid_domains(9, range(1, 10)), [AllDifferent(g) for g in groups])
 
 
+def classic_sudoku(seed: int, difficulty: str) -> Puzzle:
+    rng = random.Random(seed)
+    model = sudoku_model()
+    solution = first_solution(model, rng)
+    givens = reduce_givens(model, solution, rng, 29)
+    return finish("sudoku", "Klassisches Sudoku",
+        "Trage die Ziffern 1 bis 9 so ein, dass jede Ziffer in jeder Zeile, "
+        "jeder Spalte und jedem 3×3-Block genau einmal vorkommt.",
+        model, solution, givens, dict(kind="grid", size=9, blocks=True), seed, difficulty)
+
+
 def kropki(seed: int, difficulty: str) -> Puzzle:
     rng = random.Random(seed)
     base = sudoku_model()

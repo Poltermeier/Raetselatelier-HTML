@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **126 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **127 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -124,6 +124,7 @@ Webport des Rätselkalender-Generators mit **126 spielbaren Rätsel- und Spielty
 - **Formen Sudoku** · Jede Ziffer kommt pro Zeile, Spalte und unregelmäßig geformtem Gebiet genau einmal vor.
 - **Kakuro Sudoku** · Nutze die Sudoku-Gruppen des Zahlenbereichs.
 - **Killer-Sudoku** · Löse das Sudoku und erfülle die Summe jedes Käfigs.
+- **Klassisches Sudoku** · Jede Zeile, Spalte und jeder 3×3-Block enthält 1–9 genau einmal. Spielbar von Leicht bis Experte.
 - **Kropki Sudoku** · Nutze die Sudoku-Regeln.
 - **Mini-Sudoku** · Setze 1 bis 9 genau einmal im 3 × 3 Feld ein.
 - **Osternest Sudoku** · Platziere je zwei Eier in jeder Zeile, Spalte und in jedem umrandeten Gebiet.

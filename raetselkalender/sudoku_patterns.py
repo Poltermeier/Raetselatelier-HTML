@@ -1,7 +1,7 @@
 """Recognize grids built by shifting a single sequence of symbols."""
 
 SUDOKU_PATTERN_TYPES = frozenset({
-    "rinjin-sudoku", "formen-sudoku", "kropki-sudoku", "perlenschnursudoku",
+    "rinjin-sudoku", "sudoku", "formen-sudoku", "kropki-sudoku", "perlenschnursudoku",
     "tuer-an-tuer-sudoku", "fensterkreuz-sudoku", "killer-sudoku", "kakuro-sudoku",
 })
 

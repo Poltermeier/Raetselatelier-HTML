@@ -144,7 +144,7 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
     position: relative;
     width: 100%;
     display: block;
-    aspect-ratio: 360 / 174;
+    aspect-ratio: 360 / 204;
     object-fit: contain;
     padding: 15px;
     background: #fffef9;
@@ -738,3 +738,33 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 #game-page[data-puzzle="labyrinth"] .tk-canvas-windows button { font-size: 19px !important; }
 #atelier .tk-role-interval-note input { padding: 0; border-radius: 2px; }
 #atelier .tk-role-interval-note input:focus { outline: 2px solid #27644c; outline-offset: -1px; }
+
+.feedback-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 32px;
+    padding: clamp(18px, 4vw, 36px);
+    background: #254c3c;
+    color: #fffaf0;
+    border-radius: 20px;
+}
+.feedback-banner h2 { margin: 0; font: 500 clamp(24px, 3vw, 32px)/1.1 Georgia, serif; }
+.feedback-banner p { margin: 10px 0 0; color: #dce9d9; }
+.feedback-contact { min-width: 0; text-align: center; }
+.feedback-contact .copy-email {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    padding: 12px 18px;
+    background: var(--site-surface);
+    color: var(--site-ink);
+    border: 1px solid var(--site-border);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+.copy-email strong { user-select: text; }
+.copy-email span { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.feedback-contact [role=status]:not(:empty) { display: block; margin-top: 6px; font-size: 14px; }

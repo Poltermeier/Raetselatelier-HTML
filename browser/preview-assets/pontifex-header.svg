@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 -11 202 202">
+  <!-- Pontifex Hashikake, Mittel, Seed 426 -->
+  <defs>
+    <circle id="island" r="9" fill="#fffef9" stroke="#234738" stroke-width="1.1"/>
+  </defs>
+  <path fill="none" stroke="#b6c8cf" stroke-width=".7" d="M0 0v180 M0 0h180 M20 0v180 M0 20h180 M40 0v180 M0 40h180 M60 0v180 M0 60h180 M80 0v180 M0 80h180 M100 0v180 M0 100h180 M120 0v180 M0 120h180 M140 0v180 M0 140h180 M160 0v180 M0 160h180 M180 0v180 M0 180h180"/>
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="14" text-anchor="middle" fill="#183c2f">
+    <g transform="translate(0 0)"><use href="#island"/><text y="5">3</text></g>
+    <g transform="translate(80 0)"><use href="#island"/><text y="5">5</text></g>
+    <g transform="translate(140 0)"><use href="#island"/><text y="5">6</text></g>
+    <g transform="translate(180 0)"><use href="#island"/><text y="5">1</text></g>
+    <g transform="translate(100 20)"><use href="#island"/><text y="5">2</text></g>
+    <g transform="translate(140 40)"><use href="#island"/><text y="5">9</text></g>
+    <g transform="translate(180 40)"><use href="#island"/><text y="5">3</text></g>
+    <g transform="translate(80 60)"><use href="#island"/><text y="5">1</text></g>
+    <g transform="translate(0 80)"><use href="#island"/><text y="5">5</text></g>
+    <g transform="translate(100 80)"><use href="#island"/><text y="5">6</text></g>
+    <g transform="translate(140 100)"><use href="#island"/><text y="5">6</text></g>
+    <g transform="translate(180 100)"><use href="#island"/><text y="5">4</text></g>
+    <g transform="translate(20 120)"><use href="#island"/><text y="5">2</text></g>
+    <g transform="translate(100 120)"><use href="#island"/><text y="5">4</text></g>
+    <g transform="translate(160 120)"><use href="#island"/><text y="5">1</text></g>
+    <g transform="translate(40 140)"><use href="#island"/><text y="5">2</text></g>
+    <g transform="translate(80 140)"><use href="#island"/><text y="5">5</text></g>
+    <g transform="translate(180 140)"><use href="#island"/><text y="5">6</text></g>
+    <g transform="translate(0 180)"><use href="#island"/><text y="5">3</text></g>
+    <g transform="translate(180 180)"><use href="#island"/><text y="5">4</text></g>
+  </g>
+</svg>

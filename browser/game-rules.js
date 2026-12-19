@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=30";
+import { translate } from "./language.js?v=31";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -62,6 +62,7 @@ pontifex-hashikake|Join islands along rows or columns of the 10 × 10 grid. A br
 kombinationsschloss|Find a four-digit code using digits 0 to 9. Leading zeros and repeated digits are allowed. Each clue gives exact counts of correctly and incorrectly placed digits. Count a guessed digit at most as many times as it occurs in the code. All remaining digits in that guess are absent. Enter the complete code.
 denk-denk-pyramide|The bottom row has nine bricks. Use digits 1 to 9, with no repeats within a row. Each upper brick is the sum or positive difference of the two beneath it. The operation may differ between bricks and does not have to be entered.
 crossie|Use the digits 1 to 5 exactly once in each row, each column and the gray cross in the center.
+sudoku|Fill the grid with digits 1 to 9. Each digit must appear exactly once in every row, column and 3×3 box.
 formen-sudoku|Use digits 1 to 9 exactly once in every row, column and thickly outlined region. Each of the nine irregular regions contains nine connected cells and takes the place of a regular 3 × 3 block.
 hidato|Use digits 1 to {lastNumber} exactly once. Successive numbers must touch horizontally, vertically or diagonally. The first and last numbers are given.
 lauter-einser-und-zweier-5x5|Enter 1 or 2 in each cell. The clues on the right and below the grid give the row and column sums. The arrows at the corners show the sums of both long diagonals.

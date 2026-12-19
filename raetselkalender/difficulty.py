@@ -15,7 +15,7 @@ LEVEL_DESCRIPTIONS = dict(zip(CLASSIC_LEVELS, (
 )))
 # These boards can display extra fixed digits without changing the underlying rules.
 GRADED_TYPES = frozenset({
-    "bienensudoku", "binaersystem", "fensterkreuz-sudoku", "formen-sudoku",
+    "bienensudoku", "binaersystem", "fensterkreuz-sudoku", "sudoku", "formen-sudoku",
     "hidato", "killer-sudoku", "kropki-sudoku", "perlenschnursudoku", "rinjin-sudoku",
     "ripple-effect", "strassen", "suguru", "tatami", "tuer-an-tuer-sudoku",
 })

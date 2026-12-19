@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=16";
+import puzzles from "./catalog-data.js?v=17";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=11";
 
@@ -74,6 +74,13 @@ export const homeText = {
     technical: ["Rätseldaten", "Puzzle details"],
     help: ["Hilfe", "Help"],
     rules: ["Spielregeln", "Rules"],
+    feedback: ["Feedback", "Feedback"],
+    feedbackTitle: ["Feedback und Rätselvorschläge", "Feedback and puzzle suggestions"],
+    feedbackPrompt: ["Was können wir verbessern? Welches Rätsel fehlt dir im Atelier?", "What could we improve? Which puzzle would you like to see in the studio?"],
+    feedbackGame: ["Schreib uns gerne, um welches Rätsel und welche Stufe es geht.", "Please include the puzzle name and difficulty in your email."],
+    copyEmail: ["E-Mail-Adresse kopieren", "Copy email address"],
+    emailCopied: ["Adresse kopiert", "Address copied"],
+    emailManual: ["Bitte die markierte Adresse manuell kopieren.", "Please copy the selected address manually."],
     more: ["Mehr", "More"],
     close: ["Schließen", "Close"],
     cancel: ["Abbrechen", "Cancel"],

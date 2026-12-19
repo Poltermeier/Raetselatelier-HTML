@@ -1,12 +1,12 @@
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=14";
-import { notepad } from "./notepad.js?v=15";
-import puzzles from "./catalog-data.js?v=16";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=15";
+import { notepad } from "./notepad.js?v=16";
+import puzzles from "./catalog-data.js?v=17";
 import { preview } from "./previews.js?v=18";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=30";
-import { englishRules } from "./game-rules.js?v=32";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=81";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=29";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=27";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=31";
+import { englishRules } from "./game-rules.js?v=33";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=82";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=30";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=28";
 
 
 const $ = (id) => document.getElementById(id);
@@ -238,7 +238,26 @@ $("theme-toggle").addEventListener("click", () => {
     document.dispatchEvent(new Event("atelier:theme"));
 });
 
+const feedbackDialog = $("feedback-dialog");
+feedbackDialog.append(document.querySelector(".feedback-contact").cloneNode(true));
+feedbackDialog.querySelector(".dialog-close").onclick = () => feedbackDialog.close();
+for (const button of document.querySelectorAll(".copy-email")) {
+    const address = button.querySelector("strong");
+    const status = button.nextElementSibling;
+    button.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(address.textContent);
+            status.textContent = copy("emailCopied");
+        } catch {
+            const selection = window.getSelection();
+            selection.selectAllChildren(address);
+            status.textContent = copy("emailManual");
+        }
+    });
+}
+
 function applyLocale() {
+    for (const status of document.querySelectorAll(".feedback-contact [role=status]")) status.textContent = "";
     document.title = pick(["Simon’s Rätselatelier", "Simon’s Puzzle Studio"]);
     for (const el of document.querySelectorAll("[data-copy]")) {
         el.textContent = copy(el.dataset.copy);
@@ -269,7 +288,6 @@ function applyLocale() {
     if ($("statistics-dialog").open) renderStatistics(puzzles);
     if (current) updateGameDetails();
     renderSimulation();
-    renderPreview($("catalog-art"), byId.get("pontifex-hashikake"));
 }
 
 function setLanguage(value) {
@@ -449,7 +467,18 @@ function makeGameToolbar(main) {
         pin.setAttribute("aria-pressed", String(enabled));
         store("pin-toolbar", enabled);
     });
-    more.lastElementChild.append(pin);
+    const feedback = document.createElement("button");
+    feedback.type = "button";
+    feedback.dataset.copy = "feedback";
+    feedback.textContent = copy("feedback");
+    feedback.setAttribute("aria-haspopup", "dialog");
+    feedback.addEventListener("click", () => {
+        more.open = false;
+        more.querySelector("summary").focus();
+        feedbackDialog.querySelector("[role=status]").textContent = "";
+        feedbackDialog.showModal();
+    });
+    more.lastElementChild.append(pin, feedback);
     more.lastElementChild.append(technical);
     const details = document.createElement("button");
     details.id = "game-details-toggle";

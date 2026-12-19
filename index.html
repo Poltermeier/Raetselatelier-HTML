@@ -16,9 +16,9 @@
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=30">
-  <link rel="stylesheet" href="browser/atelier.css?v=19">
+  <link rel="stylesheet" href="browser/atelier.css?v=20">
   <link rel="stylesheet" href="browser/dark.css?v=1">
-  <script type="module" src="browser/atelier.js?v=40"></script>
+  <script type="module" src="browser/atelier.js?v=41"></script>
 </head>
 <body>
   <header class="site-header">
@@ -57,7 +57,9 @@
           <span class="die-icon" aria-hidden="true"></span> <span data-copy="random">Zufallsrätsel</span>
         </button>
       </div>
-      <div id="catalog-art" aria-hidden="true"></div>
+      <div id="catalog-art" aria-hidden="true">
+        <img src="browser/preview-assets/pontifex-header.svg" alt="" draggable="false">
+      </div>
     </section>
 
     <section id="catalog-personal" class="catalog-personal" aria-label="Dein Atelier" data-label="yourStudio" hidden>
@@ -91,7 +93,28 @@
         <button id="clear-filters" type="button" data-copy="clear">Filter zurücksetzen</button>
       </div>
     </section>
+    <footer class="feedback-banner">
+      <div>
+        <h2 data-copy="feedbackTitle">Feedback und Rätselvorschläge</h2>
+        <p data-copy="feedbackPrompt">Was können wir verbessern? Welches Rätsel fehlt dir im Atelier?</p>
+      </div>
+      <div class="feedback-contact">
+        <button type="button" class="copy-email">
+          <strong>poltermeier2@gmail.com</strong>
+          <span data-copy="copyEmail">E-Mail-Adresse kopieren</span>
+        </button>
+        <span role="status"></span>
+      </div>
+    </footer>
   </main>
+
+  <dialog id="feedback-dialog" class="atelier-dialog" aria-labelledby="feedback-title">
+    <div class="dialog-heading">
+      <h2 id="feedback-title" data-copy="feedbackTitle">Feedback und Rätselvorschläge</h2>
+      <button type="button" class="dialog-close" data-label="close">×</button>
+    </div>
+    <p data-copy="feedbackGame">Schreib uns gerne, um welches Rätsel und welche Stufe es geht.</p>
+  </dialog>
 
   <section id="game-page" class="site-width" hidden>
     <div class="game-nav">

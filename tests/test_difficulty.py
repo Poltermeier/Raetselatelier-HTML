@@ -24,6 +24,21 @@ class DifficultyTests(unittest.TestCase):
                 self.assertTrue(puzzle.analysis["unique"])
                 self.assertTrue(puzzle.analysis["logical_solvable"])
 
+    def test_classic_sudoku_levels_and_boxes(self):
+        for level in CLASSIC_LEVELS:
+            with self.subTest(level=level):
+                puzzle = generate("sudoku", 42, level)
+                self.assertEqual(puzzle.view["size"], 9)
+                self.assertTrue(puzzle.view["blocks"])
+                self.assertTrue(puzzle.analysis["unique"])
+                self.assertTrue(puzzle.analysis["logical_solvable"])
+                self.assertEqual(grade(Propagation(puzzle.model), puzzle.model.domains,
+                                       puzzle.givens, time.monotonic() + 2)[0], level)
+                for row in range(0, 9, 3):
+                    for col in range(0, 9, 3):
+                        box = {puzzle.solution[f"{row+i},{col+j}"] for i in range(3) for j in range(3)}
+                        self.assertEqual(box, set(range(1, 10)))
+
     def test_metrics_use_local_steps_for_grids_and_circuits(self):
         for kind, seed in (("formen-sudoku", 729), ("logikschaltungen", 42)):
             with self.subTest(kind=kind):
