@@ -26,9 +26,9 @@ Die Startseite bietet Suche, Kategorien, Zeitfilter, Vorschauen, Favoriten, Fort
 
 ## 6. Tutorials, Sprache und Wortschatz
 
-Deutsch ist voreingestellt. Englisch ist über Startseite und Einstellungen wählbar und umfasst auch Spielregeln und Meldungen. Wortspiele verwenden einen deutschen Wortschatz. Spelling Bee nutzt eine eigene Auswahl aus belegten DWDS- und OdeNet-Stichwörtern und geprüften häufigen Wortformen. Tutorials sind überspringbar und wieder aufrufbar. Je nach Typ erklären eine kurze Frage, eine geführte Interaktion oder ein Mini-Rätsel die Regeln. [Sprache](browser/language.js) · [Tutorialübungen](browser/tutorial-examples.js) · [Wortdaten](third_party/NOTICE.md#german-word-puzzles)
+Deutsch ist voreingestellt. Englisch ist über Startseite und Einstellungen wählbar und umfasst auch Spielregeln und Meldungen. Wortspiele verwenden einen deutschen Wortschatz. Spelling Bee nutzt eine eigene Auswahl aus belegten DWDS- und OdeNet-Stichwörtern und geprüften häufigen Wortformen. Tutorials sind überspringbar und wieder aufrufbar. Eine geführte Interaktion oder ein Mini-Rätsel erklärt die Regeln. [Sprache](browser/language.js) · [Tutorialübungen](browser/tutorial-examples.js) · [Wortdaten](third_party/NOTICE.md#german-word-puzzles)
 
-Kurze Regelfragen eignen sich für Mechaniken mit leicht verständlicher Eingabe. Bei komplexen Rätseln soll die Einführung die zentrale Handlung auf einem Übungsfeld zeigen. Die Vorschau zeigt die tatsächliche Spielmechanik, etwa ein typisches Spielfeld mit relevanten Hinweisen und Bedienelementen. Dadurch kann der Spieler schon im Katalog erkennen, welche Aufgabe ihn erwartet. [Tutorialübungen](browser/tutorial-examples.js) · [Vorschau-Generator](tools/build_previews.py)
+Eine einzelne Frage reicht zum Einüben oft nicht aus. Deshalb hat auch jeder Typ mit einfacher Eingabe eine [mehrstufige Übung](browser/tutorial-steps.js). Bei komplexen Rätseln soll die Einführung die zentrale Handlung auf einem Übungsfeld zeigen. Die Vorschau zeigt die tatsächliche Spielmechanik, etwa ein typisches Spielfeld mit relevanten Hinweisen und Bedienelementen. Dadurch kann der Spieler schon im Katalog erkennen, welche Aufgabe ihn erwartet. [Tutorialübungen](browser/tutorial-examples.js) · [Vorschau-Generator](tools/build_previews.py)
 
 ## 7. Fortschritt lokal speichern, freie Notizen temporär halten
 

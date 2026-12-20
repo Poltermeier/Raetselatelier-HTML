@@ -6,7 +6,8 @@ import { preview } from "./previews.js?v=20";
 import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=34";
 import { englishRules } from "./game-rules.js?v=37";
 import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=86";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=33";
+import { miniPuzzleFor } from "./tutorial-examples.js?v=34";
+import { renderSteps, stepsFor } from "./tutorial-steps.js";
 import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=31";
 
 
@@ -705,7 +706,7 @@ $("statistics-toggle").addEventListener("click", () => {
 setup.addEventListener("close", () => updatePlayClock({ action: true }));
 
 function newLesson(puzzle) {
-    return { puzzle, step: 0, solved: false, wrong: false, bridges: 0, filled: new Set(), answer: "",
+    return { puzzle, step: 0, solved: false, wrong: false, bridges: 0, exercise: stepsFor(puzzle.id),
              mini: {}, choiceOrder: Math.random() < 0.5 ? [0, 1] : [1, 0] };
 }
 
@@ -749,116 +750,58 @@ function renderBridgeExercise(target) {
     target.replaceChildren(area);
 }
 
-function renderPaintExercise(target) {
-    const row = document.createElement("div");
-    row.className = "tutorial-paint";
-    const clue = document.createElement("strong");
-    clue.textContent = "5";
-    row.append(clue);
-    for (let index = 0; index < 5; index++) {
-        const cell = document.createElement("button");
-        cell.type = "button";
-        cell.setAttribute("aria-label", `${copy("practiceCell")} ${index + 1}`);
-        cell.setAttribute("aria-pressed", String(lesson.filled.has(index)));
-        cell.disabled = lesson.step === 2;
-        cell.addEventListener("click", () => {
-            if (lesson.filled.has(index)) lesson.filled.delete(index);
-            else lesson.filled.add(index);
-            lesson.solved = lesson.filled.size === 5;
-            renderLesson();
-            target.querySelectorAll("button")[index]?.focus();
-        });
-        row.append(cell);
-    }
-    target.replaceChildren(row);
-}
-
-function renderMiniSudokuExercise(target) {
-    const board = document.createElement("div");
-    board.className = "tutorial-mini";
-    for (const digit of [6, 3, 4, lesson.solved ? "7" : "?"]) {
-        const cell = document.createElement("span");
-        cell.textContent = digit;
-        board.append(cell);
-    }
-    const sum = document.createElement("strong");
-    sum.textContent = "20";
-    board.append(sum);
-    target.replaceChildren(board);
-}
-
-function addMiniSudokuInput(target) {
-    const form = document.createElement("form");
-    form.className = "tutorial-answer";
-    const answer = document.createElement("input");
-    answer.type = "text";
-    answer.inputMode = "numeric";
-    answer.maxLength = 1;
-    answer.value = lesson.answer;
-    answer.setAttribute("aria-label", pick(["Fehlende Zahl", "Missing number"]));
-    const check = document.createElement("button");
-    check.type = "submit";
-    check.textContent = copy("check");
-    answer.disabled = check.disabled = lesson.solved;
-    form.append(answer, check);
-    form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        lesson.answer = answer.value.trim();
-        lesson.solved = lesson.answer === "7";
-        lesson.wrong = !lesson.solved;
-        renderLesson();
-        (lesson.solved ? $("tutorial-next") : target.querySelector("input")).focus();
-    });
-    target.append(form);
-}
-
 function gradePractice(correct) {
-    lesson.solved = correct;
-    lesson.wrong = !correct;
+    lesson.solved = correct === true;
+    lesson.wrong = correct === false;
     renderLesson();
     const next = $("tutorial-next");
-    const retry = $("tutorial-interaction").firstElementChild || $("tutorial-art").querySelector("button:enabled, select:enabled");
+    const retry = $("tutorial-interaction").firstElementChild || $("tutorial-art").querySelector(".lesson-hint") ||
+        $("tutorial-art").querySelector("button:enabled, select:enabled");
     (correct ? next : retry)?.focus();
 }
 
 function renderLesson() {
     const { puzzle, step, solved, wrong, bridges } = lesson;
-    const exercise = practiceFor(puzzle.id);
+    const exercise = lesson.exercise;
     const miniPuzzle = miniPuzzleFor(puzzle.id);
-    const guided = Boolean(exercise?.targets ||
-        ["pontifex-hashikake", "bild-nonogramm", "mini-sudoku"].includes(puzzle.id));
+    const guided = exercise || puzzle.id === "pontifex-hashikake";
     $("tutorial-title").textContent = `${copy("tutorialTitle")} · ${pick(puzzle.title)}`;
-    const format = copy(miniPuzzle ? "tutorialMini" : guided ? "tutorialGuided" : "tutorialQuestion");
+    const stages = [["Spielidee", "Game idea"], ["Ausprobieren", "Try it"], ["Lösungsweg", "How it works"]];
+    const format = exercise ? pick(stages[step]) :
+        copy(miniPuzzle ? "tutorialMini" : guided ? "tutorialGuided" : "tutorialQuestion");
     $("tutorial-progress").textContent = `${format} · ${pick([`Schritt ${step + 1} von 3`, `Step ${step + 1} of 3`])}`;
     const art = $("tutorial-art");
-    art.classList.toggle("tutorial-mini-board", Boolean(miniPuzzle && step > 0));
+    art.classList.toggle("tutorial-mini-board", Boolean((miniPuzzle || exercise) && step > 0));
     const isBridge = puzzle.id === "pontifex-hashikake" && step > 0;
-    const isPaint = puzzle.id === "bild-nonogramm" && step > 0;
-    const isMini = puzzle.id === "mini-sudoku" && step > 0;
-    if (miniPuzzle && step > 0) miniPuzzle.render(art, lesson.mini, step === 1 && !solved, gradePractice);
+    if (step === 0) renderPreview(art, puzzle);
+    else if (exercise) renderSteps(art, exercise, lesson.mini, gradePractice);
+    else if (miniPuzzle) miniPuzzle.render(art, lesson.mini, step === 1 && !solved, gradePractice);
     else if (isBridge) renderBridgeExercise(art);
-    else if (isPaint) renderPaintExercise(art);
-    else if (isMini) renderMiniSudokuExercise(art);
-    else if (step > 0 && exercise?.rows) renderPracticeDiagram(art, exercise, solved, step === 1, gradePractice);
     else renderPreview(art, puzzle);
 
     const example = miniPuzzle || exercise;
-    const examplePrompt = example?.prompt ? pick(example.prompt) : pick(puzzle.question);
+    const prompt = lesson.mini.foundError ?
+        ["Prüfe, welche Mengen sich überschneiden dürfen.", "Check which sets are allowed to overlap."] :
+        exercise?.steps[lesson.mini.pos ?? 0]?.prompt || miniPuzzle?.prompt || puzzle.question;
     $("tutorial-instruction").textContent = step === 0 ? pick(puzzle.rules) : step === 2 ?
-        (example?.why ? pick(example.why) : copy("tutorialReady")) :
-        isBridge ? copy("bridgeGoal") : isPaint ? copy("paintFive") : examplePrompt;
+        (isBridge ? pick(["Zwei Brücken erfüllen beide Inselzahlen. Für weitere Brücken bleibt keine freie Verbindung.",
+            "Two bridges satisfy both islands. Neither island needs another connection."]) :
+            example?.why ? pick(example.why) : copy("tutorialReady")) :
+        isBridge ? copy("bridgeGoal") : exercise && solved ?
+            pick(["Geschafft! Sieh dir die Lösung an und gehe weiter.", "Solved! Review the result and continue."]) : pick(prompt);
     const feedback = $("tutorial-feedback");
     feedback.dataset.result = wrong ? "retry" : solved ? "success" : "";
     feedback.textContent = step !== 1 ? "" : isBridge ?
         bridges === 2 ? copy("bridgeDone") : bridges === 1 ? copy("bridgeOne") : "" :
-        (solved ? copy("correct") : wrong ? copy("tryAgain") : "");
+        solved ? copy("correct") : wrong && lesson.mini.misses >= 2 ?
+            pick(["Versuche die markierte Taste.", "Try the highlighted button."]) :
+            wrong ? copy("tryAgain") : "";
 
     const interaction = $("tutorial-interaction");
     interaction.className = "tutorial-options";
     interaction.replaceChildren();
-    if (step === 1 && isMini) addMiniSudokuInput(interaction);
-    if (step === 1 && !miniPuzzle && !isBridge && !isPaint && !isMini && !exercise?.targets) {
-        const choices = exercise?.choices || [puzzle.correct, puzzle.other];
+    if (step === 1 && !miniPuzzle && !guided) {
+        const choices = [puzzle.correct, puzzle.other];
         for (const index of lesson.choiceOrder) {
             const option = document.createElement("button");
             option.type = "button";

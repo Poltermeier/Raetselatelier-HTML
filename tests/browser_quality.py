@@ -382,6 +382,35 @@ def canvas_items(board, tag):
     return board.evaluate("(el, tag) => qaWidget(el).items.filter(item => item[3].tags?.includes(tag)).map(item => item[2])", tag)
 
 
+def tutorial_catalog(page):
+    # A separate context keeps the tutorial cookie and settings out of play tests.
+    check = (ROOT / "tests/tutorials.js").read_text(encoding="utf-8")
+    page.locator('.puzzle-card[data-puzzle="sudoku"]').tap()
+    page.locator("#setup-tutorial").tap()
+    advance = page.locator("#tutorial-next")
+    advance.tap()
+    pad = page.locator(".lesson-keys")
+    for _ in range(2):
+        pad.get_by_text("7", exact=True).tap()
+    expect(pad.locator(".lesson-hint")).to_have_text("3")
+    page.keyboard.press("3")
+    expect(pad.locator(".lesson-hint")).to_have_count(0)
+    expect(advance).to_be_disabled()
+    pad.get_by_text("7", exact=True).tap()
+    expect(advance).to_be_enabled()
+    page.locator("#tutorial-reset").tap()
+    advance.tap()
+    expect(page.locator(".lesson-grid .lesson-changed")).to_have_count(0)
+    page.locator("#tutorial-skip").tap()
+    page.locator('[data-close="puzzle-setup"]').tap()
+    count = page.evaluate(check)
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.locator("#language-toggle").click()
+    page.locator("#theme-toggle").click()
+    assert page.evaluate(check) == count
+    print(f"Browser: {count} Tutorials auf Deutsch und Englisch abgeschlossen", flush=True)
+
+
 def catalog_order(page):
     cards = page.locator("#puzzle-cards .card-title")
     favorites = page.locator("#favorite-puzzles .personal-entry strong")
@@ -457,10 +486,19 @@ def sudoku_and_feedback(page):
     assert page.evaluate("navigator.clipboard.readText()") == "poltermeier2@gmail.com"
     page.locator("#feedback-dialog .dialog-close").click()
     puzzle = generate("sudoku", 42, "leicht")
-    for key in puzzle.editable:
+    for i, key in enumerate(puzzle.editable):
         row, col = map(int, key.split(","))
         field = page.get_by_label(f"Zeile {row+1}, Spalte {col+1}", exact=True)
         field.fill(str(puzzle.solution[key]))
+        if i == 0:
+            page.get_by_text("Hilfe", exact=True).click()
+            page.locator('#game-help [data-copy="tutorial"]').click()
+            page.locator("#tutorial-next").click()
+            page.keyboard.press("3")
+            page.keyboard.press("7")
+            page.locator("#tutorial-next").click()
+            page.locator("#tutorial-next").click()
+            expect(field).to_have_value(str(puzzle.solution[key]))
     expect(page.locator(".tk-role-success")).to_be_visible()
     page.locator("#back-to-catalog").click()
 
@@ -948,6 +986,12 @@ def main():
             page.goto(url)
             try:
                 catalog_order(page)
+                lesson_page = browser.new_page(viewport={"width": 360, "height": 820}, has_touch=True)
+                try:
+                    lesson_page.goto(url)
+                    tutorial_catalog(lesson_page)
+                finally:
+                    lesson_page.close()
                 sudoku_and_feedback(page)
                 ones_and_twos(page)
                 theme_page = browser.new_page(viewport={"width": 320, "height": 820})
