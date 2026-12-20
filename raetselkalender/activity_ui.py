@@ -17,6 +17,8 @@ from .discovery_puzzles import TITLES as DISCOVERY_TITLES
 from .meta_logic import TITLES as META_TITLES
 from .discovery_ui import DiscoveryUI
 from .classic_puzzles import ACTIVITIES as CLASSIC_MODES
+from .planning import TITLES as PLAN_MODES
+from .planning_ui import PlanningUI
 from .classic_ui import ClassicPuzzlesUI
 from .new_puzzles_ui import NEW_ACTIVITY_MODES, NewPuzzlesUI
 from .spatial_ui import BOARD_MODES, SpatialUI
@@ -27,13 +29,14 @@ DISCOVERY_MODES = DISCOVERY_TITLES.keys() | META_TITLES.keys()
 INK,ACCENT,PAPER='#233a32','#27644c','#fffef9'
 
 
-class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, DiscoveryUI, PlacementUI, SpatialUI, ClassicPuzzlesUI):
+class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, DiscoveryUI, PlacementUI, SpatialUI, ClassicPuzzlesUI, PlanningUI):
     def initial_activity_state(self):
         v=self.puzzle.view;mode=v['mode']
         if mode == "aquarium":
             return {"placed": {}, "notes": {}}
         if mode in PLACEMENT_MODES or mode in BOARD_MODES:return {"placed": {}}
         if mode in DISCOVERY_MODES:return self.initial_discovery_state()
+        if mode in PLAN_MODES:return {"path": []}
         if mode in CLASSIC_MODES:return self.initial_classic_activity()
         if mode in NEW_ACTIVITY_MODES:return self.initial_new_activity()
         if mode in WORKSHOP_MODES:return self.initial_workshop_state()
@@ -82,6 +85,8 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, D
             self.render_placement();return
         if mode in DISCOVERY_MODES:
             self.render_discovery();return
+        if mode in PLAN_MODES:
+            self.render_planning();return
         if mode in CLASSIC_MODES:
             self.render_classic_activity();return
         if mode in NEW_ACTIVITY_MODES:
@@ -156,6 +161,8 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, D
             self.paint_placement();return
         if mode in DISCOVERY_MODES:
             self.paint_discovery();return
+        if mode in PLAN_MODES:
+            self.paint_planning();return
         if mode in CLASSIC_MODES:
             self.paint_classic_activity();return
         if mode in NEW_ACTIVITY_MODES:
@@ -492,6 +499,8 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, D
             self.on_placement_change();return
         if self.puzzle.view['mode'] in DISCOVERY_MODES:
             self.on_discovery_change();return
+        if self.puzzle.view['mode'] in PLAN_MODES:
+            self.on_planning_change();return
         if self.puzzle.view['mode'] in CLASSIC_MODES:
             self.on_classic_change();return
         if self.puzzle.view['mode'] in NEW_ACTIVITY_MODES:
@@ -536,6 +545,7 @@ class ActivityUI(WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, D
             self.saved_activity_state=deepcopy(self.activity_state)
             if mode in PLACEMENT_MODES:self.activity_state={"placed": self.puzzle.solution.copy()}
             elif mode in DISCOVERY_MODES:self.activity_state=self.discovery_solution_state()
+            elif mode in PLAN_MODES:self.activity_state=deepcopy(self.puzzle.solution)
             elif mode in CLASSIC_MODES:self.activity_state={"entries": deepcopy(self.puzzle.solution)}
             elif mode in NEW_ACTIVITY_MODES:self.prepare_new_activity_solution()
             elif mode in TABLETOP_MODES:self.prepare_tabletop_replay()

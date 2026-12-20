@@ -33,6 +33,14 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 
 `assistance.py` und `assistance_ui.py` wählen verfügbare Hilfe und mehrstufige Hinweise. Fachmodule können Regeln aus dem aktuellen Spielstand erklären. Beispielsweise berücksichtigt Aquarium mögliche Wasserstände und Randzahlen. Netzwerktopologie kann bei der Erzeugung Kandidatennetze auflisten. Das Spielmodell prüft die veröffentlichten Bedingungen mit eigenen Graphregeln und Summen.
 
+### Programme, Zeitschleifen und Wortleitern
+
+[planning.py](raetselkalender/planning.py) prüft beim Erzeugen eine vollständige Beispiellösung. Die drei Aktivitäten akzeptieren andere regelkonforme Wege. [planning_ui.py](raetselkalender/planning_ui.py) verwendet dafür die gemeinsame Eingabehistorie mit einer Liste von Bausteinen, Zügen oder Wörtern.
+
+- Der Roboter führt auf allen Feldern denselben Befehlssatz aus. Auf Mittel stehen acht Plätze für vier Felder bereit. Auf Schwer müssen zwölf Plätze für die Paketaufgabe auf vier sichtbaren und zwei verdeckten Feldern reichen. Die Schleife wiederholt den restlichen Abschnitt 32-mal. Eine Bedingung steuert eine Aktion oder einen Funktionsaufruf. Pro Feld gilt eine Obergrenze von 512 ausgeführten Anweisungen.
+- Im Zeitparadoxon entscheiden die Positionen **vor** dem gemeinsamen Zug über die Türen. Die Prüfung spielt auch frühere Aufzeichnungen einzeln mit den jeweils damals verfügbaren Figuren ab. Auf Mittel gibt es drei, auf Schwer vier Schleifen mit je zwölf Zügen. Die Wegsuche berücksichtigt die Zeit und den Schlüsselbesitz.
+- Die Wortleiter nutzt die deutschen Wortlisten von Spelling Bee und Wordle sowie ergänzte geläufige Wörter. Kanten verbinden Wörter mit genau einer abweichenden Stelle. Die Breitensuche findet kürzeste Wege mit vier bis sechs Schritten auf Mittel und acht bis zwölf auf Schwer. Für die Fortsetzung bleiben bereits benutzte Wörter gesperrt. Die Länge der Beispiellösung begrenzt die Spielzüge nicht.
+
 ## Browserzustand und Sprache
 
 - Das Atelier startet im hellen Farbschema. Sonne und Mond in der Kopfzeile wechseln das Schema. Die Browser-App speichert die Auswahl lokal. Das Schema erfasst auch die vom Tk-Adapter gezeichneten Spielfelder und den Notizblock.

@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=31";
+import { translate } from "./language.js?v=32";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -21,6 +21,9 @@ schachaufstellung|Place the king, queen, rook, bishop and knight so that none at
 friedman-zahlen|Write the target number as an expression using its own digits in the same order. You may use +, −, ×, /, parentheses, powers such as 2^3, and adjacent digits joined as a larger number. Exponents must be integers. Use at least one operation.
 summe-produkt|Fill the matrix with distinct positive integers. All rows must have the same sum and all columns must have the same product.
 twiddle|Put the numbers 1 to {tiles} in order, reading rows from the top left. Choose a direction and use the round buttons to rotate a {block} block by 90 degrees.
+programm-ohne-programmierer|Reach ★ on every board with one program. On Hard take ◆ and drop it on ★. The two hidden tests follow the same rules as the four visible boards. A common initial turn may be needed before the loop. All routes turn one way on blue dots and the opposite way when facing a wall elsewhere. ? tests only the next command. ×32 repeats the rest of the section. F calls the function defined after ƒ. No recursion. A collision, invalid pickup or drop, or exceeding 512 instructions stops the run.
+zeitparadoxon|Collect ◆ and reach ★ in the same loop. After 12 moves a new actor starts at S. Earlier actors replay their moves. A plate occupied at the start of a move opens its matching door for that move (a opens A, etc.). Actors can share a tile. Wait to end fills all remaining moves with waits.
+wortleiter|Change exactly one letter per step without rearranging letters. Use German words from the studio dictionary, each at most once. Any route to the goal counts. Umlauts and ß count as single letters.
 rotate-rings|Free every ring from the board. Drag a ring around to turn it, or tap it for one step. Neighboring rings are joined by small sockets: a ring that runs through a socket only comes out through its gap. While a ring hangs in a socket, the ring holding that socket is blocked. A rod lies across two rings: no gap gets past its ends until one of the two rings is gone. Once a ring hangs nowhere and holds no other ring, it slides off the board. Double rings have two gaps, and candies never turn.{arrows}
 rechenfreude|Each symbol stands for a different number from 1 to 9. A symbol has the same value wherever it appears. Find the values from the four equations, then calculate the final expression. Multiplication and division come before addition and subtraction. All divisions have no remainder.
 perlenschnursudoku|Use digits 1 to 9 exactly once in every row, column, long diagonal and string of pearls. The nine strings contain nine pearls each. The two colored diagonals share the center cell. There are no additional box constraints.

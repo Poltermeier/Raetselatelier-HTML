@@ -1,8 +1,26 @@
-import { copy, pick } from "./language.js?v=31";
+import { copy, pick } from "./language.js?v=32";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
 const examples = {
+    "programm-ohne-programmierer": {
+        rows: ["· ▧ ·", "★ ↑ ▧", "· · ·"],
+        prompt: ["Der Roboter schaut nach oben. Vor ihm steht eine Wand. Was bringt ihn zum Stern?", "The robot faces up towards a wall. How can it reach the star?"],
+        choices: [["?▧ ↶ ↑", "?▧ ↶ ↑"], ["?▧ ↷ ↑", "?▧ ↷ ↑"]],
+        why: ["Die Wand löst die Linksdrehung aus. Vorwärts führt danach zum Stern.", "The wall triggers a left turn. Moving forward now reaches the star."],
+    },
+    zeitparadoxon: {
+        rows: ["1 a ·", "2 A ★"],
+        prompt: ["Figur 1 zieht jetzt auf a. Was muss Figur 2 in diesem Zug tun, bevor sie durch A gehen kann?", "Actor 1 is moving onto a. What must actor 2 do this turn before passing through A?"],
+        choices: [["Warten", "Wait"], ["Sofort durch A", "Pass through A now"]],
+        why: ["Nur die Positionen zu Zugbeginn zählen. Im nächsten Zug hält Figur 1 die Tür offen.", "Only starting positions count. Actor 1 holds the door open next turn."],
+    },
+    wortleiter: {
+        rows: ["H A U S", "· · · ·", "M A U L"],
+        prompt: ["Welches deutsche Wort verbindet HAUS mit MAUL in zwei Schritten?", "Which German word connects HAUS to MAUL in two moves?"],
+        choices: [["MAUS", "MAUS"], ["BAUM", "BAUM"]],
+        why: ["Ersetze H durch M und dann S durch L. Alle anderen Buchstaben bleiben an ihrem Platz.", "Replace H with M and then S with L. Every other letter stays in place."],
+    },
     musterwiedererkennung: {
         rows: ["◆ ◆ ·", "▲ ● ·", "● ▲ ·"],
         targets: [3, 5], correct: 5,

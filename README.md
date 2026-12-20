@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **127 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **130 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -109,6 +109,7 @@ Webport des Rätselkalender-Generators mit **127 spielbaren Rätsel- und Spielty
 
 ### Wörter
 
+- **Wortleiter** · Verwandle ein deutsches Wort schrittweise in ein anderes. Jeder Weg ohne Wiederholungen zählt.
 - **Gruppen** · Ordne 16 deutsche Wörter vier Gruppen zu.
 - **Kryptogramm** · Entschlüssele den deutschen Text.
 - **Spelling Bee** · Bilde deutsche Wörter mit mindestens vier Buchstaben und dem Pflichtbuchstaben in der Mitte.
@@ -134,6 +135,7 @@ Webport des Rätselkalender-Generators mit **127 spielbaren Rätsel- und Spielty
 
 ### Strategie
 
+- **Programm ohne Programmierer** · Programmiere einen Roboter für vier Felder. Auf Schwer muss er in sechs Feldern ein Paket ausliefern.
 - **Schach - Best move** · Wähle die beste Fortsetzung der Stellung.
 
 ### Muster und Formen
@@ -151,6 +153,7 @@ Webport des Rätselkalender-Generators mit **127 spielbaren Rätsel- und Spielty
 
 ### Längere Denkspiele
 
+- **Das Zeitparadoxon** · Koordiniere drei oder vier Zeitschleifen, um Türen zu öffnen und mit dem Schlüssel zu entkommen.
 - **Farbfolge** · Wiederhole eine Folge mit 20 Signalen, um zu gewinnen. Danach kannst du weiterspielen.
 - **Farbfolge Extrem** · Gewinne mit 20 Signalen auf dem 3 × 3 Feld und spiele auf Wunsch weiter.
 - **Game of the Amazons** · Ziehe eine Amazone wie eine Schachdame und blockiere anschließend ein erreichbares Feld mit einem Pfeil.

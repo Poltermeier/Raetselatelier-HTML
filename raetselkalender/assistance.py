@@ -4,6 +4,7 @@ from itertools import combinations
 from math import prod
 
 from .discovery_puzzles import TITLES as DISCOVERY_TITLES
+from .planning import TITLES as PLAN_MODES
 from .classic_puzzles import ACTIVITIES as CLASSIC_MODES
 from .jump_puzzle import shortest_path_graph
 from .logic_lab import TITLES as LAB_TITLES
@@ -25,6 +26,7 @@ MODEL_HINTS = frozenset("""
 """.split())
 
 SPECIAL_HINTS = {
+    **dict.fromkeys(PLAN_MODES, "planning_hint"),
     **dict.fromkeys(CLASSIC_MODES, "classic_hint"),
     **dict.fromkeys(DISCOVERY_TITLES.keys() | META_TITLES.keys(), "discovery_hint"),
     **dict.fromkeys(LAB_TITLES, "logic_lab_hint"),

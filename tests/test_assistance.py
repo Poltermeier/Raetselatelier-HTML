@@ -5,6 +5,7 @@ from raetselkalender.assistance import (HINT_ORIENTATION, MODEL_HINTS, SPECIAL_H
                                       jump_distances, model_hint, sum_product_step, wrong_answers)
 from raetselkalender.catalog import CATALOG, generate
 from raetselkalender.classic_puzzles import ACTIVITIES as CLASSIC_MODES
+from raetselkalender.planning import TITLES as PLAN_MODES
 from raetselkalender.puzzle import Puzzle
 from raetselkalender.solver import AllDifferent, Model
 
@@ -36,7 +37,7 @@ class AssistanceTests(unittest.TestCase):
         unaided = {"hearts", "kryptogramm", "schatzkisten-logik", "streichholzraetsel", "wortspur"}
         self.assertEqual({entry.id for entry in CATALOG} - MODEL_HINTS - SPECIAL_HINTS.keys(), unaided)
         self.assertEqual(SPECIAL_HINTS.keys() - HINT_ORIENTATION.keys(),
-                         CLASSIC_MODES | {"ermittlungsakte", "stromnetz", "netzwerktopologie", "aquarium",
+                         CLASSIC_MODES | PLAN_MODES.keys() | {"ermittlungsakte", "stromnetz", "netzwerktopologie", "aquarium",
                                           "battleships", "spiral-galaxien", "rotate-rings"})
         for type_id, actions in {
                 "windrose": (True, True), "bild-nonogramm": (True, False),

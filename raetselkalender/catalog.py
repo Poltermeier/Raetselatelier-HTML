@@ -43,6 +43,7 @@ from .placement_puzzles import chess_placement, harakiri, water
 from .spatial_puzzles import SPATIAL_TITLES, aquarium, battleships, galaxies
 from .network_puzzles import NETWORK_TITLES, TOPOLOGY_FAMILIES, power_grid, topology
 from .switch_matrix import switch_matrix
+from .planning import GENERATORS as PLAN_GENERATORS, TITLES as PLAN_TITLES
 from .rotate_rings import rotate_rings
 from .meta_logic import GENERATORS as META_GENERATORS, TITLES as META_TITLES, VERSIONED_META_TYPES
 from .discovery_puzzles import GENERATORS as DISCOVERY_GENERATORS, TITLES as DISCOVERY_TITLES
@@ -106,6 +107,7 @@ CATALOG = [
     PuzzleType("friedman-zahlen", "Friedman Zahlen", friedman),
     PuzzleType("summe-produkt", "Summe Produkt", sum_product),
     PuzzleType("twiddle", "Twiddle", twiddle),
+    *(PuzzleType(key, PLAN_TITLES[key], generator) for key, generator in PLAN_GENERATORS.items()),
     PuzzleType("rotate-rings", "Rotate Rings", rotate_rings),
     PuzzleType("rechenfreude", "Rechenfreude", g.arithmetic),
     PuzzleType("perlenschnursudoku", "Perlenschnursudoku", g.pearls),

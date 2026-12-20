@@ -13,6 +13,8 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
 from raetselkalender.catalog import generate
+from raetselkalender.planning import ARROWS, COMMANDS, LADDER, ROBOT, TIME, onward, word_graph
+from raetselkalender.planning_ui import LABELS
 from raetselkalender.checkpoint import pack_checkpoint
 from raetselkalender.classic_puzzles import PROFESSIONS, SYMBOLS
 from raetselkalender.long_word_puzzles import neighbors_of
@@ -779,6 +781,38 @@ def pentomino_desktop(page):
     print("Browser: Pentomino auf Englisch mit Maus und Tastatur vollständig gelöst", flush=True)
 
 
+def planning_games(page):
+    board = page.locator(".tk-role-board")
+    for kind in (ROBOT, TIME, LADDER):
+        choose(page, kind, level="Mittel")
+        game_ready(page, kind)
+        puzzle = generate(kind, 42, "mittel")
+        moves = puzzle.solution["path"]
+        if kind == ROBOT:
+            for token in moves:
+                name = LABELS[COMMANDS.index(token)][0]
+                board.get_by_role("button", name=name, exact=True).click()
+            board.get_by_role("button", name="Testen").click()
+        elif kind == TIME:
+            board.focus()
+            for move in moves:
+                page.keyboard.press("Space" if move == "·" else
+                                    "Arrow" + ("Up", "Right", "Down", "Left")[ARROWS.index(move)])
+        else:
+            field = board.get_by_label("Nächstes Wort", exact=True)
+            field.fill("WIESE")
+            field.press("Enter")
+            expect(page.locator(".tk-role-status")).to_contain_text("Sackgasse")
+            first = next(w for w in word_graph()[puzzle.view["start"]]
+                         if w != moves[0] and onward(puzzle.view, [w]))
+            for word in [first, *onward(puzzle.view, [first])]:
+                field.fill(word)
+                field.press("Enter")
+                expect(field).to_have_value("")
+        expect(page.locator(".tk-role-success")).to_be_visible(timeout=10000)
+        print(f"Browser: {kind} gelöst", flush=True)
+
+
 def smoke(page):
     for kind in sorted(set(inventory()) - GENERATORS.keys()):
         choose(page, kind)
@@ -896,6 +930,7 @@ def main():
                 meta_logic_games(page)
                 long_word_games(page)
                 rotate_rings_and_old_checkpoint(page)
+                planning_games(page)
                 smoke(page)
                 choose(page, "schachraetsel")
                 game_ready(page, "schachraetsel")

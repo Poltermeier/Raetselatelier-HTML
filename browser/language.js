@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=17";
+import puzzles from "./catalog-data.js?v=18";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=11";
 
@@ -97,6 +97,9 @@ export const categories = {
     words: ["Wörter", "Words"],
     sudoku: ["Sudoku", "Sudoku"],
     strategy: ["Strategie", "Strategy"],
+    algorithms: ["Algorithmisches Denken", "Algorithmic thinking"],
+    timeLogic: ["Zeitlogik", "Time logic"],
+    planning: ["Planung", "Planning"],
     visual: ["Muster & Formen", "Patterns & shapes"],
     grids: ["Raster", "Grids"],
     paths: ["Wege", "Paths"],
