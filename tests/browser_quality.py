@@ -818,6 +818,14 @@ def planning_games(page):
         moves = puzzle.solution["path"]
         if kind == ROBOT:
             expect(board.get_by_text("Paket aufnehmen", exact=True)).to_have_count(0)
+            board.get_by_role("button", name="Wiederhole", exact=True).click()
+            count = board.get_by_label("Wiederholungen in Zeile 1")
+            count.select_option(label="7×")
+            board.get_by_role("button", name="Umdrehen (180°)").click()
+            expect(count).to_have_value("7×")
+            for _ in range(2):
+                board.get_by_role("button", name="Löschen").click()
+            expect(count).to_have_count(0)
             board.get_by_role("button", name="Wenn Wand voraus").click()
             board.get_by_role("button", name="Testen").click()
             expect(page.locator(".tk-role-status")).to_contain_text("direkt nach")

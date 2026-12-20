@@ -14,7 +14,12 @@ RULES = {
            "Auf blauen Punkten biegt der Weg immer zur gleichen Seite ab, vor einer Wand sonst zur anderen. "
            "Manchmal musst du die Roboter zuerst drehen. "
            "Tippe links auf Bausteine. Rechts liest du dein Programm von oben nach unten. "
-           "„Wenn“ gilt nur für den nächsten Schritt. „Wiederhole“ wiederholt alle darunter eingerückten Schritte.",
+           "„Wenn“ gilt nur für die nächste Aktion. Wähle die Anzahl direkt bei „Wiederhole“. "
+           "Die grüne Linie zeigt, was sich wiederholt. „Schleife beenden“ beendet diesen Bereich. "
+           "Ohne diesen Baustein reicht er bis zum Ende des Abschnitts. "
+           "Optional kannst du Schritte zusammenfassen. Setze „Ablauf A anlegen“ ans Ende und füge darunter "
+           "z. B. eine Drehung und einen Schritt ein. Jedes „A ausführen“ weiter oben macht beides und "
+           "setzt das Programm danach an dieser Stelle fort.",
     TIME: "Hole den Schlüssel und erreiche ★ in derselben Schleife. Nach 12 Zügen beginnt die nächste "
           "Figur am Start. Frühere Figuren spielen ihre Züge wieder ab. Steht zu Zugbeginn jemand "
           "auf a, ist Tür A für diesen Zug offen, entsprechend für alle Buchstaben. Figuren dürfen sich "
@@ -134,38 +139,46 @@ def ladder(seed, level):
 
 
 # Robot instructions. Conditions guard a single action or function call.
-ACTIONS = ("↑", "↶", "↷", "+", "−")
-TESTS = ("?▧", "?●", "?◆", "?★")
-COMMANDS = (*ACTIONS, *TESTS, "×32", "F", "ƒ")
+ACTIONS = ("↑", "↶", "↷", "+", "−", "↺")
+TESTS = ("?▧", "?●", "?◆", "?★", "?↑", "?←", "?→", "?+")
+REPEATS = {f"×{n}": n for n in range(2, 33)}
+COMMANDS = (*ACTIONS, *TESTS, "×32", "end", "F", "ƒ")
 
 
 def program_error(path):
     if not path:
         return ("Wähle zuerst einen Baustein aus.", "Choose a block to start.")
     if path.count("ƒ") > 1:
-        return ("Du kannst nur eine Gruppe anlegen.", "You can only define one group.")
+        return ("Lege Ablauf A nur einmal an.", "Define routine A only once.")
     split = path.index("ƒ") if "ƒ" in path else len(path)
     if "F" in path[split:]:
-        return ("Die Gruppe darf sich nicht selbst aufrufen.", "The group cannot run itself.")
+        return ("Verschiebe „A ausführen“ über „Ablauf A anlegen“.", "Move “Run A” above “Define routine A”.")
     if "ƒ" in path and "F" not in path:
-        return ("Setze „Gruppe ausführen“ vor „Gruppe beginnen“.", "Place “Run group” before “Define group”.")
+        return ("Füge oben „A ausführen“ ein, wo die Schritte von A laufen sollen.",
+                "Insert “Run A” above the definition where you want its steps to run.")
     if "F" in path and "ƒ" not in path:
-        return ("Füge am Ende „Gruppe beginnen“ und die gewünschten Schritte hinzu.",
-                "Add “Define group” at the end, followed by its steps.")
+        return ("Setze „Ablauf A anlegen“ ans Ende und füge die Schritte von A darunter ein.",
+                "Add “Define routine A” at the end and put its steps below.")
     if path[-1] == "ƒ":
-        return ("Füge der Gruppe mindestens einen Schritt hinzu.", "Add at least one step to the group.")
+        return ("Füge unter „Ablauf A anlegen“ einen Schritt ein.", "Add a step below “Define routine A”.")
     for section in (path[:split], path[split+1:]):
-        if section.count("×32") > 1:
-            return ("Nutze nur eine Wiederholung pro Abschnitt.", "Use only one repeat per section.")
+        repeating = False
         for i, token in enumerate(section):
-            if token not in COMMANDS:
+            if token in REPEATS:
+                if repeating:
+                    return ("Beende zuerst die vorige Schleife.", "End the previous loop first.")
+                repeating = True
+                if i+1 == len(section) or section[i+1] == "end":
+                    return ("Füge unter „Wiederhole“ einen Schritt ein.", "Add a step below “Repeat”.")
+            elif token == "end":
+                if not repeating:
+                    return ("Setze zuerst „Wiederhole“ ein.", "Insert “Repeat” first.")
+                repeating = False
+            elif token not in COMMANDS:
                 return ("Unbekannter Baustein.", "Unknown block.")
             if token in TESTS and (i+1 == len(section) or section[i+1] not in (*ACTIONS, "F")):
                 return ("Setze direkt nach „Wenn“ eine Aktion, zum Beispiel „Nach links drehen“.",
                         "Add an action directly after “If”, such as “Turn left”.")
-        if section and section[-1] == "×32":
-            return ("Was soll sich wiederholen? Füge darunter einen Schritt ein.",
-                    "What should repeat? Add a step below the repeat block.")
 
 
 def compile_program(path):
@@ -174,16 +187,21 @@ def compile_program(path):
     split = path.index("ƒ") if "ƒ" in path else len(path)
 
     def section(tokens):
-        result, offset, condition = [], None, None
-        for token in tokens:
-            if token == "×32":
-                offset = len(result)
+        result, condition = [], None
+        offset, count = 0, 1
+        # An implicit end keeps existing programs valid.
+        for token in [*tokens, "end"]:
+            if token in REPEATS:
+                offset, count = len(result), REPEATS[token]
+            elif token == "end":
+                result.extend(result[offset:] * (count-1))
+                count = 1
             elif token in TESTS:
                 condition = token
             else:
                 result.append((condition, token))
                 condition = None
-        return result if offset is None else result + result[offset:] * 31
+        return result
 
     return section(path[:split]), section(path[split+1:])
 
@@ -200,7 +218,10 @@ def execute(board, code, sub):
         ahead = pos + STEP[facing]
         wall = ahead not in board["floor"]
         if condition and not {"?▧": wall, "?●": pos in board["turns"],
-                              "?◆": pos == board["box"], "?★": pos == board["goal"]}[condition]:
+                              "?◆": pos == board["box"] and not cargo, "?★": pos == board["goal"],
+                              "?↑": not wall, "?+": cargo,
+                              "?←": pos + STEP[(facing-1) % 4] in board["floor"],
+                              "?→": pos + STEP[(facing+1) % 4] in board["floor"]}[condition]:
             continue
         if action == "F":
             pending.extendleft(reversed(sub))
@@ -211,6 +232,8 @@ def execute(board, code, sub):
             pos = ahead
         elif action in ("↶", "↷"):
             facing = (facing + (1 if action == "↷" else -1)) % 4
+        elif action == "↺":
+            facing = (facing + 2) % 4
         elif action == "+":
             if cargo or pos != board["box"]:
                 return trace, "pickup"

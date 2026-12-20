@@ -2,10 +2,10 @@ import { currentPuzzleId, onesId } from "./puzzle-ids.js";
 import { renderSimulation, setSimulation } from "./decision-simulation.js?v=18";
 import { notepad } from "./notepad.js?v=19";
 import puzzles from "./catalog-data.js?v=20";
-import { preview } from "./previews.js?v=19";
+import { preview } from "./previews.js?v=20";
 import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=34";
-import { englishRules } from "./game-rules.js?v=36";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=85";
+import { englishRules } from "./game-rules.js?v=37";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=86";
 import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=33";
 import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=31";
 

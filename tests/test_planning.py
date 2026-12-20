@@ -4,7 +4,7 @@ from raetselkalender.catalog import generate
 from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.planning_ui import TIMELINES, visible_actors
 from raetselkalender.planning import (
-    GENERATORS, LADDER, ROBOT, TICKS, TIME, onward, replay, run_program, time_step, word_graph,
+    GENERATORS, LADDER, ROBOT, TICKS, TIME, compile_program, execute, onward, replay, run_program, time_step, word_graph,
 )
 
 
@@ -34,6 +34,21 @@ class PlanningTests(unittest.TestCase):
         for bad in (alternative + ["↑"], ["F", "ƒ", "F"], ["×32"], ["?▧"], ["+"],
                     ["?", "↑"], ["×32", "×32", "↑"], ["F"], ["?◆", "?●", "↑"]):
             self.assertEqual(p.check({"path": bad})[0], "wrong")
+
+    def test_repeat_sections_and_routines(self):
+        for count in range(2, 33):
+            code, sub = compile_program([f"×{count}", "F", "end", "×2", "↶", "ƒ", "×3", "↑"])
+            self.assertEqual(code, [(None, "F")]*count + [(None, "↶")]*2)
+            self.assertEqual(sub, [(None, "↑")]*3)
+        for bad in (["×1", "↑"], ["×33", "↑"], ["×2", "end"], ["end"], ["×2", "×3", "↑"]):
+            self.assertIsNone(compile_program(bad))
+
+    def test_robot_directions_and_cargo(self):
+        board = dict(start=20, facing=0, floor=[20, 19, 21, 29], turns=[], box=20, goal=29)
+        code = ["?↑", "↑", "?←", "+", "?→", "↺", "?+", "↑", "−"]
+        trace, result = execute(board, *compile_program(code))
+        self.assertEqual(result, "ok")
+        self.assertEqual([step[-1] for step in trace[1:]], ["+", "↺", "↑", "−"])
 
     def test_program_needs_delivery_on_all_four_boards(self):
         p = generate(ROBOT, 42, "schwer")

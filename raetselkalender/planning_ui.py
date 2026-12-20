@@ -1,8 +1,8 @@
 """Shared activity controls for the three planning games."""
 import tkinter as tk
 
-from .board_canvas import BoardEntry
-from .planning import (ARROWS, COMMANDS, LADDER, ROBOT, TICKS, TIME, onward,
+from .board_canvas import BoardCombobox, BoardEntry
+from .planning import (ARROWS, COMMANDS, LADDER, REPEATS, ROBOT, TICKS, TIME, onward,
                        program_error, replay, run_program, time_route, time_step, word_graph)
 from .word_games import display_word, normalize_word
 
@@ -12,10 +12,13 @@ TIMELINES = ("#20664c", "#3457ad", "#a74012", "#87348c")
 LABELS = (
     ("1 Feld vorwärts", "Move one tile"), ("Nach links drehen", "Turn left"),
     ("Nach rechts drehen", "Turn right"), ("Paket aufnehmen", "Pick up parcel"),
-    ("Paket ablegen", "Drop parcel"), ("Wenn Wand voraus", "If wall ahead"),
+    ("Paket ablegen", "Drop parcel"), ("Umdrehen (180°)", "Turn around (180°)"),
+    ("Wenn Wand voraus", "If wall ahead"),
     ("Wenn auf Blau", "If on blue"), ("Wenn auf Paket", "If on parcel"),
-    ("Wenn auf Stern", "If on star"), ("Wiederhole 32-mal", "Repeat 32 times"),
-    ("Gruppe ausführen", "Run group"), ("Gruppe beginnen", "Define group"),
+    ("Wenn auf Stern", "If on star"), ("Wenn vorne frei", "If clear ahead"),
+    ("Wenn links frei", "If clear on left"), ("Wenn rechts frei", "If clear on right"),
+    ("Wenn Paket dabei", "If carrying parcel"), ("Wiederhole", "Repeat"),
+    ("Schleife beenden", "End loop"), ("A ausführen", "Run A"), ("Ablauf A anlegen", "Define routine A"),
 )
 BLOCK_COLORS = {"motion": "#dbeafa", "test": "#fce5b5", "loop": "#d7efdf",
                 "parcel": "#f9d9c8", "group": "#eadcf7"}
@@ -28,7 +31,7 @@ def block_type(token):
         return "group"
     if token in ("+", "−"):
         return "parcel"
-    return "loop" if token == "×32" else "motion"
+    return "loop" if token in REPEATS or token == "end" else "motion"
 
 
 def visible_actors(positions):
@@ -243,9 +246,11 @@ class PlanningUI:
         self.program_rows = 320 if self.puzzle.difficulty == "schwer" else 160
         self.plan_button("Einzelschritt", "Step", self.step_program, 89, self.program_rows+28, 158)
         self.plan_button("Testen", "Run", self.test_program, 270, self.program_rows+28, 162, True)
-        order = ["↑", "↶", "↷", "×32", "?▧", "?●"]
+        self.repeat_controls = {}
+        order = ["↑", "↶", "↷", "↺", "×32", "end", "?▧", "?●", "?↑", "?←", "?→"]
         if self.puzzle.difficulty == "schwer":
-            order += ["?◆", "+", "?★", "−"]
+            order += ["?◆", "+", "?★", "−", "?+"]
+        self.palette_bottom = 82 + 45*len(order)
         order += ["ƒ", "F"]
         for i, token in enumerate(order):
             name = self.discovery_text(*LABELS[COMMANDS.index(token)])
@@ -253,7 +258,11 @@ class PlanningUI:
             button = self.activity_button(name, lambda t=token: self.edit_program(t),
                                           0, 0, 152, tags=(tag,), height=40, style="TButton")
             self.program_block_style(button, block_type(token))
-            self.program_windows.append((tag, 82, 102+45*i))
+            if token in ("ƒ", "F"):
+                row = 133 + 39*self.puzzle.view["budget"]
+                self.program_windows.append((tag, 264, row + (51 if token == "ƒ" else 96)))
+            else:
+                self.program_windows.append((tag, 82, 102+45*i))
         for i, (de, en, command) in enumerate((
                 ("↑", "↑", lambda: self.move_cursor(-1)),
                 ("↓", "↓", lambda: self.move_cursor(1)),
@@ -289,16 +298,22 @@ class PlanningUI:
         if token and token.startswith("?"):
             return ("Wähle jetzt eine Aktion. Nur wenn die Bedingung stimmt, führt der Roboter sie aus.",
                     "Choose an action next. Each robot only performs it if the condition is true.")
-        if token == "×32":
-            return ("Die folgenden Schritte laufen bis zu 32-mal. Am Ziel hält der Roboter an.",
-                    "All indented blocks below repeat up to 32 times. The robot stops at the goal.")
-        if token in ("F", "ƒ"):
-            return ("„Gruppe beginnen“ steht am Ende. Die Schritte darunter laufen nur bei „Gruppe ausführen“.",
-                    "Put “Define group” at the end. The steps below it only run at “Run group”.")
+        if token in REPEATS:
+            return ("Wähle im grünen Block die Anzahl. Die grüne Linie zeigt, welche Schritte sich wiederholen.",
+                    "Choose a count in the green block. Steps repeat up to “End loop” or the end of the section.")
+        if token == "end":
+            return ("Die nächsten Schritte laufen erst nach der letzten Wiederholung.",
+                    "The next steps run after the final repetition.")
+        if token == "ƒ":
+            return ("Lege hier die Schritte für A fest, z. B. links drehen und vorwärts. Nur „A ausführen“ startet sie.",
+                    "Add steps for A here, e.g. turn left and move. Only “Run A” starts them.")
+        if token == "F":
+            return ("Hier führt der Roboter alle Schritte von A aus. Lege sie am Ende unter „Ablauf A anlegen“ fest.",
+                    "The robot runs A here, then continues. List its steps under “Define routine A” at the end.")
         if cursor < len(path):
             return ("Hier fügst du den nächsten Baustein ein. „Löschen“ entfernt den Baustein über der Linie.",
                     "Insert the next block here. Delete removes the block above the line.")
-        if token in ("↷", "↶"):
+        if token in ("↷", "↶", "↺"):
             return ("Eine Drehung ändert die Blickrichtung. Der Roboter bleibt auf seinem Feld.",
                     "Turning changes the direction the robot faces. It stays on its tile.")
         if token in ("+", "−"):
@@ -310,6 +325,27 @@ class PlanningUI:
         return ("Tippe links auf einen Baustein. Er erscheint rechts an der grünen Linie.",
                 "Tap a block on the left. It appears at the green line on the right.")
 
+    def change_repeat(self, index, control):
+        if self.plan_locked():
+            return
+        path = self.activity_state["path"].copy()
+        path[index] = f"×{control.current()+2}"
+        self.activity_state = dict(path=path, cursor=index+1)
+        self.on_change()
+
+    def repeat_control(self, index, token, x, y):
+        if index not in self.repeat_controls:
+            control = BoardCombobox(self.canvas, state="readonly", values=[f"{n}×" for n in REPEATS.values()])
+            control.bind("<<ComboboxSelected>>", lambda event: self.change_repeat(index, control))
+            self.classic_label(control, f"Wiederholungen in Zeile {index+1}", f"Repeats in row {index+1}")
+            self.repeat_controls[index] = control
+            self.extra_widgets.append(control)
+            self.activity_controls.append(control)
+        control = self.repeat_controls[index]
+        control.current(REPEATS[token]-2)
+        control.configure(state="disabled" if self.plan_locked() else "readonly")
+        self.canvas.create_window(x, y, window=control, width=74, height=32, tags=BOARD)
+
     def paint_blocks(self, path):
         x, y = self.editor_x, self.editor_y
         budget = self.puzzle.view["budget"]
@@ -320,6 +356,12 @@ class PlanningUI:
         self.discovery_label(x+170, y+55, f"Programm   {len(path)}/{budget}",
                              f"Program   {len(path)}/{budget}", bold=True)
         top = y+133
+        for i, control in list(self.repeat_controls.items()):
+            if i >= len(path) or path[i] not in REPEATS:
+                self.activity_controls.remove(control)
+                self.extra_widgets.remove(control)
+                control.destroy()
+                del self.repeat_controls[i]
         group = loop = condition = False
         for i in range(budget):
             row = top+39*i
@@ -330,22 +372,34 @@ class PlanningUI:
             token = path[i]
             if token == "ƒ":
                 group = loop = condition = False
-            left = x+171+10*(int(group)+int(loop)+int(condition))
-            right = x+357
-            color = BLOCK_COLORS[block_type(token)]
-            # Matching tabs and recesses connect steps. Indent only the guarded action.
-            self.canvas.create_polygon(
-                left, row, left+12, row, left+16, row+4, left+33, row+4, left+37, row,
-                right, row, right, row+37, left+37, row+37, left+33, row+41, left+16, row+41,
-                left+12, row+37, left, row+37, fill=color, outline="#8da399", tags=BOARD)
-            self.centered((left+right)/2, row+20, self.discovery_text(*LABELS[COMMANDS.index(token)]), size=11)
+            left, right = x+171, x+357
+            self.canvas.create_rectangle(left, row+1, right, row+37, fill=BLOCK_COLORS[block_type(token)],
+                                         outline="#8da399", tags=BOARD)
+            # Fixed lanes keep nested scopes aligned across every row.
+            for lane, active, color in ((0, group, "#804d9e"), (1, loop, GREEN), (2, condition, "#9a570a")):
+                if active:
+                    rail = left+5+6*lane
+                    self.canvas.create_line(rail, row-1, rail, row+38, width=3, fill=color, tags=BOARD)
+            label = "×32" if token in REPEATS else token
+            self.discovery_label(left+24, row+11, *LABELS[COMMANDS.index(label)], size=11, bold=True)
+            if token in REPEATS:
+                self.repeat_control(i, token, right-41, row+19)
+                loop = True
+            if token == "end":
+                loop = False
             group |= token == "ƒ"
-            loop |= token == "×32"
             condition = token.startswith("?")
         if not self.showing_solution:
             line = top+39*cursor
             self.canvas.create_line(x+168, line, x+359, line, fill=GREEN, width=3, tags=BOARD)
-        return y+max(88+45*budget, 145+39*budget)
+        bottom = top + 39*budget
+        self.discovery_label(x+171, bottom+7, "Eigener Ablauf (optional)", "Custom routine (optional)",
+                             size=11, bold=True)
+        self.discovery_label(x+171, bottom+122,
+                             "Füge unter „Ablauf A anlegen“ z. B. Drehen und Gehen ein. Jedes „A ausführen“ oben startet beide Schritte.",
+                             "Add a turn and a move below “Define routine A”. Each “Run A” above performs both steps.",
+                             width=184, size=10)
+        return max(y+self.palette_bottom, bottom+216)
 
     def move_cursor(self, delta):
         state = self.activity_state
@@ -465,7 +519,11 @@ class PlanningUI:
                         f"Start with {route[0]} to reach {name} in {len(route)} moves.")
         runs = run_program(v, path)
         error = next((result for _, result in runs if result != "ok"), None)
-        if v["launch"] and path[:len(v["launch"])] != v["launch"]:
+        if v["launch"] == ["↷", "↷"] and path[:1] == ["↺"]:
+            aligned = True
+        else:
+            aligned = path[:len(v["launch"])] == v["launch"]
+        if not aligned:
             if self.hint_stage:
                 turns = " → ".join(LABELS[COMMANDS.index(t)][0] for t in v["launch"])
                 english = " → ".join(LABELS[COMMANDS.index(t)][1] for t in v["launch"])
@@ -476,11 +534,13 @@ class PlanningUI:
         if path and not runs:
             if not self.hint_stage:
                 return text("Prüfe, was auf den letzten Baustein folgt.", "Check what follows the last block.")
-            if path[-1] == "×32":
+            if path[-1] in REPEATS:
                 return text("Wähle jetzt „Wenn auf Blau“ und danach eine Drehung.",
                             "Choose “If on blue” followed by a turn.")
-            return text("Nach „Wenn“ kommt eine Aktion. Eine Gruppe braucht einen Beginn und einen Aufruf.",
-                        "Choose an action after “If”. A group must be defined and called.")
+            return text(*program_error(path))
+        if error == "end" and any(t in REPEATS and t != "×32" for t in path):
+            return text("Erhöhe die Zahl bei „Wiederhole“, wenn der Weg vor dem Stern endet.",
+                        "Increase the repeat count if the robot stops short of the star.")
         if error in ("drop", "pickup") or (v["boards"][0]["box"] and "+" not in path and "↑" in path):
             if self.hint_stage:
                 return text("Setze „Wenn auf Paket“ vor „Paket aufnehmen“ und „Wenn auf Stern“ vor „Paket ablegen“.",
