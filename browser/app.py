@@ -677,6 +677,7 @@ def start():
         app.level_description: "setup-difficulty-description",
         app.hearts_level_choice: "setup-hearts", app.popout_level_choice: "setup-four",
         app.chess_settings: "setup-chess", app.cat_size_frame: "setup-cats",
+        app.ones_size_frame: "setup-ones",
         app.pipe_size_frame: "setup-pipes", app.maze_form_frame: "setup-maze", app.topology_form_frame: "setup-topology",
         app.wager_scenario_frame: "setup-wager-scenario",
         app.seed_label: "setup-seed-label", app.seed: "setup-seed", app.new_button: "setup-start",
@@ -694,6 +695,7 @@ def start():
                           (app.popout_level_choice, "Vier gewinnt – Schwierigkeit"),
                           (app.hearts_level_choice, "Hearts-Schwierigkeit"),
                           (app.cat_size_choice, "Feldgröße Katzensuche"),
+                          (app.ones_size_choice, "Feldgröße"),
                           (app.pipe_size_choice, "Feldgröße Pipes"),
                           (app.maze_form_choice, "Bauform"), (app.topology_form_choice, "Netzform"),
                           (app.wager_scenario_choice, "Szenario")):

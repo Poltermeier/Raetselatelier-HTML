@@ -35,7 +35,7 @@ def decode(value):
 
 
 def pack_checkpoint(puzzle, state, undo, extras):
-    options = {"size": puzzle.view["size"]} if puzzle.type_id in ("katzensuche", "pipes") else {}
+    options = {"size": puzzle.view["size"]} if puzzle.type_id in ("katzensuche", "pipes", "lauter-einser-und-zweier") else {}
     if puzzle.type_id in VERSIONED_GRIDS:
         options["classic_grid_version"] = puzzle.view["classic_grid_version"]
     if puzzle.type_id == "wettlogik":

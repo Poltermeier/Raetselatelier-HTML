@@ -1,12 +1,13 @@
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=17";
-import { notepad } from "./notepad.js?v=18";
-import puzzles from "./catalog-data.js?v=19";
+import { currentPuzzleId, onesId } from "./puzzle-ids.js";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=18";
+import { notepad } from "./notepad.js?v=19";
+import puzzles from "./catalog-data.js?v=20";
 import { preview } from "./previews.js?v=19";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=33";
-import { englishRules } from "./game-rules.js?v=35";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=84";
-import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=32";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=30";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=34";
+import { englishRules } from "./game-rules.js?v=36";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=85";
+import { miniPuzzleFor, practiceFor, renderPracticeDiagram } from "./tutorial-examples.js?v=33";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=31";
 
 
 const $ = (id) => document.getElementById(id);
@@ -42,8 +43,9 @@ function store(key, value) {
 }
 
 const favoriteIds = stored("favorites", []);
-const favorites = new Set(Array.isArray(favoriteIds) ? favoriteIds.filter((id) => byId.has(id)) : []);
+const favorites = new Set(Array.isArray(favoriteIds) ? favoriteIds.map(currentPuzzleId).filter((id) => byId.has(id)) : []);
 let checkpoint = stored("checkpoint", null);
+if (checkpoint?.id) checkpoint.id = currentPuzzleId(checkpoint.id);
 if (!byId.has(checkpoint?.id) || typeof checkpoint.snapshot !== "string") checkpoint = null;
 let restoring = false;
 game.dataset.pinToolbar = String(stored("pin-toolbar", false) === true);
@@ -57,7 +59,9 @@ const images = new IntersectionObserver((entries) => {
 }, { rootMargin: "260px" });
 
 function renderPreview(target, puzzle) {
-    target.replaceChildren(preview(puzzle, locale()));
+    const large = target.id === "setup-preview" && puzzle.id === onesId &&
+        document.querySelector(".tk-role-setup-ones select")?.value === "6 × 6";
+    target.replaceChildren(preview(large ? { ...puzzle, id: onesId + "-6x6" } : puzzle, locale()));
 }
 
 function folded(value) {
@@ -314,7 +318,7 @@ const cookiePath = new URL("./", window.location.href).pathname;
 function seenTutorials() {
     try {
         const entry = document.cookie.split("; ").find((cookie) => cookie.startsWith(tutorialCookie + "="));
-        return new Set((entry?.slice(tutorialCookie.length + 1) || "").split(",").filter((id) => byId.has(id)));
+        return new Set((entry?.slice(tutorialCookie.length + 1) || "").split(",").map(currentPuzzleId).filter((id) => byId.has(id)));
     } catch {
         return new Set();
     }
@@ -603,8 +607,14 @@ document.addEventListener("atelier:role", ({ detail: { widget, name } }) => {
     }
 });
 
+$("setup-options").addEventListener("change", (event) => {
+    if (chosen?.id === onesId && event.target.closest(".tk-role-setup-ones")) {
+        renderPreview($("setup-preview"), chosen);
+    }
+});
 document.addEventListener("atelier:selected", ({ detail: id }) => {
     if (!setup.open || selectionRequested !== id) return;
+    if (id === onesId) renderPreview($("setup-preview"), chosen);
     $("setup-controls").hidden = false;
     $("setup-start").hidden = false;
     $("setup-advanced").hidden = id === "schach";

@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=19";
+import puzzles from "./catalog-data.js?v=20";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=11";
 
@@ -139,6 +139,7 @@ Schwarz|Black
 Deine Farbe|Your color
 Hearts-Schwierigkeit|Hearts difficulty
 Vier gewinnt – Schwierigkeit|Four in a Row difficulty
+Feldgröße|Grid size
 Feldgröße Katzensuche|Find the Cats grid size
 Feldgröße Pipes|Pipes grid size
 Bauform|Layout

@@ -414,6 +414,34 @@ def catalog_order(page):
     expect(personal).to_be_hidden()
 
 
+def ones_and_twos(page):
+    kind = "lauter-einser-und-zweier"
+    card = page.locator(f'.puzzle-card[data-puzzle^="{kind}"]')
+    expect(card).to_have_count(1)
+    for size in (5, 6):
+        card.evaluate("(card) => card.click()")
+        start = page.locator("#setup-start button")
+        expect(start).to_be_enabled(timeout=40000)
+        selector = page.locator(".tk-role-setup-ones select")
+        if size == 5:
+            expect(selector).to_have_value("5 × 5")
+        else:
+            selector.select_option(label="6 × 6")
+        suffix = "-6x6" if size == 6 else ""
+        expect(page.locator("#setup-preview img")).to_have_attribute("src", re.compile(kind + suffix + r"\.webp"))
+        page.locator("#setup-options").get_by_role("button", name="Mittel", exact=True).click()
+        page.locator("#setup-advanced summary").click()
+        page.locator("#setup-seed input").fill("42")
+        start.click()
+        game_ready(page, kind)
+        puzzle = generate(kind, 42, "mittel", size=size)
+        for key in puzzle.editable:
+            row, col = map(int, key.split(","))
+            page.get_by_label(f"Zeile {row+1}, Spalte {col+1}", exact=True).fill(str(puzzle.solution[key]))
+        expect(page.locator(".tk-role-success")).to_be_visible()
+        page.locator("#back-to-catalog").click()
+
+
 def sudoku_and_feedback(page):
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     page.locator(".feedback-banner .copy-email").click()
@@ -913,6 +941,7 @@ def main():
             try:
                 catalog_order(page)
                 sudoku_and_feedback(page)
+                ones_and_twos(page)
                 theme_page = browser.new_page(viewport={"width": 320, "height": 820})
                 try:
                     appearance(theme_page, url)

@@ -1,4 +1,5 @@
-import { locale, pick } from "./language.js?v=33";
+import { mergeSizeStatistics } from "./puzzle-ids.js";
+import { locale, pick } from "./language.js?v=34";
 
 const storageKey = "simons-raetselatelier.statistics.v1";
 const idleLimit = 120_000;
@@ -14,7 +15,10 @@ let counting = false;
 function readStatistics() {
     try {
         const saved = JSON.parse(localStorage.getItem(storageKey));
-        if (saved?.plays && saved?.solved && Number.isFinite(saved.milliseconds)) cached = saved;
+        if (saved?.plays && saved?.solved && Number.isFinite(saved.milliseconds)) {
+            mergeSizeStatistics(saved);
+            cached = saved;
+        }
     } catch { /* Play remains available when storage is disabled. */ }
     return cached;
 }

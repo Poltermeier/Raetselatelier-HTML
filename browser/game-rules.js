@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=33";
+import { translate } from "./language.js?v=34";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -68,7 +68,7 @@ crossie|Use the digits 1 to 5 exactly once in each row, each column and the gray
 sudoku|Fill the grid with digits 1 to 9. Each digit must appear exactly once in every row, column and 3×3 box.
 formen-sudoku|Use digits 1 to 9 exactly once in every row, column and thickly outlined region. Each of the nine irregular regions contains nine connected cells and takes the place of a regular 3 × 3 block.
 hidato|Use digits 1 to {lastNumber} exactly once. Successive numbers must touch horizontally, vertically or diagonally. The first and last numbers are given.
-lauter-einser-und-zweier-5x5|Enter 1 or 2 in each cell. The clues on the right and below the grid give the row and column sums. The arrows at the corners show the sums of both long diagonals.
+lauter-einser-und-zweier|Enter 1 or 2 in each cell. The clues on the right and below the grid give the row and column sums. The arrows at the corners show the sums of both long diagonals.
 mini-sudoku|Place 1 to 9 once in the 3 × 3 grid. The four corners are given. Each little number at an intersection is the sum of the four large cells around it.
 strassen|Fill all white cells using 1 to {range}. No number can repeat in a row or column, including given numbers in black cells. A continuous stretch of white cells in a row or column forms a street. Its numbers must form a consecutive set in any order. Keep unnumbered black cells empty.
 kaesekaestchen|Put X or O in each available cell. No more than three identical symbols can appear in a row horizontally, vertically or diagonally. A row ends at the edge of the shape. Click to cycle through empty, X and O. Use Notes to mark candidates. The total counts of X and O can differ.
@@ -132,7 +132,6 @@ amazons|Each side has two amazons on the 6 × 6 board. Move one like a chess que
 reversi|Black goes first. Place a disc so it brackets at least one opposing disc between the new disc and one of yours. Flip all bracketed discs in horizontal, vertical and diagonal lines. If you have no legal move, pass. If neither side can play, the most discs wins. Equal scores are a draw.
 hex|Place a stone on an empty hex each turn. Connect the blue top and bottom edges with a continuous chain of your stones. The engine is trying to connect the red sides. There are no draws.
 `.trim().split("\n").map(line => line.split("|")));
-rules.set("lauter-einser-und-zweier-6x6", rules.get("lauter-einser-und-zweier-5x5"));
 
 const caseStories = [
     ["Fracht ohne Papiere", "Cargo without Papers. A container with forged shipping papers turns up on the quay."],

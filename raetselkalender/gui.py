@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 from .logic_lab import DIVISOR_LEVEL_DESCRIPTIONS, DIVISOR_LEVELS
 from .difficulty import CLASSIC_LEVELS, LEVEL_DESCRIPTIONS, STANDARD_LEVELS
 from .discovery_puzzles import WAGER_POOLS
-from .catalog import puzzle_levels, BY_ID, CATALOG, generate
+from .catalog import puzzle_levels, BY_ID, CATALOG, LEGACY_ONES_SIZES, generate
 from .rectangle_ui import RectangleUI
 from .diagram_geometry import circle_link
 from .lock_ui import LockUI
@@ -74,7 +74,9 @@ LINE = "#d1d8cf"
 class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
     sudoku_diagonal_color = DIAGONAL_COLOR
 
-    def __init__(self, root, type_id="random", seed=None, difficulty="schwer", *, board_scale=None, cat_size=6, pipe_size=5, settings_path=None):
+    def __init__(self, root, type_id="random", seed=None, difficulty="schwer", *, board_scale=None, cat_size=6, pipe_size=5, ones_size=None, settings_path=None):
+        if ones_size is None:
+            ones_size = LEGACY_ONES_SIZES.get(type_id, 5)
         if type_id in BY_ID:
             type_id = BY_ID[type_id].id
         self.root = root
@@ -231,6 +233,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.cat_size_choice=ttk.Combobox(self.cat_size_frame,textvariable=self.cat_size,
             values=list(range(4,11)),state='readonly',width=8)
         self.cat_size_choice.pack(fill='x',pady=(4,0))
+        self.ones_size = tk.StringVar(value=f"{ones_size} × {ones_size}")
+        self.ones_size_frame = ttk.Frame(sidebar)
+        ttk.Label(self.ones_size_frame, text="Feldgröße").pack(anchor="w")
+        self.ones_size_choice = ttk.Combobox(self.ones_size_frame, textvariable=self.ones_size,
+                                            values=("5 × 5", "6 × 6"), state="readonly", width=8)
+        self.ones_size_choice.pack(fill="x", pady=(4, 0))
         self.pipe_size=tk.IntVar(value=pipe_size)
         self.pipe_size_frame=ttk.Frame(sidebar)
         ttk.Label(self.pipe_size_frame,text='Feldgröße Pipes').pack(anchor='w')
@@ -402,6 +410,11 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.cat_size_choice.configure(state='disabled' if self.busy else 'readonly')
         else:
             self.cat_size_frame.pack_forget()
+        if item is not None and item.id == "lauter-einser-und-zweier":
+            self.ones_size_frame.pack(fill="x", pady=(0, 12), before=self.seed_label)
+            self.ones_size_choice.configure(state="disabled" if self.busy else "readonly")
+        else:
+            self.ones_size_frame.pack_forget()
         if item is not None and item.id=='pipes':
             self.pipe_size_frame.pack(fill='x',pady=(0,12),before=self.seed_label)
             self.pipe_size_choice.configure(state='disabled' if self.busy else 'readonly')
@@ -537,6 +550,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
                                       if name == self.topology_form.get()), None)
         elif type_id == "wettlogik":
             options["wager_scenario"] = self.wager_scenarios.get(self.wager_scenario.get())
+        elif type_id == "lauter-einser-und-zweier":
+            options["size"] = int(self.ones_size.get().split()[0])
         elif type_id == "katzensuche":
             options["size"] = self.cat_size.get()
         elif type_id == "pipes":
@@ -560,6 +575,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
 
     def load_puzzle(self, puzzle):
         self.puzzle = puzzle
+        if puzzle.type_id == "lauter-einser-und-zweier":
+            size = puzzle.view["size"]
+            self.ones_size.set(f"{size} × {size}")
         self.reset_nonogram_lives(new_puzzle=True)
         self.showing_solution = False
         self.solution_button.configure(text="Lösung anzeigen" if puzzle.view["kind"] == "maze-game" else "Lösung ansehen")
@@ -1344,9 +1362,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.root.destroy()
 
 
-def run(type_id="random", seed=None, difficulty="schwer", *, diagnose_idle=None, cat_size=6, pipe_size=5):
+def run(type_id="random", seed=None, difficulty="schwer", *, diagnose_idle=None, cat_size=6, pipe_size=5, ones_size=None):
     root = tk.Tk()
-    app = App(root, type_id, seed, difficulty, cat_size=cat_size,pipe_size=pipe_size)
+    app = App(root, type_id, seed, difficulty, cat_size=cat_size, pipe_size=pipe_size, ones_size=ones_size)
     if diagnose_idle is not None:
         from .idle_diagnostics import IdleDiagnostics
         app.idle_diagnostics = IdleDiagnostics(app, diagnose_idle)

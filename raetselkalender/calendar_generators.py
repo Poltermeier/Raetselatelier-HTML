@@ -118,7 +118,8 @@ def kistenguck(seed, difficulty):
     raise ValueError("Kein eindeutiges Kistenguck im Versuchslimit gefunden")
 
 
-def ones_twos(seed, difficulty, n=5):
+def ones_twos(seed, difficulty, size=5):
+    n = size
     rng = random.Random(seed)
     for _ in range(600):
         density = rng.choice((.25, .3, .7, .75) if n == 5 else (.4, .45, .55, .6))
@@ -133,7 +134,7 @@ def ones_twos(seed, difficulty, n=5):
             [Sum(g, total) for g, total in zip(lines(n)+diagonals, sums+diag_sums)])
         givens = reduce_givens(model, solution, rng, 7 if difficulty == 'mittel' else 5) if n == 6 else {}
         if n == 6 or len(solve(model, seconds=1).solutions) == 1:
-            return finish(f"lauter-einser-und-zweier-{n}x{n}", f"Lauter Einser und Zweier {n}x{n}",
+            return finish("lauter-einser-und-zweier", "Lauter Einser und Zweier",
                 "Trage in jedes Feld 1 oder 2 ein. Die Zahlen rechts und unterhalb des "
                 "Gitters geben die Zeilen- und Spaltensummen an. Zusätzlich sind die "
                 "Summen beider langen Diagonalen mit Pfeilen direkt an den Ecken angegeben.", model, solution, givens,
@@ -141,10 +142,6 @@ def ones_twos(seed, difficulty, n=5):
                      col_hints=[[v] for v in sums[n:]], hints_side="bottom-right",
                      diagonal_sums=diag_sums), seed, difficulty)
     raise ValueError("Kein eindeutiges Einser-und-Zweier-Rätsel im Versuchslimit gefunden")
-
-
-def ones_twos_6(seed, difficulty):
-    return ones_twos(seed, difficulty, 6)
 
 
 def connected(region):

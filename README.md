@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **130 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **129 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -41,8 +41,7 @@ Webport des Rätselkalender-Generators mit **130 spielbaren Rätsel- und Spielty
 - **Kombinationsschloss** · Finde den Code aus den Hinweisen zu passenden Ziffern und ihren Positionen.
 - **Kontakt** · Verbinde jede Zahl mit genau einem blauen Teller.
 - **Käsekästchen** · Trage X oder O in jedes Kästchen ein.
-- **Lauter Einser und Zweier 5x5** · Fülle das Raster mit Einsen und Zweien.
-- **Lauter Einser und Zweier 6x6** · Fülle das größere Raster mit Einsen und Zweien.
+- **Lauter Einser und Zweier** · Wähle 5×5 oder 6×6 und fülle das Raster passend zu den Zeilen-, Spalten- und Diagonalsummen.
 - **Leo Laternenmann** · Setze Laternen in die Straßen.
 - **Labyrinth** · Finde einen Weg durch verzweigte Gänge und offene Räume. Zeichne ihn oder tippe ihn Feld für Feld an.
 - **Magisches Quadrat** · Platziere 1 bis 25 so, dass jede Zeile, Spalte und beide Hauptdiagonalen 65 ergeben.

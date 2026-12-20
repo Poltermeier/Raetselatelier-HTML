@@ -132,8 +132,7 @@ CATALOG = [
     PuzzleType("sudoku", "Klassisches Sudoku", g.classic_sudoku),
     PuzzleType("formen-sudoku", "Formen Sudoku", calendar.jigsaw),
     PuzzleType("hidato", "Hidato", g.hidato),
-    PuzzleType("lauter-einser-und-zweier-5x5", "Lauter Einser und Zweier 5x5", calendar.ones_twos),
-    PuzzleType("lauter-einser-und-zweier-6x6", "Lauter Einser und Zweier 6x6", calendar.ones_twos_6),
+    PuzzleType("lauter-einser-und-zweier", "Lauter Einser und Zweier", calendar.ones_twos),
     PuzzleType('mini-sudoku', 'Mini-Sudoku', extra.mini_sudoku),
     PuzzleType('strassen', 'Straßen', extra.streets),
     PuzzleType('kaesekaestchen', 'Käsekästchen', extra.cheese),
@@ -200,7 +199,9 @@ BY_ID["spelling-bee"] = BY_ID["buchstabenwerkstatt"]
 # Keep older command lines and exported type IDs usable.
 BY_ID["katzenraetsel"] = BY_ID["katzensuche"]
 BY_ID["rechenfreunde"] = BY_ID["rechenfreude"]
-BY_ID['lauter-einser-und-zweier'] = BY_ID['lauter-einser-und-zweier-5x5']
+LEGACY_ONES_SIZES = {f"lauter-einser-und-zweier-{n}x{n}": n for n in (5, 6)}
+for alias in LEGACY_ONES_SIZES:
+    BY_ID[alias] = BY_ID["lauter-einser-und-zweier"]
 
 
 def puzzle_levels(type_id):
@@ -233,9 +234,15 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
     if type_id not in BY_ID:
         raise ValueError(f"Unbekannter Rätseltyp: {type_id}")
     item = BY_ID[type_id]
+    if size is None:
+        size = LEGACY_ONES_SIZES.get(type_id)
     if size is not None:
-        valid=type(size) is int and (item.id=='katzensuche' and 4<=size<=10 or item.id=='pipes' and size in PIPE_SIZES)
-        if not valid:raise ValueError('Größenauswahl: Katzensuche 4–10; Pipes 4, 5, 7, 10, 12, 15 oder 20')
+        valid = type(size) is int and (
+            item.id == "katzensuche" and 4 <= size <= 10
+            or item.id == "pipes" and size in PIPE_SIZES
+            or item.id == "lauter-einser-und-zweier" and size in (5, 6))
+        if not valid:
+            raise ValueError("Größenauswahl: Katzensuche 4–10, Lauter Einser und Zweier 5 oder 6, Pipes 4, 5, 7, 10, 12, 15 oder 20")
     if family is not None and (item.id != "netzwerktopologie" or type(family) is not str or family not in TOPOLOGY_FAMILIES):
         raise ValueError("Unbekannte Netzform")
     options = {}
