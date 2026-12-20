@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=32";
+import { copy, pick } from "./language.js?v=33";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.
@@ -6,8 +6,8 @@ const examples = {
     "programm-ohne-programmierer": {
         rows: ["· ▧ ·", "★ ↑ ▧", "· · ·"],
         prompt: ["Der Roboter schaut nach oben. Vor ihm steht eine Wand. Was bringt ihn zum Stern?", "The robot faces up towards a wall. How can it reach the star?"],
-        choices: [["?▧ ↶ ↑", "?▧ ↶ ↑"], ["?▧ ↷ ↑", "?▧ ↷ ↑"]],
-        why: ["Die Wand löst die Linksdrehung aus. Vorwärts führt danach zum Stern.", "The wall triggers a left turn. Moving forward now reaches the star."],
+        choices: [["Nach links drehen, dann vorwärts", "Turn left, then move forward"], ["Nach rechts drehen, dann vorwärts", "Turn right, then move forward"]],
+        why: ["Setze „Wenn Wand voraus“ vor „Nach links drehen“. So dreht sich nur ein Roboter mit einer Wand vor sich. Der nächste Baustein „1 Feld vorwärts“ gilt wieder für alle.", "Place “If wall ahead” before “Turn left”. Only robots facing a wall turn. The next block “Move one tile” applies to everyone."],
     },
     zeitparadoxon: {
         rows: ["1 a ·", "2 A ★"],

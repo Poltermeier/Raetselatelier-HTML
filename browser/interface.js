@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=32";
+import { locale, translate } from "./language.js?v=33";
 import { themeColor } from "./theme-colors.js?v=2";
 
 const host = document.querySelector("#atelier");

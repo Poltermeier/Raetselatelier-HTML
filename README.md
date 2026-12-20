@@ -135,7 +135,7 @@ Webport des Rätselkalender-Generators mit **130 spielbaren Rätsel- und Spielty
 
 ### Strategie
 
-- **Programm ohne Programmierer** · Programmiere einen Roboter für vier Felder. Auf Schwer muss er in sechs Feldern ein Paket ausliefern.
+- **Programm ohne Programmierer** · Ein Programm steuert zwei Roboter zum Stern. Auf Schwer liefern vier Roboter je ein Paket aus.
 - **Schach - Best move** · Wähle die beste Fortsetzung der Stellung.
 
 ### Muster und Formen

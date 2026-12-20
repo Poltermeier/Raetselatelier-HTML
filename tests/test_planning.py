@@ -2,6 +2,7 @@ import unittest
 
 from raetselkalender.catalog import generate
 from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
+from raetselkalender.planning_ui import TIMELINES, visible_actors
 from raetselkalender.planning import (
     GENERATORS, LADDER, ROBOT, TICKS, TIME, onward, replay, run_program, time_step, word_graph,
 )
@@ -26,7 +27,7 @@ class PlanningTests(unittest.TestCase):
 
     def test_program_alternatives_and_syntax(self):
         p = generate(ROBOT, 42, "mittel")
-        self.assertEqual(len(p.view["boards"]), 4)
+        self.assertEqual(len(p.view["boards"]), 2)
         code = p.solution["path"]
         alternative = ["×32", "F", "ƒ", *code[1:]]
         self.assertEqual(p.check({"path": alternative})[0], "correct")
@@ -34,10 +35,10 @@ class PlanningTests(unittest.TestCase):
                     ["?", "↑"], ["×32", "×32", "↑"], ["F"], ["?◆", "?●", "↑"]):
             self.assertEqual(p.check({"path": bad})[0], "wrong")
 
-    def test_program_needs_delivery_and_hidden_boards(self):
+    def test_program_needs_delivery_on_all_four_boards(self):
         p = generate(ROBOT, 42, "schwer")
         code = p.solution["path"]
-        self.assertEqual(len(run_program(p.view, code)), 6)
+        self.assertEqual(len(run_program(p.view, code)), 4)
         self.assertEqual(p.check({"path": code[:-2]})[0], "wrong")
         p.view["boards"][-1]["goal"] = -1
         self.assertEqual(p.check(p.solution)[0], "wrong")
@@ -57,6 +58,11 @@ class PlanningTests(unittest.TestCase):
         path = p.solution["path"]
         # The final actor can move first and wait at the first gate instead.
         self.assertEqual(p.check({"path": path[:24] + path[27:29] + path[24:27] + path[29:]})[0], "correct")
+
+    def test_only_latest_actor_is_visible_per_tile(self):
+        self.assertEqual(len(set(TIMELINES)), 4)
+        self.assertEqual(visible_actors([10, 10, 10, 10]), {10: 3})
+        self.assertEqual(visible_actors([10, 11, 10, 12]), {10: 2, 11: 1, 12: 3})
 
     def test_door_uses_positions_before_move(self):
         v = dict(floor=[10, 11, 12], doors=[12], plates=[11])

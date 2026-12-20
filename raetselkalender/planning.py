@@ -10,12 +10,11 @@ from .word_games import lexicon
 ROBOT, TIME, LADDER = "programm-ohne-programmierer", "zeitparadoxon", "wortleiter"
 TITLES = {ROBOT: "Programm ohne Programmierer", TIME: "Das Zeitparadoxon", LADDER: "Wortleiter"}
 RULES = {
-    ROBOT: "Ein Programm für alle Felder. Erreiche ★. Auf Schwer nimm das Paket bei ◆ und lege es auf ★ ab. "
-           "Falls gilt für den nächsten Befehl. Wiederhole führt den Rest des Abschnitts 32-mal aus. "
-           "F ruft die Funktion hinter ƒ auf. Die Funktion darf sich nicht selbst aufrufen. "
-           "Vor der Schleife kann eine gemeinsame Startdrehung nötig sein. Auf Blau biegt der Weg immer zur selben Seite ab, vor Wänden sonst zur Gegenseite. "
-           "Auf Schwer gelten dieselben Regeln für zwei verdeckte Tests. Kollision, ungültiger Griff "
-           "oder mehr als 512 Befehle beenden den Lauf.",
+    ROBOT: "Bringe alle Roboter mit derselben Befehlsfolge zum Stern. Der Pfeil zeigt, wohin ein Roboter schaut. "
+           "Auf blauen Punkten biegt der Weg immer zur gleichen Seite ab, vor einer Wand sonst zur anderen. "
+           "Manchmal musst du die Roboter zuerst drehen. "
+           "Tippe links auf Bausteine. Rechts liest du dein Programm von oben nach unten. "
+           "„Wenn“ gilt nur für den nächsten Schritt. „Wiederhole“ wiederholt alle darunter eingerückten Schritte.",
     TIME: "Hole den Schlüssel und erreiche ★ in derselben Schleife. Nach 12 Zügen beginnt die nächste "
           "Figur am Start. Frühere Figuren spielen ihre Züge wieder ab. Steht zu Zugbeginn jemand "
           "auf a, ist Tür A für diesen Zug offen, entsprechend für alle Buchstaben. Figuren dürfen sich "
@@ -61,7 +60,10 @@ class PlanningPuzzle(Puzzle):
 
 
 def make(kind, seed, level, path, **view):
-    puzzle = PlanningPuzzle(kind, TITLES[kind], RULES[kind], Model({}, []), {"path": path}, {},
+    rules = RULES[kind]
+    if kind == ROBOT and level == "schwer":
+        rules += " Nimm auf jedem Feld das Paket ◆ auf und lege es auf dem Stern ab."
+    puzzle = PlanningPuzzle(kind, TITLES[kind], rules, Model({}, []), {"path": path}, {},
                             dict(kind="activity", mode=kind, **view), seed, level,
                             analysis=dict(unique=False, rules_verified=True))
     if puzzle.check(puzzle.solution)[0] != "correct":
@@ -137,39 +139,59 @@ TESTS = ("?▧", "?●", "?◆", "?★")
 COMMANDS = (*ACTIONS, *TESTS, "×32", "F", "ƒ")
 
 
-def compile_program(path):
+def program_error(path):
+    if not path:
+        return ("Wähle zuerst einen Baustein aus.", "Choose a block to start.")
     if path.count("ƒ") > 1:
+        return ("Du kannst nur eine Gruppe anlegen.", "You can only define one group.")
+    split = path.index("ƒ") if "ƒ" in path else len(path)
+    if "F" in path[split:]:
+        return ("Die Gruppe darf sich nicht selbst aufrufen.", "The group cannot run itself.")
+    if "ƒ" in path and "F" not in path:
+        return ("Setze „Gruppe ausführen“ vor „Gruppe beginnen“.", "Place “Run group” before “Define group”.")
+    if "F" in path and "ƒ" not in path:
+        return ("Füge am Ende „Gruppe beginnen“ und die gewünschten Schritte hinzu.",
+                "Add “Define group” at the end, followed by its steps.")
+    if path[-1] == "ƒ":
+        return ("Füge der Gruppe mindestens einen Schritt hinzu.", "Add at least one step to the group.")
+    for section in (path[:split], path[split+1:]):
+        if section.count("×32") > 1:
+            return ("Nutze nur eine Wiederholung pro Abschnitt.", "Use only one repeat per section.")
+        for i, token in enumerate(section):
+            if token not in COMMANDS:
+                return ("Unbekannter Baustein.", "Unknown block.")
+            if token in TESTS and (i+1 == len(section) or section[i+1] not in (*ACTIONS, "F")):
+                return ("Setze direkt nach „Wenn“ eine Aktion, zum Beispiel „Nach links drehen“.",
+                        "Add an action directly after “If”, such as “Turn left”.")
+        if section and section[-1] == "×32":
+            return ("Was soll sich wiederholen? Füge darunter einen Schritt ein.",
+                    "What should repeat? Add a step below the repeat block.")
+
+
+def compile_program(path):
+    if program_error(path):
         return
     split = path.index("ƒ") if "ƒ" in path else len(path)
-    main, function = path[:split], path[split+1:]
-    if not main or ("F" in main) != bool(function) or "F" in function or ("ƒ" in path and not function):
-        return
 
     def section(tokens):
         result, offset, condition = [], None, None
         for token in tokens:
-            if token == "×32" and offset is None and not condition:
+            if token == "×32":
                 offset = len(result)
-            elif token in TESTS and not condition:
+            elif token in TESTS:
                 condition = token
-            elif token in (*ACTIONS, "F"):
+            else:
                 result.append((condition, token))
                 condition = None
-            else:
-                return
-        if condition or offset == len(result):
-            return
         return result if offset is None else result + result[offset:] * 31
 
-    code, sub = section(main), section(function)
-    if code and sub is not None:
-        return code, sub
+    return section(path[:split]), section(path[split+1:])
 
 
 def execute(board, code, sub):
     pos, facing = board["start"], board["facing"]
     cargo = False
-    trace = [(pos, facing, cargo)]
+    trace = [(pos, facing, cargo, None)]
     pending = deque(code)
     for _ in range(512):
         if not pending:
@@ -197,7 +219,7 @@ def execute(board, code, sub):
             if not cargo or pos != board["goal"]:
                 return trace, "drop"
             cargo = False
-        trace.append((pos, facing, cargo))
+        trace.append((pos, facing, cargo, action))
         if pos == board["goal"] and (board["box"] is None or action == "−"):
             return trace, "ok"
     return trace, "limit" if pending else "end"
@@ -254,7 +276,7 @@ def robot(seed, level):
     hard = level == "schwer"
     turn = rng.choice((-1, 1))
     launch = rng.choice(([], ["↷"], ["↶"], ["↷", "↷"]))
-    boards = [robot_board(rng, hard, turn) for _ in range(6 if hard else 4)]
+    boards = [robot_board(rng, hard, turn) for _ in range(4 if hard else 2)]
     for board in boards:
         board["facing"] = (board["facing"] - launch.count("↷") + launch.count("↶")) % 4
     path = launch + ["×32", "?●", "↶" if turn == 1 else "↷", "?▧", "↷" if turn == 1 else "↶", "↑"]

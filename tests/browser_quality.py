@@ -789,6 +789,11 @@ def planning_games(page):
         puzzle = generate(kind, 42, "mittel")
         moves = puzzle.solution["path"]
         if kind == ROBOT:
+            expect(board.get_by_text("Paket aufnehmen", exact=True)).to_have_count(0)
+            board.get_by_role("button", name="Wenn Wand voraus").click()
+            board.get_by_role("button", name="Testen").click()
+            expect(page.locator(".tk-role-status")).to_contain_text("direkt nach")
+            board.get_by_role("button", name="Löschen").click()
             for token in moves:
                 name = LABELS[COMMANDS.index(token)][0]
                 board.get_by_role("button", name=name, exact=True).click()

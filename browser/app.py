@@ -304,6 +304,9 @@ class BrowserApp(gui.App):
     def bind_classic_maze_cancel(self):
         self.canvas.bind("<ButtonCancel-1>", lambda event: self.cancel_classic_maze())
 
+    def program_block_style(self, button, category):
+        tk.send("role", button.id, "program-" + category)
+
     def classic_label(self, widget, de, en):
         tk.send("label", widget.id, self.discovery_text(de, en))
 
@@ -323,6 +326,10 @@ class BrowserApp(gui.App):
         einstein = self.puzzle.type_id == "einsteinraetsel"
         if einstein:
             self.layout_einstein(width)
+        robot = self.puzzle.type_id == "programm-ohne-programmierer"
+        if robot and self.program_wide != (width >= 704):
+            self.layout_program(width >= 704)
+            self.paint_activity()
         pentomino = self.puzzle.type_id == "pentomino-puzzle"
         if pentomino and self.layout_pentomino(width < 680):
             self.clear_hint()
@@ -332,6 +339,8 @@ class BrowserApp(gui.App):
         if self.puzzle.view["kind"] == "picture-nonogram":
             height_zoom = (height - 8) / max(1, y2 - y1)
             zoom = min(1.25, width_zoom, max(.9, height_zoom))
+        elif robot:
+            zoom = min(1.25, width_zoom)
         elif pentomino:
             zoom = min(1.05, width_zoom)
         elif self.puzzle.type_id in {"handwerklich-begabt", "labyrinth"}:
