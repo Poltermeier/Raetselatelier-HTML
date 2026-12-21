@@ -38,4 +38,4 @@ Die Rätsel-ID dient als dauerhafter Schlüssel für Katalog, Favoriten, Statist
 
 ## 8. Qualitätsprüfung auf mehreren Ebenen
 
-Unit-Tests prüfen Regeln und Sonderfälle. Seed-Stichproben messen Generatorqualität über Typen und Stufen. Browserprüfungen decken Bedienabläufe und responsive Layouts ab. Nachtläufe suchen mit größeren Stichproben nach seltenen Problemen und vergleichen Laufzeiten mit früheren Berichten. Der Runtime-Test prüft die Übereinstimmung von ausgeliefertem Archiv, Web-Katalog und Quellcode. [Qualitätsworkflow](.github/workflows/quality.yml) · [Nachtlauf](.github/workflows/quality-nightly.yml)
+Unit-Tests prüfen Regeln und Sonderfälle. Seed-Stichproben messen Generatorqualität über Typen und Stufen. Browserprüfungen decken Bedienabläufe und responsive Layouts ab. Wöchentliche Läufe suchen mit größeren Stichproben nach seltenen Problemen und vergleichen Laufzeiten mit noch verfügbaren Berichten. Der Runtime-Test prüft die Übereinstimmung von ausgeliefertem Archiv, Web-Katalog und Quellcode. [Qualitätsworkflow](.github/workflows/quality.yml) · [Wochenlauf](.github/workflows/quality-nightly.yml)
