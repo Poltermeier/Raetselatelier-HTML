@@ -27,6 +27,7 @@ from .workshop_games import cryptogram,target24,circuits,row_shift
 from .pentomino import pentomino
 from .word_games import WORD_VERSIONED_TYPES, wortspur, buchstabenwerkstatt, wortring
 from .long_word_puzzles import schlaengelwort, woerter_im_wort
+from .suchsel import suchsel
 from .gruppen import VERSION as GRUPPEN_VERSION, gruppen
 from .ermittlungsakte import ermittlungsakte
 from .pipes import pipes,PIPE_SIZES
@@ -181,6 +182,7 @@ CATALOG = [
     PuzzleType('buchstabenwerkstatt', 'Spelling Bee', buchstabenwerkstatt),
     PuzzleType('wortring', 'Wortring', wortring),
     PuzzleType('schlaengelwort', 'Schlängelwort', schlaengelwort),
+    PuzzleType('suchsel', 'Suchsel', suchsel),
     PuzzleType('woerter-im-wort', 'Wörter im Wort', woerter_im_wort),
     PuzzleType('gruppen', 'Gruppen', gruppen),
     PuzzleType('ermittlungsakte', 'Ermittlungsakte', ermittlungsakte),

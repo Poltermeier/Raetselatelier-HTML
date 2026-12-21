@@ -33,6 +33,12 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 
 `assistance.py` und `assistance_ui.py` wählen verfügbare Hilfe und mehrstufige Hinweise. Fachmodule können Regeln aus dem aktuellen Spielstand erklären. Beispielsweise berücksichtigt Aquarium mögliche Wasserstände und Randzahlen. Netzwerktopologie kann bei der Erzeugung Kandidatennetze auflisten. Das Spielmodell prüft die veröffentlichten Bedingungen mit eigenen Graphregeln und Summen.
 
+### Suchsel
+
+- `suchsel.vocabulary()` führt die Themen aus `gruppen.theme_bank("mittel")` mit `data/suchsel.json` zusammen. Die Ergänzungen sind separat gespeichert, damit sich die Seeds bestehender Wortspiele nicht verschieben.
+- Der Generator verteilt die Wörter entlang eines zufällig umgebauten, Gitterwegs ohne Feldwiederholung. Die ausgelassenen Felder enthalten in Zeilenreihenfolge das Lösungswort. Der Löser prüft alle zu den Hinweisen passenden Wege aus dem Themenwortschatz. Nur das Lösungswort muss eindeutig sein. Bei zu vielen Kombinationen wird das Feld verworfen.
+- `found` speichert abgeschlossene Wege als Feldindizes, `path` die laufende Auswahl oder das angefangene Lösungswort. Jeder abgeschlossene Weg muss mit mindestens einer vollständigen Lösung vereinbar sein.
+
 ### Programme, Zeitschleifen und Wortleitern
 
 [planning.py](raetselkalender/planning.py) prüft beim Erzeugen eine vollständige Beispiellösung. Die drei Aktivitäten akzeptieren andere regelkonforme Wege. [planning_ui.py](raetselkalender/planning_ui.py) verwendet dafür die gemeinsame Eingabehistorie mit einer Liste von Bausteinen, Zügen oder Wörtern.

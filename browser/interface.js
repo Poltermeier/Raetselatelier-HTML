@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=34";
+import { locale, translate } from "./language.js?v=35";
 import { themeColor } from "./theme-colors.js?v=2";
 
 const host = document.querySelector("#atelier");
@@ -209,6 +209,13 @@ function setOptions(widget, changed) {
         }
     }
     if (kind === "Button") {
+        if (options.style?.startsWith("Suchsel")) {
+            input.dataset.suchsel = options.style[7];
+            input.setAttribute("aria-pressed", "true");
+        } else if (options.style === "SnakeLetter.TButton" && "suchsel" in input.dataset) {
+            delete input.dataset.suchsel;
+            input.setAttribute("aria-pressed", "false");
+        }
         input.classList.toggle("accent", ["Accent.TButton", "NotesOn.TButton", "DifficultyOn.TButton", "DeductionSelected.TButton", "CardSelected.TButton", "SnakeSelected.TButton"].includes(options.style));
         if ("text" in changed || "image" in changed) {
             input.replaceChildren();
@@ -845,7 +852,36 @@ function drawSymbolFace(widget, name, palette, primitives, card, scale, angle) {
     widget.input.replaceChildren(svg);
 }
 
+// Keep taps and keyboard activation native. Swipes use the same commands,
+// skipping corners grazed on the way to a diagonal neighbor.
+function wordSwipe(button) {
+    let last, swiped;
+    button.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        last = button;
+        swiped = false;
+        button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener("pointermove", event => {
+        if (!event.isPrimary || !button.hasPointerCapture(event.pointerId)) return;
+        const { clientX: x, clientY: y } = event;
+        const next = document.elementFromPoint(x, y)?.closest(".tk-role-suchsel-letter button");
+        if (!next || next.disabled || next === last) return;
+        const rect = next.getBoundingClientRect();
+        if (Math.abs((x - rect.left) / rect.width - .5) > .40 ||
+            Math.abs((y - rect.top) / rect.height - .5) > .40) return;
+        if (!swiped && !button.dataset.suchsel) button.click();
+        swiped = true;
+        last = next;
+        next.click();
+    });
+    button.addEventListener("click", event => {
+        if (swiped && event.detail) event.stopImmediatePropagation();
+    }, true);
+}
+
 function role(widget, name) {
+    if (name === "suchsel-letter") wordSwipe(widget.input);
     widget.element.classList.add("tk-role-" + name);
     if (name === "lock-code") widget.input.inputMode = "numeric";
     if (name === "board") {

@@ -209,6 +209,11 @@ class BrowserApp(gui.App):
             if letter == self.puzzle.view["required"]:
                 tk.send("label", button.id, f"Pflichtbuchstabe {display_word(letter)}")
 
+    def render_suchsel(self):
+        super().render_suchsel()
+        for button in self.suchsel_tiles:
+            tk.send("role", button.id, "suchsel-letter")
+
     def label_snake_letter(self, button, index, letter):
         row, col = self.snake_cell(index)
         value = display_word(letter)
@@ -343,7 +348,7 @@ class BrowserApp(gui.App):
             zoom = min(1.25, width_zoom)
         elif pentomino:
             zoom = min(1.05, width_zoom)
-        elif self.puzzle.type_id in {"handwerklich-begabt", "labyrinth"}:
+        elif self.puzzle.type_id in {"handwerklich-begabt", "labyrinth", "suchsel"}:
             zoom = min(1.55, width_zoom)
         elif self.puzzle.type_id == "stromnetz":
             zoom = min(1.25, width_zoom)

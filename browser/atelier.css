@@ -714,18 +714,40 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 }
 
 /* These canvases fit the available width and grow with their content. */
-#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"]) #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"]) #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
     flex-basis: auto !important;
 }
-#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"]) #atelier :is(.tk-role-board-holder, .tk-role-board) {
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"]) #atelier :is(.tk-role-board-holder, .tk-role-board) {
     flex: none !important;
     height: auto;
     min-height: 0;
 }
-#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"]) .tk-canvas-content { min-height: 0; }
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"]) .tk-canvas-content { min-height: 0; }
 #game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"]) .tk-canvas-surface {
     user-select: none;
     -webkit-touch-callout: none;
+}
+#game-page .tk-role-suchsel-letter button {
+  touch-action: none;
+  user-select: none;
+  padding: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+}
+.tk-role-suchsel-letter button[data-suchsel="0"] { --path: #27644c; }
+.tk-role-suchsel-letter button[data-suchsel="1"] { --path: #395c98; }
+.tk-role-suchsel-letter button[data-suchsel="2"] { --path: #934371; }
+.tk-role-suchsel-letter button[data-suchsel="3"] { --path: #99511c; }
+.tk-role-suchsel-letter button[data-suchsel="4"] { --path: #257079; }
+.tk-role-suchsel-letter button[data-suchsel="5"] { --path: #63509a; }
+.tk-role-suchsel-letter button[data-suchsel="6"] { --path: #92660b; }
+.tk-role-suchsel-letter button[data-suchsel="7"] { --path: #233a32; }
+#game-page .tk-role-suchsel-letter button[data-suchsel] {
+  opacity: 1;
+  background: var(--path);
+  border-color: var(--path);
+  color: white;
 }
 #game-page[data-puzzle="handwerklich-begabt"] .tk-canvas-windows button {
     display: grid;

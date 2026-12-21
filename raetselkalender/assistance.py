@@ -42,7 +42,7 @@ SPECIAL_HINTS = {
     "solitaer": "replay_hint", "water-sort": "replay_hint", "row-shift": "replay_hint",
     "mahjong": "replay_hint", "freecell": "replay_hint",
     "sets": "set_hint", "wortring": "ring_hint",
-    "schlaengelwort": "snake_hint", "woerter-im-wort": "intervals_hint",
+    "suchsel": "suchsel_hint", "schlaengelwort": "snake_hint", "woerter-im-wort": "intervals_hint",
     "friedman-zahlen": "expression_hint", "vier-zahlen-ein-ziel": "expression_hint",
     "schachaufstellung": "placement_hint", "buchstabenwerkstatt": "spelling_hint",
     "pentomino-puzzle": "pentomino_hint", "superhirn": "mastermind_hint",

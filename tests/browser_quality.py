@@ -235,6 +235,60 @@ def meta_logic_games(page):
     print("Browser: drei neue Rätseltypen gelöst", flush=True)
 
 
+def suchsel_game(page):
+    kind = "suchsel"
+    page.set_viewport_size({"width": 360, "height": 850})
+    choose(page, kind, level="Mittel")
+    game_ready(page, kind)
+    tiles = page.locator(".tk-role-suchsel-letter button")
+    marked = page.locator("button[data-suchsel]")
+    expect(tiles).to_have_count(25)
+    puzzle = generate(kind, 42, "mittel")
+    paths = puzzle.solution["found"]
+    start = tiles.nth(paths[0][0])
+    start.press("Enter")
+    expect(marked).to_have_count(1)
+    page.get_by_role("button", name="Tipp", exact=True).click()
+    expect(page.locator(".tk-role-hint-message")).to_contain_text("Buchstaben")
+    page.get_by_role("button", name="Tipp vertiefen", exact=True).click()
+    expect(page.locator(".tk-role-hint-message")).to_contain_text("Spalte")
+    page.get_by_role("button", name="Tipp schließen", exact=True).click()
+    page.locator("#game-tool-undo button").tap()
+    expect(marked).to_have_count(0)
+    start.tap()
+    page.locator("#game-more").evaluate("(panel) => { panel.parentElement.open = true; }")
+    page.locator(".tk-role-game-reset button").click()
+    page.locator("#message-ok").click()
+    expect(marked).to_have_count(0)
+    surface = page.locator(".tk-role-board .tk-canvas-surface")
+    surface.evaluate("el => el.scrollIntoView({block:'center'})")
+    cdp = page.context.new_cdp_session(page)
+    for j, i in enumerate(paths[0]):
+        box = tiles.nth(i).bounding_box()
+        point = {axis: box[axis] + box[dim]/2 for axis, dim in (("x", "width"), ("y", "height"))}
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove" if j else "touchStart", "touchPoints": [point]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    expect(start).to_be_disabled()
+    page.reload()
+    page.locator("#resume-puzzle").click()
+    game_ready(page, kind)
+    expect(marked).to_have_count(len(paths[0]))
+    page.locator("#game-notepad").click()
+    page.locator("#notepad-text").fill("Berufe")
+    page.locator("#notepad-close").click()
+    for path in paths[1:]:
+        for i in path:
+            tiles.nth(i).tap()
+    final = puzzle.solution["path"]
+    tiles.nth(final[-1]).tap()
+    expect(marked).to_have_count(25-len(final))
+    for i in final:
+        tiles.nth(i).tap()
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    expect(page.locator("#notepad-text")).to_have_value("")
+    print("Browser: Suchsel mit Wischgeste, Tipps, Rückgängig, Neustart und Fortsetzen gelöst", flush=True)
+
+
 def long_word_games(page):
     page.set_viewport_size({"width": 360, "height": 850})
     mode = "schlaengelwort"
@@ -1006,6 +1060,7 @@ def main():
                     classic_games(touch_page)
                     picture_nonogram_auto_cross(touch_page)
                     picture_nonogram_lives(touch_page)
+                    suchsel_game(touch_page)
                 finally:
                     touch_page.close()
                 pentomino_desktop(page)
