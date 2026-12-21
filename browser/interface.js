@@ -1,6 +1,6 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=35";
+import { locale, translate } from "./language.js?v=36";
 import { themeColor } from "./theme-colors.js?v=2";
 
 const host = document.querySelector("#atelier");
@@ -853,7 +853,7 @@ function drawSymbolFace(widget, name, palette, primitives, card, scale, angle) {
 }
 
 // Keep taps and keyboard activation native. Swipes use the same commands,
-// skipping corners grazed on the way to a diagonal neighbor.
+// skipping corners grazed while turning.
 function wordSwipe(button) {
     let last, swiped;
     button.addEventListener("pointerdown", event => {

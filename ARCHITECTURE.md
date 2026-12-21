@@ -36,7 +36,7 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 ### Suchsel
 
 - `suchsel.vocabulary()` führt die Themen aus `gruppen.theme_bank("mittel")` mit `data/suchsel.json` zusammen. Die Ergänzungen sind separat gespeichert, damit sich die Seeds bestehender Wortspiele nicht verschieben.
-- Der Generator verteilt die Wörter entlang eines zufällig umgebauten, Gitterwegs ohne Feldwiederholung. Die ausgelassenen Felder enthalten in Zeilenreihenfolge das Lösungswort. Der Löser prüft alle zu den Hinweisen passenden Wege aus dem Themenwortschatz. Nur das Lösungswort muss eindeutig sein. Bei zu vielen Kombinationen wird das Feld verworfen.
+- Der Generator verteilt die Wörter entlang eines zufällig umgebauten Gitterwegs ohne diagonale Schritte oder Feldwiederholungen. Die ausgelassenen Felder enthalten in Zeilenreihenfolge das Lösungswort. Der Löser sucht im gesamten Themenwortschatz nach vier bzw. sechs verschiedenen Wörtern auf disjunkten Wegen. Angezeigt werden nur bereits gefundene Wörter. Nur das Lösungswort muss eindeutig sein. Bei zu vielen Kombinationen oder mehrdeutiger automatischer Worterkennung wird das Feld verworfen. Alte Suchsel-Spielstände mit Pflichtdiagonalen erfordern einen Neustart.
 - `found` speichert abgeschlossene Wege als Feldindizes, `path` die laufende Auswahl oder das angefangene Lösungswort. Jeder abgeschlossene Weg muss mit mindestens einer vollständigen Lösung vereinbar sein.
 
 ### Programme, Zeitschleifen und Wortleitern

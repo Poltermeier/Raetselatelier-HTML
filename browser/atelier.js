@@ -1,14 +1,14 @@
 import { currentPuzzleId, onesId } from "./puzzle-ids.js";
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=19";
-import { notepad } from "./notepad.js?v=20";
-import puzzles from "./catalog-data.js?v=21";
-import { preview } from "./previews.js?v=20";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=35";
-import { englishRules } from "./game-rules.js?v=38";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=87";
-import { miniPuzzleFor } from "./tutorial-examples.js?v=35";
-import { renderSteps, stepsFor } from "./tutorial-steps.js?v=2";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=32";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=20";
+import { notepad } from "./notepad.js?v=21";
+import puzzles from "./catalog-data.js?v=22";
+import { preview } from "./previews.js?v=21";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=36";
+import { englishRules } from "./game-rules.js?v=39";
+import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=88";
+import { miniPuzzleFor } from "./tutorial-examples.js?v=36";
+import { renderSteps, stepsFor } from "./tutorial-steps.js?v=3";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=33";
 
 
 const $ = (id) => document.getElementById(id);

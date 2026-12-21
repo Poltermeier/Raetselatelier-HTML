@@ -24,9 +24,9 @@ def vocabulary():
 
 @lru_cache(maxsize=2)
 def neighbors(n):
-    return tuple(tuple(r*n+c for r in range(max(0, i//n-1), min(n, i//n+2))
-                       for c in range(max(0, i%n-1), min(n, i%n+2)) if r*n+c != i)
-                 for i in range(n*n))
+    return tuple(tuple(r*n+c for r, c in ((row-1, col), (row+1, col), (row, col-1), (row, col+1))
+                       if 0 <= r < n and 0 <= c < n)
+                 for row in range(n) for col in range(n))
 
 
 def choose_words(rng, terms, n):
@@ -76,7 +76,7 @@ def layout(rng, words, n):
             start += len(word)
             moves = [b-a for a, b in zip(path, path[1:])]
             turns = sum(a != b for a, b in zip(moves, moves[1:]))
-            if turns < (1 if n == 5 else 2) or not any(abs(m) in (n-1, n+1) for m in moves):
+            if turns < (1 if n == 5 else 2):
                 break
             paths.append(path)
         else:
@@ -120,32 +120,38 @@ def solve_board(view):
     """Enumerate compatible paths, including alternate routes through repeated letters."""
     letters, n = view["letters"], view["size"]
     terms = vocabulary()[view["theme"]][1]
+    # No hidden list of targets. Consider every word in the category, including
+    # paths that differ from the generator's choices. Pick distinct words in
+    # lexical order to avoid enumerating every permutation of the same solution.
     options = []
-    for clue in view["clues"]:
-        paths = []
-        for word in terms:
-            if len(word) == len(clue) and (word == clue or clue == word[0] + "·"*(len(word)-1)):
-                paths.extend(find_paths(letters, n, word))
-        options.append(paths)
-    options.sort(key=len)
+    for word in terms:
+        paths = list(find_paths(letters, n, word))
+        if paths:
+            options.append((word, paths))
     solutions = []
     budget = 12000
 
-    def visit(paths, used):
+    def visit(start, paths, used, chosen):
         nonlocal budget
-        if len(paths) == len(options):
+        missing = n - 1 - len(paths)
+        free = n*n - len(used)
+        if not 4*(missing+1) <= free <= 9*(missing+1):
+            return
+        if not missing:
             final = read(letters, leftovers(n, paths))
-            if final in terms and all(read(letters, path) != final for path in paths):
+            if final in terms and final not in chosen:
                 solutions.append(paths)
             return
-        for path in options[len(paths)]:
-            budget -= 1
-            if budget < 0 or len(solutions) > 128:
-                raise LogicalProofMissing("Zu viele mögliche Wege im Suchsel.")
-            if used.isdisjoint(path):
-                visit((*paths, path), used.union(path))
+        for i in range(start, len(options)-missing+1):
+            word, candidates = options[i]
+            for path in candidates:
+                budget -= 1
+                if budget < 0 or len(solutions) > 128:
+                    raise LogicalProofMissing("Zu viele mögliche Wege im Suchsel.")
+                if used.isdisjoint(path):
+                    visit(i+1, (*paths, path), used.union(path), chosen | {word})
 
-    visit((), set())
+    visit(0, (), set(), set())
     return solutions
 
 
@@ -185,15 +191,18 @@ def suchsel(seed, difficulty):
     english, terms = vocabulary()[theme]
     words = choose_words(rng, terms, n)
     letters, found, final = layout(rng, words, n)
-    clues = sorted(w if n == 5 else w[0] + "·"*(len(w)-1) for w in words[:-1])
-    view = dict(kind="activity", mode="suchsel", size=n, letters=letters, clues=clues,
-                theme=theme, english=english, final_length=len(final))
+    view = dict(kind="activity", mode="suchsel", size=n, letters=letters, word_count=n-1,
+                theme=theme, english=english)
     routes = solve_board(view)
     if not routes or any(read(letters, leftovers(n, paths)) != words[-1] for paths in routes):
         raise LogicalProofMissing("Das Lösungswort ist nicht eindeutig.")
+    # A shorter valid path must never auto-complete in the middle of a longer one.
+    valid = {path for route in routes for path in route}
+    if any(path[:k] in valid for path in valid for k in range(4, len(path))):
+        raise LogicalProofMissing("Ein Suchweg ist Teil eines längeren Suchwegs.")
     puzzle = Suchsel("suchsel", "Suchsel",
-        "Finde die Wörter zum Thema. Auf Schwer siehst du nur Anfangsbuchstaben und Wortlängen. "
-        "Tippe die Buchstaben an oder ziehe über benachbarte Felder, auch diagonal. Die Richtung darf jederzeit wechseln. "
+        "Finde verschiedene Wörter zum Thema. Tippe auf die Buchstaben oder ziehe über das Gitter. "
+        "Gehe immer ein Feld nach oben, unten, links oder rechts. Du darfst beliebig oft abbiegen. "
         "Jedes Feld zählt einmal. Tippe auf das letzte Feld, um einen Schritt zurückzugehen. "
         "Wähle am Ende die übrigen Felder zeilenweise von links oben nach rechts unten. "
         "Sie ergeben ein weiteres Wort zum selben Thema.",

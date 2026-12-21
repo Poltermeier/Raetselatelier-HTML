@@ -1,17 +1,17 @@
 // Each turn expects a zero-based tile or a command from the optional key row.
 // Apply the indicated cell changes only after the learner performs the move.
 export const moveLessons = {
-    suchsel: ["B R K/N I I/W E I", [
-        [0,{0:"✓"}, "Thema Obst. Finde BIRNE. Wähle zuerst das B.", "Fruit. Find BIRNE (pear). Select B first."],
-        [4,{4:"✓"}, "Du darfst diagonal gehen. Welches I liegt direkt neben dem B?", "Diagonals count. Which I is next to B?"],
-        [1,{1:"✓"}, "Knicke nach oben zum R ab.", "Turn upwards to R."],
-        [3,{3:"✓"}, "Gehe schräg nach links unten zum N.", "Go diagonally down and left to N."],
-        [7,{7:"✓"}, "Beende BIRNE mit dem E. Jedes Feld zählt nur einmal.", "Finish BIRNE with E. Use each tile only once."],
-        [2,{2:"✓"}, "Für das Lösungswort liest du die freien Felder zeilenweise. Beginne ganz oben.", "Read the free tiles in row order for the final word. Start at the top."],
+    suchsel: ["B I K/N R I/E W I", [
+        [0,{0:"✓"}, "Das Thema ist Obst. Suche eine Frucht. Beginne hier zur Übung links oben.", "The theme is fruit. Find a German fruit name. For practice, start at the top left."],
+        [1,{1:"✓"}, "Gehe zum I rechts neben dem B. Du darfst nur waagerecht oder senkrecht gehen.", "Move to the I to the right of B. Only horizontal and vertical steps are allowed."],
+        [4,{4:"✓"}, "Biege nach unten zum R ab.", "Turn down to R."],
+        [3,{3:"✓"}, "Gehe vom R nach links zum N.", "Move left from R to N."],
+        [6,{6:"✓"}, "BIRN… Welcher Buchstabe direkt unter dem N vervollständigt die Frucht?", "BIRN… Which letter directly below N completes the fruit name?"],
+        [2,{2:"✓"}, "BIRNE ist gefunden. Lies für das Lösungswort die freien Felder zeilenweise. Beginne ganz oben.", "You found BIRNE (pear). Read the free tiles in row order for the final word. Start at the top."],
         [5,{5:"✓"}, "Welcher Buchstabe ist in der zweiten Zeile noch frei?", "Which letter is left in the second row?"],
-        [6,{6:"✓"}, "In der letzten Zeile geht es links weiter. Jetzt sind auch Sprünge erlaubt.", "Start the last row on the left. You can now jump over used tiles."],
-        [8,{8:"✓"}, "Vervollständige KIWI mit dem letzten freien Feld.", "Finish KIWI with the last unused tile."],
-    ], "BIRNE schlängelt sich durchs Gitter. Die übrigen Buchstaben ergeben in Leserichtung KIWI. Beides sind Obstsorten.", "BIRNE winds through the grid. The remaining letters spell KIWI in reading order. Both are fruits."],
+        [7,{7:"✓"}, "In der letzten Zeile geht es beim ersten freien Feld von links weiter. Jetzt zählt die Leserichtung.", "In the last row, start at the first free tile from the left. Only reading order matters now."],
+        [8,{8:"✓"}, "Wähle das letzte freie Feld.", "Select the last free tile."],
+    ], "BIRNE schlängelt sich waagerecht und senkrecht durchs Gitter. Die übrigen Buchstaben ergeben in Leserichtung KIWI.", "BIRNE winds horizontally and vertically through the grid. The remaining letters spell KIWI in reading order."],
     "programm-ohne-programmierer": ["· ■ _ · ·/★ ↑ _ ★ ←/· · _ · ·", [
         ["wall", {1:"■✓"}, "Nur der linke Roboter hat eine Wand vor sich. Setze zuerst eine Bedingung, damit nur er abbiegt.", "Only the left robot faces a wall. Start with a condition so only that robot turns."],
         ["left", {1:"■",6:"←"}, "Die Bedingung gilt für den nächsten Block. Drehe den Roboter vor der Wand zum Stern.", "The condition guards the next block. Turn the robot facing the wall towards its star."],

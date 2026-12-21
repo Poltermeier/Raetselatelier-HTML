@@ -1,6 +1,6 @@
-import { pick } from "./language.js?v=35";
+import { pick } from "./language.js?v=36";
 import { gapLessons } from "./tutorial-gaps.js";
-import { moveLessons } from "./tutorial-moves.js?v=2";
+import { moveLessons } from "./tutorial-moves.js?v=3";
 
 // Each exercise has its own tiny board. Reconstruct it from completed steps so
 // a language change, retry or review never mutates the running puzzle.

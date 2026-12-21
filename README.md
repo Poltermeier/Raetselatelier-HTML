@@ -114,7 +114,7 @@ Webport des Rätselkalender-Generators mit **130 spielbaren Rätsel- und Spielty
 - **Spelling Bee** · Bilde deutsche Wörter mit mindestens vier Buchstaben und dem Pflichtbuchstaben in der Mitte.
 - **Wordle** · Errate ein deutsches Wort.
 - **Schlängelwort** · Finde ein langes deutsches Wort entlang der gezeichneten Verbindungen und nutze jedes Feld genau einmal.
-- **Suchsel** · Verbinde Buchstaben zu Wörtern aus einer Kategorie. Die übrigen Buchstaben ergeben in Leserichtung das Lösungswort.
+- **Suchsel** · Verbinde Buchstaben waagerecht und senkrecht zu Wörtern aus einer Kategorie. Die übrigen Buchstaben ergeben in Leserichtung das Lösungswort.
 - **Wörter im Wort** · Finde das ganze Wort anhand umgestellter Buchstaben in überlappenden Bereichen. Trage mögliche Buchstaben direkt als Feldnotizen ein.
 - **Wortring** · Finde ein deutsches Wort zum Thema.
 

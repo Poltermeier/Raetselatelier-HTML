@@ -60,6 +60,8 @@ def pack_checkpoint(puzzle, state, undo, extras):
         options["word_version"] = puzzle.view.get("word_version", 1)
     if puzzle.type_id == "gruppen":
         options["gruppen_version"] = puzzle.view["gruppen_version"]
+    if puzzle.type_id == "suchsel":
+        options["suchsel_version"] = 2
     if puzzle.view.get("requested_family"):
         options["family"] = puzzle.view["requested_family"]
     return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, options, encode((state, undo, extras))],
@@ -72,6 +74,9 @@ def unpack_checkpoint(payload):
     version, key, seed, level, options, progress = json.loads(payload)
     if version != 1:
         raise ValueError("Unsupported checkpoint version")
+    # Old boards require diagonals. Never transfer their tile indices onto a new grid.
+    if key == "suchsel" and options.pop("suchsel_version", 1) != 2:
+        raise ValueError("Incompatible diagonal Suchsel board")
     if key in VERSIONED_GRIDS:
         options.setdefault("classic_grid_version", 1)
     if key == "wettlogik":

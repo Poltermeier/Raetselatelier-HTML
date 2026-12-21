@@ -1,3 +1,4 @@
+import json
 import random
 import unittest
 
@@ -27,7 +28,9 @@ class SuchselTests(unittest.TestCase):
                 with self.subTest(level=level, seed=seed):
                     p = generate("suchsel", seed, level)
                     self.assertEqual(p.check(p.solution)[0], "correct")
-                    letters, clues = p.view["letters"], p.view["clues"]
+                    letters = p.view["letters"]
+                    self.assertNotIn("clues", p.view)
+                    self.assertEqual(p.view["word_count"], n-1)
                     words = vocabulary()[p.view["theme"]][1]
                     paths, rest = p.solution["found"], p.solution["path"]
                     self.assertEqual(sorted(sum(paths, []) + rest), list(range(n*n)))
@@ -37,11 +40,14 @@ class SuchselTests(unittest.TestCase):
                     for path in paths:
                         word = read(letters, path)
                         self.assertIn(word, words)
-                        self.assertIn(word if n == 5 else word[0]+"·"*(len(word)-1), clues)
                         self.assertTrue(all(b in neighbors(n)[a] for a, b in zip(path, path[1:])))
                         moves = [b-a for a, b in zip(path, path[1:])]
                         self.assertGreaterEqual(sum(a != b for a, b in zip(moves, moves[1:])), 1 if n == 5 else 2)
-                        self.assertTrue(any(abs(m) in (n-1, n+1) for m in moves))
+                        self.assertTrue(all(abs(m) in (1, n) for m in moves))
+                    for route in p.routes:
+                        for path in route:
+                            for a, b in zip(path, path[1:]):
+                                self.assertEqual(abs(a//n-b//n) + abs(a%n-b%n), 1)
                     final = read(letters, rest)
                     self.assertIn(final, words)
                     self.assertEqual({read(letters, leftovers(n, route)) for route in solve_board(p.view)}, {final})
@@ -59,6 +65,21 @@ class SuchselTests(unittest.TestCase):
         self.assertEqual(p.check(dict(found=paths, path=paths[0]))[0], "wrong")
         self.assertEqual(p.check(dict(found=[], path=[0, 24]))[0], "wrong")
         self.assertEqual(p.check(dict(found=[[25]], path=[]))[0], "invalid")
+
+    def test_no_diagonal_or_wrapped_step(self):
+        for level, n in (("mittel", 5), ("schwer", 7)):
+            puzzle = generate("suchsel", 42, level)
+            self.assertEqual(set(neighbors(n)[0]), {1, n})
+            for path in ([0, n+1], [1, n], [n-1, n], [n+1, 0]):
+                self.assertEqual(puzzle.check(dict(found=[], path=path))[0], "wrong")
+            self.assertEqual(puzzle.check(dict(found=[], path=[0, 1, n+1]))[0], "incomplete")
+
+    def test_legacy_diagonal_board_requires_restart(self):
+        p = generate("suchsel", 42, "mittel")
+        payload = json.loads(pack_checkpoint(p, {}, [], {}))
+        payload[4].pop("suchsel_version")
+        with self.assertRaises(ValueError):
+            unpack_checkpoint(json.dumps(payload))
 
     def test_resume_reproduces_board_and_paths(self):
         p = generate("suchsel", 42, "schwer")
