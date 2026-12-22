@@ -1,4 +1,4 @@
-import { pick } from "./language.js?v=39";
+import { pick } from "./language.js?v=40";
 import { gapLessons } from "./tutorial-gaps.js";
 import { moveLessons } from "./tutorial-moves.js?v=5";
 

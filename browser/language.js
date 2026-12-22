@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=25";
+import puzzles from "./catalog-data.js?v=26";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=12";
 

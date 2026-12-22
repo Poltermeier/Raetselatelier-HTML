@@ -266,7 +266,7 @@ def catalog_tools(page, url):
     expect(cards).to_have_count(15)
     page.locator('[data-category="versus"]').tap()
     expect(cards.filter(has_text="Reversi")).to_have_count(1)
-    expect(cards.filter(has_text=re.compile("Farbfolge|Symbolduell"))).to_have_count(0)
+    expect(cards.filter(has_text=re.compile("Farbfolge|Symbolduell|Best move"))).to_have_count(0)
     page.locator('[data-category="all"]').tap()
     size = page.viewport_size
     for width in (320, 360, 700, 900, 1100, 1440):
