@@ -1,5 +1,5 @@
 // Number keys below number grids. The cell keeps the focus, so a hardware keyboard works as well.
-import { copy } from "./language.js?v=37";
+import { copy } from "./language.js?v=38";
 
 const coarse = matchMedia("(pointer: coarse)");
 

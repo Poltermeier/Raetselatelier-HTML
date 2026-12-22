@@ -625,7 +625,7 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 .game-menu-content { inset: calc(100% + 6px) 0 auto auto; max-height: 55dvh; overflow-y: auto; }
 .game-toolbar > div:not(:has(> .tk-widget:not([hidden]))) { display: none; }
 .game-toolbar #game-tool-notes:has(button:disabled) { display: none; }
-.category-list button { flex: 0 0 auto; }
+.category-list button, #only-new { flex: 0 0 auto; }
 @media (max-width: 640px) {
     /* One row of tools. The labels stay available to screen readers. */
     .game-toolbar { flex-wrap: nowrap; gap: 4px; margin-block: 4px 6px; }

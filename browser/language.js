@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=23";
+import puzzles from "./catalog-data.js?v=24";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=11";
 
@@ -110,7 +110,7 @@ export const homeText = {
     padComma: ["Komma", "Comma"],
 };
 
-// Sorted by what the player does on the board.
+// Sorted by what the player does on the board. Longer games span several of these groups.
 export const categories = {
     all: ["Alle", "All"],
     numbers: ["Zahlen eintragen", "Enter numbers"],
@@ -121,6 +121,7 @@ export const categories = {
     words: ["Wörter", "Words"],
     deduce: ["Schlussfolgern", "Deduce"],
     versus: ["Gegner", "Play a game"],
+    long: ["Längere Denkspiele", "Longer games"],
 };
 
 let language = "de";

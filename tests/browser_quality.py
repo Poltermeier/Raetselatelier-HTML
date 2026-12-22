@@ -225,7 +225,17 @@ def catalog_tools(page, url):
     search.fill("xqzv")
     expect(cards).to_have_count(0)
     search.fill("")
-    expect(page.locator("#puzzle-categories button")).to_have_count(9)
+    expect(page.locator("#puzzle-categories button")).to_have_count(10)
+    page.locator('[data-category="long"]').tap()
+    expect(cards).to_have_count(14)
+    page.locator('[data-category="all"]').tap()
+    size = page.viewport_size
+    for width in (320, 360, 700, 900, 1100, 1440):
+        page.set_viewport_size({"width": width, "height": 850})
+        assert page.evaluate("""() => [...document.querySelectorAll("#only-new, #puzzle-categories button")]
+            .every(button => button.scrollWidth <= button.clientWidth)
+            && document.documentElement.scrollWidth <= innerWidth"""), f"Filter ragen bei {width} px hinaus"
+    page.set_viewport_size(size)
 
     choose(page, "mini-sudoku", seed="5", level="Mittel")
     game_ready(page, "mini-sudoku")
