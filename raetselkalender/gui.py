@@ -32,6 +32,7 @@ from .board_games_ui import BoardGamesUI
 from .strategy_games import TITLES as BOARD_GAME_TITLES
 from .logic_lab_ui import LogicLabUI
 from .sequence_ui import SEQUENCE_TITLES, SequenceUI
+from .abalone_ui import ABALONE_TITLES, AbaloneUI
 from .memory_games import MEMORY_TITLES
 from .memory_ui import MemoryUI
 from .symbol_duel import CARD_COUNT, SYMBOLS_PER_CARD
@@ -74,7 +75,7 @@ MUTED = "#63736a"
 LINE = "#d1d8cf"
 
 
-class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, MemoryUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
+class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, MemoryUI, AbaloneUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
     sudoku_diagonal_color = DIAGONAL_COLOR
 
     def __init__(self, root, type_id="random", seed=None, difficulty="schwer", *, board_scale=None, cat_size=6, pipe_size=5, ones_size=None, settings_path=None):
@@ -195,7 +196,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         ttk.Label(sidebar, text="Längere Denkspiele").pack(anchor="w")
         games = {"hearts": "Hearts", "schach": "Schach", **FOUR_TITLES,
                  "symbol-duel": "Symbolduell", **SEQUENCE_TITLES, **MAZE_TITLES, **BOARD_GAME_TITLES,
-                 **{key: titles[0] for key, titles in MEMORY_TITLES.items()}}
+                 **ABALONE_TITLES, **{key: titles[0] for key, titles in MEMORY_TITLES.items()}}
         self.long_options = dict(sorted(games.items(), key=lambda pair:puzzle_sort_key(pair[1])))
         games = {None: "Spiel auswählen", **self.long_options}
         self.long_ids = tuple(games)
@@ -394,7 +395,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
                 self.level_label.pack(anchor="w", before=self.seed_label)
                 difficulty_control = choices.get(long_game, self.level_frame)
                 if difficulty_control is self.level_frame:
-                    levels = CLASSIC_LEVELS if long_game in MEMORY_TITLES else STANDARD_LEVELS if long_game else puzzle_levels(item.id if item else "random")
+                    levels = CLASSIC_LEVELS if long_game in (*MEMORY_TITLES, *ABALONE_TITLES) else STANDARD_LEVELS if long_game else puzzle_levels(item.id if item else "random")
                     self.show_puzzle_levels(levels)
                 difficulty_control.pack(fill="x", pady=(5,12), before=self.seed_label)
                 if not long_game and difficulty_control is self.level_frame and levels in (CLASSIC_LEVELS, DIVISOR_LEVELS):
@@ -498,7 +499,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             button.configure(state="normal" if self.puzzle is not None and not value else "disabled")
         if self.puzzle is not None and self.puzzle.type_id == "hearts":
             self.solution_button.configure(state="disabled")
-        if self.puzzle is not None and self.puzzle.view["kind"] in ("chess-match", "popout", "symbol-duel", "sequence", "strategy-game", "memory-game"):
+        if self.puzzle is not None and self.puzzle.view["kind"] in ("chess-match", "popout", "symbol-duel", "sequence", "strategy-game", "memory-game", "abalone"):
             for button in (self.solution_button, self.reset_button, self.export_button):
                 button.configure(state="disabled")
         elif self.puzzle is not None and self.puzzle.view["kind"] == "maze-game":
@@ -541,6 +542,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             return
         if long_game in SEQUENCE_TITLES:
             self.start_sequence(seed, long_game)
+            return
+        if long_game in ABALONE_TITLES:
+            self.start_abalone(seed)
             return
         if long_game in MEMORY_TITLES:
             self.start_memory_game(long_game, seed)
@@ -623,7 +627,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.meta.configure(text=f"{CARD_COUNT} Karten · {SYMBOLS_PER_CARD} Symbole pro Karte · Seed {puzzle.seed}")
         elif puzzle.view["kind"] == "memory-game":
             self.meta.configure(text=f"{puzzle.difficulty.capitalize()} · Seed {puzzle.seed}")
-        elif puzzle.view["kind"] == "strategy-game":
+        elif puzzle.view["kind"] in ("strategy-game", "abalone"):
             self.meta.configure(text=f"{puzzle.difficulty.capitalize()} · Partie gegen die Engine · Seed {puzzle.seed}")
         else:
             level = (FOUR_LEVEL_LABELS[puzzle.difficulty] if puzzle.view["kind"] == "popout"
@@ -646,6 +650,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.cancel_maze_turn()
         self.cancel_sequence_job()
         self.cancel_memory_job()
+        self.cancel_abalone_job()
         self.cancel_pentomino_drag(paint=False)
         self.classic_drag = None
         self.close_chess_menu()
@@ -762,6 +767,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.render_logic_lab()
         elif view['kind'] == 'sequence':
             self.render_sequence()
+        elif view['kind'] == 'abalone':
+            self.render_abalone()
         elif view['kind'] == 'memory-game':
             self.render_memory_game()
         elif view['kind'] == 'symbol-duel':
@@ -1146,7 +1153,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         if self.puzzle.view['kind']=='chess':
             self.on_chess_change()
             return
-        if self.puzzle.view['kind'] in ('chess-match', 'popout', 'symbol-duel', 'sequence', 'maze-game', 'strategy-game', 'memory-game'):
+        if self.puzzle.view['kind'] in ('chess-match', 'popout', 'symbol-duel', 'sequence', 'maze-game', 'strategy-game', 'memory-game', 'abalone'):
             return
         if self.puzzle.view['kind'] == 'logic-lab':
             self.on_lab_change()
@@ -1370,6 +1377,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.cancel_maze_turn()
         self.cancel_sequence_job()
         self.cancel_memory_job()
+        self.cancel_abalone_job()
         self.cancel_pentomino_drag(paint=False)
         if self.settings_window is not None:save_preferences(self.preferences,self.preferences_file)
         self.close_chess_menu()

@@ -7,6 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from raetselkalender.abalone_ui import ABALONE_TITLES
 from raetselkalender.catalog import BY_ID, CATALOG
 from raetselkalender.memory_games import MEMORY_TITLES
 from raetselkalender.paired_maze import MAZE_TITLES
@@ -16,7 +17,7 @@ from raetselkalender.strategy_games import TITLES as STRATEGY_TITLES
 
 # Other common names, including the English and Japanese ones. The search also matches these.
 ALIASES = {
-    "abknicker": "Masyu Perlen Rundweg", "affentest": "Chip Test Schimpanse Gedächtnis memory",
+    "abalone": "Kugeln schieben marbles", "abknicker": "Masyu Perlen Rundweg", "affentest": "Chip Test Schimpanse Gedächtnis memory",
     "amazons": "Game of Amazonas Amazonenspiel",
     "aquarium": "Wasser Becken", "battleships": "Schiffe versenken Flotte Solitaire Battleship",
     "bild-nonogramm": "Picross Hanjie Griddler Logimage", "binaersystem": "Binairo Takuzu Binoxxo Tohu wa Vohu",
@@ -49,7 +50,7 @@ ALIASES = {
 def build():
     long_games = {
         "hearts": "Hearts", "schach": "Schach", "symbol-duel": "Symbolduell",
-        **FOUR_TITLES, **SEQUENCE_TITLES, **MAZE_TITLES, **STRATEGY_TITLES,
+        **FOUR_TITLES, **SEQUENCE_TITLES, **MAZE_TITLES, **STRATEGY_TITLES, **ABALONE_TITLES,
         **{key: names[0] for key, names in MEMORY_TITLES.items()},
     }
     titles = {puzzle.id: puzzle.title for puzzle in CATALOG if puzzle.generator is not None}

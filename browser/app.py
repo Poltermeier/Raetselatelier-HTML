@@ -410,6 +410,11 @@ class BrowserApp(gui.App):
         if self.game.result is not None:
             self.finish_notepad()
 
+    def paint_abalone(self):
+        super().paint_abalone()
+        if self.abalone.result is not None:
+            self.finish_notepad()
+
     def paint_popout(self):
         super().paint_popout()
         if self.popout_game.result is not None:
@@ -640,7 +645,8 @@ class BrowserApp(gui.App):
         p = self.puzzle
         if not getattr(self, "statistics_key", None) or self.statistics_complete or self.showing_solution or self.busy:
             return
-        if p.view["kind"] in {"chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "memory-game"}:
+        if p.view["kind"] in {"chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "memory-game",
+                              "abalone"}:
             return
         if p.view.get("mode") in {"hearts", "freecell"}:
             return

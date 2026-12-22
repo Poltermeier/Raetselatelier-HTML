@@ -48,6 +48,14 @@ in the included chess source distribution, and the conversion recipe is
 https://python-chess.readthedocs.io/en/latest/svg.html .
 
 
+## Abalone opponent
+
+The search, evaluation weights and four levels in `raetselkalender/abalone.py`
+are ported to Python from [abalone-game](https://github.com/ItayBenben/abalone-game/tree/72b27ad26e3844d696fc42ca4902ea8f35975425)
+by Itay Benben, released under the [MIT License](abalone-game-MIT.txt). The port
+updates the evaluation incrementally. Board, controls and texts are original
+to this project.
+
 ## Pyodide
 
 The unmodified browser runtime files in `runtime/pyodide/` are from

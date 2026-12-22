@@ -635,7 +635,7 @@ function updateGameDetails() {
     }
     $("game-rules-text").textContent = locale() === "en" ? englishRules(puzzle, rules) : rules || puzzle.rules[0];
     $("game-share").hidden = !current.share;
-    const history = !["chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "memory-game", "hearts"].includes(kind);
+    const history = !["chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "memory-game", "abalone", "hearts"].includes(kind);
     $("game-tool-undo").hidden = $("game-tool-redo").hidden = !history;
     updateBranchButtons();
     // Keep unavailable actions out of menus while leaving their native commands intact.

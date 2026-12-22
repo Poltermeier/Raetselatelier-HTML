@@ -236,6 +236,11 @@ export const moveLessons = {
         [0,{0:"⚓✓"}, "Die Zeilen sind zwei Karten. Tippe oben auf das gemeinsame Symbol.", "Each row is a card. Tap the shared symbol in the top row."],
         [4,{4:"⚓✓"}, "Bestätige den Zwilling auf der unteren Karte.", "Find its twin on the lower card."],
     ], "Nur der Anker kommt zweimal vor. Im Spiel reicht ein Treffer auf einer der Karten.", "Only the anchor occurs twice. In play one tap on either card suffices."],
+    abalone: ["· 🔵 🔵 🔴/🔵 · · ·", [
+        [1,{1:"🔵✓"}, "Zwei blaue Kugeln stehen vor einer roten am Brettrand. Wähle die linke Kugel der oberen Reihe.", "Two blue marbles face a red one at the edge. Select the left marble of the top row."],
+        [2,{2:"🔵✓"}, "Nimm die zweite Kugel dazu. Allein könnte sie nicht schieben.", "Add the second marble. On its own it could not push."],
+        [3,{1:"·",2:"🔵",3:"🔵"}, "Schiebe nach rechts auf das Feld der roten Kugel.", "Push right onto the red marble's cell."],
+    ], "Zwei gegen eine: Die rote Kugel fällt über den Rand. Sechs davon gewinnen die Partie.", "Two against one: the red marble drops off the edge. Six of these win the game."],
     affentest: ["3 · 1/· 2 ·", [
         [2,{0:"▨",2:"1✓",4:"▨"}, "Merke dir alle drei Zahlen. Tippe dann die 1 an, die anderen werden verdeckt.", "Remember all three numbers. Then tap the 1 and the others are covered."],
         [4,{4:"2✓"}, "Wo war die 2?", "Where was the 2?"],

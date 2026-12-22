@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
+from raetselkalender.abalone import COORDS as ABALONE_COORDS
 from raetselkalender.memory_games import GAMES as MEMORY_GAMES
 from raetselkalender.catalog import generate
 from raetselkalender.planning import ARROWS, COMMANDS, LADDER, ROBOT, TIME, onward, word_graph
@@ -333,6 +334,33 @@ def memory_games(page):
     print("Browser: Affentest, Memory und Was fehlt? gespielt", flush=True)
 
 
+def abalone_game(page):
+    """Play two moves by tapping and check that the engine answers on every level."""
+    board, status = page.locator(".tk-role-board"), page.locator(".tk-role-status")
+
+    def tap(q, r):
+        x, y = rect_center(canvas_items(board, f"abalone-cell:{ABALONE_COORDS.index((q, r))}")[0],
+                           board.locator(".tk-canvas-surface").bounding_box())
+        page.mouse.click(x, y)
+
+    for level in ("Leicht", "Mittel", "Schwer", "Experte"):
+        choose(page, "abalone", seed="5", level=level)
+        game_ready(page, "abalone")
+        expect(status).to_have_text("Du bist am Zug.")
+        board.evaluate("el => el.scrollIntoView({ block: 'start' })")
+        assert board.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        tap(0, 2)
+        expect(status).to_contain_text("Pfeil")
+        # The ends of a row take the marble in between. The whole row then moves up.
+        tap(-2, 4)
+        page.wait_for_timeout(200)
+        assert len(canvas_items(board, "abalone-target")) == 1
+        tap(1, 1)
+        expect(status).to_have_text("Die Engine denkt …")
+        expect(status).to_have_text("Du bist am Zug.", timeout=15000)
+    print("Browser: Abalone auf vier Stufen angespielt", flush=True)
+
+
 def catalog_tools(page, url):
     """Search, filters, several saved games, number keys, assumption, share link and daily puzzle."""
     cards = page.locator(".puzzle-card")
@@ -347,7 +375,7 @@ def catalog_tools(page, url):
     search.fill("")
     expect(page.locator("#puzzle-categories button")).to_have_count(9)
     page.locator('[data-category="long"]').tap()
-    expect(cards).to_have_count(18)
+    expect(cards).to_have_count(19)
     page.locator('[data-category="versus"]').tap()
     expect(cards.filter(has_text="Reversi")).to_have_count(1)
     expect(cards.filter(has_text=re.compile("Farbfolge|Symbolduell|Best move"))).to_have_count(0)
@@ -1465,6 +1493,7 @@ def main():
                     fresh = context.new_page()
                     fresh.goto(url)
                     memory_games(fresh)
+                    abalone_game(fresh)
                     catalog_tools(fresh, url)
                 finally:
                     context.close()

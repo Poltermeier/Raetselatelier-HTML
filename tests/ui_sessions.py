@@ -274,6 +274,44 @@ class HistorySessions(unittest.TestCase):
                 self.assertIsNone(app.branch_state)
 
 
+class AbaloneSessions(unittest.TestCase):
+    def start(self, text, player=0, engine=0):
+        """Fill the middle row: o player, x engine, . empty."""
+        from raetselkalender.abalone import CELLS, INDEX
+        app.level.set("leicht")
+        app.start_abalone(3)
+        board = [0]*CELLS
+        for q, char in enumerate(text, -4):
+            board[INDEX[q, 0]] = {"o": 1, "x": -1, ".": 0}[char]
+        app.abalone.board, app.abalone.scores = tuple(board), {1: player, -1: engine}
+        return lambda q: app.select_abalone_cell(INDEX[q, 0])
+
+    def test_selecting_and_pushing_the_sixth_marble_wins(self):
+        tap = self.start("x.....oox", player=5)
+        tap(3)
+        self.assertEqual(len(app.abalone_group), 1)
+        tap(4)  # One marble alone cannot push.
+        self.assertEqual((app.abalone.turn, app.abalone_group), (1, ()))
+        tap(2)
+        tap(3)
+        tap(4)
+        self.assertEqual(app.abalone.result, 1)
+        self.assertTrue(app.success_visible)
+
+    def test_a_lost_game_shows_no_success(self):
+        from raetselkalender.abalone import INDEX, group_move
+        tap = self.start("xxo.o....", engine=5)
+        tap(0)
+        self.assertEqual(len(app.abalone_targets()), 6)
+        self.start("oxx.....o", engine=5)
+        app.abalone.turn = -1
+        app.abalone.play(group_move(app.abalone.board, -1, [INDEX[-3, 0], INDEX[-2, 0]], 3))
+        app.paint_abalone()
+        self.assertEqual(app.abalone.result, -1)
+        self.assertIn("Engine gewinnt", app.status.cget("text"))
+        self.assertFalse(app.success_visible)
+
+
 class TwoStateSessions(unittest.TestCase):
     def fill(self, name, wrong=0):
         """Fill the board from the solution and leave the last cells with the other value."""

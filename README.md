@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **134 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -155,6 +155,7 @@ Webport des Rätselkalender-Generators mit **134 spielbaren Rätsel- und Spielty
 
 ### Längere Denkspiele
 
+- **Abalone** · Schiebe sechs Kugeln der Engine vom Brett.
 - **Affentest** · Merke dir verdeckte Zahlen und tippe sie der Reihe nach an.
 - **Das Zeitparadoxon** · Koordiniere drei oder vier Zeitschleifen, um Türen zu öffnen und mit dem Schlüssel zu entkommen.
 - **Farbfolge** · Wiederhole eine Folge mit 20 Signalen, um zu gewinnen. Danach kannst du weiterspielen.
