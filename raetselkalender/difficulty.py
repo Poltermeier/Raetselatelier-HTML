@@ -21,6 +21,11 @@ GRADED_TYPES = frozenset({
 })
 
 
+# Fewest and most digits per level. Kropki dots reveal so much that the length of the
+# proof alone leaves almost no digits from Mittel on. Schwer still needs at least six rounds.
+KROPKI_GIVENS = {"leicht": (22, 28), "mittel": (15, 18), "schwer": (7, 9), "experte": (0, 3)}
+
+
 def grade(prop, domains, givens, deadline):
     def waves(hidden, pairs):
         candidates = {key: {givens[key]} if key in givens else values.copy()
@@ -52,7 +57,28 @@ def fixed_givens(puzzle):
     return set()
 
 
-def tune_difficulty(puzzle, target, *, deadline):
+def fit_givens(puzzle, prop, givens, target, bounds, deadline):
+    """Add or remove digits until their number fits, while the proof keeps the target level."""
+    low, high = bounds
+    adding = len(givens) < low
+    keys = [key for key in puzzle.solution if (key in givens) != adding]
+    random.Random(f"givens:{puzzle.seed}:{target}").shuffle(keys)
+    for key in keys:
+        if low <= len(givens) <= high:
+            break
+        trial = givens.copy()
+        if adding:
+            trial[key] = puzzle.solution[key]
+        else:
+            trial.pop(key)
+        if grade(prop, puzzle.model.domains, trial, deadline)[0] == target:
+            givens = trial
+    if not low <= len(givens) <= high:
+        raise LogicalProofMissing("Die gewünschte Zahl der Vorgaben wurde nicht erreicht.")
+    return givens
+
+
+def tune_difficulty(puzzle, target, *, deadline, bounds=None, bounds_deadline=None):
     """Adjust fixed digits on one rule set and keep only a matching certified result."""
     prop = Propagation(puzzle.model)
     domains = puzzle.model.domains
@@ -89,6 +115,10 @@ def tune_difficulty(puzzle, target, *, deadline):
                     break
             else:
                 raise LogicalProofMissing("Die gewünschte Schwierigkeit wurde nicht nachgewiesen.")
+        if bounds is not None:
+            limit = bounds_deadline or deadline
+            tuned = fit_givens(puzzle, prop, tuned, target, bounds, limit)
+            _, rounds, method = grade(prop, domains, tuned, limit)
     except SearchLimit as exc:
         raise LogicalProofMissing("Zeitlimit bei der Schwierigkeitseinstufung erreicht.") from exc
 

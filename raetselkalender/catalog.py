@@ -34,7 +34,7 @@ from .gruppen import VERSION as GRUPPEN_VERSION, gruppen
 from .ermittlungsakte import ermittlungsakte
 from .pipes import pipes,PIPE_SIZES
 from .solver import SearchLimit
-from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, STANDARD_LEVELS, measure_difficulty, tune_difficulty
+from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, KROPKI_GIVENS, STANDARD_LEVELS, measure_difficulty, tune_difficulty
 from .puzzle import LogicalProofMissing
 from .sudoku_patterns import SUDOKU_PATTERN_TYPES, has_cyclic_pattern
 from .chess_engine import CHESS_GENERATION_BUDGET,CHESS_PUZZLE_TITLE,stockfish_path,stockfish_missing_message
@@ -276,7 +276,7 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
             raise ValueError("Unbekannte Wörter-im-Wort-Version")
         options["intervals_version"] = intervals_version
     if sudoku_version is not None:
-        if item.id not in SUDOKU_PATTERN_TYPES or type(sudoku_version) is not int or sudoku_version not in (1, 2):
+        if item.id not in SUDOKU_PATTERN_TYPES or type(sudoku_version) is not int or not 1 <= sudoku_version <= (3 if item.id == "kropki-sudoku" else 2):
             raise ValueError("Unbekannte Sudoku-Version")
     if item.id in ("rinjin-sudoku", "kakuro-sudoku"):
         options["sudoku_version"] = sudoku_version or 2
@@ -319,9 +319,11 @@ def generate(type_id="random", seed=None, difficulty="schwer", *, size=None, fam
             if item.id in SUDOKU_PATTERN_TYPES and sudoku_version != 1:
                 if has_cyclic_pattern(puzzle.solution, puzzle.view["size"]):
                     raise LogicalProofMissing("Das Sudoku-Gitter hat zyklische Zeilen oder Spalten.")
-                puzzle.view["sudoku_version"] = 2
+                puzzle.view["sudoku_version"] = sudoku_version or (3 if item.id == "kropki-sudoku" else 2)
             if item.id in GRADED_TYPES:
-                tune_difficulty(puzzle, difficulty, deadline=min(deadline, time.monotonic()+1.5))
+                bounds = KROPKI_GIVENS[difficulty] if item.id == "kropki-sudoku" and sudoku_version in (None, 3) else None
+                tune_difficulty(puzzle, difficulty, deadline=min(deadline, time.monotonic()+1.5),
+                                bounds=bounds, bounds_deadline=deadline)
         except LogicalProofMissing:
             if time.monotonic() > deadline:
                 break

@@ -3,7 +3,7 @@ import unittest
 
 from raetselkalender.catalog import generate
 from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
-from raetselkalender.difficulty import CLASSIC_LEVELS, grade, measure_difficulty
+from raetselkalender.difficulty import CLASSIC_LEVELS, KROPKI_GIVENS, grade, measure_difficulty
 from raetselkalender.puzzle import Puzzle
 from raetselkalender.solver import AllDifferent, Model, Propagation, Table
 
@@ -38,6 +38,30 @@ class DifficultyTests(unittest.TestCase):
                     for col in range(0, 9, 3):
                         box = {puzzle.solution[f"{row+i},{col+j}"] for i in range(3) for j in range(3)}
                         self.assertEqual(box, set(range(1, 10)))
+
+    def test_kropki_digits_decrease_evenly_and_keep_the_level(self):
+        for level, (low, high) in KROPKI_GIVENS.items():
+            for seed in (0, 42, 101):
+                with self.subTest(level=level, seed=seed):
+                    puzzle = generate("kropki-sudoku", seed, level)
+                    self.assertTrue(low <= len(puzzle.givens) <= high, len(puzzle.givens))
+                    detected, waves, _ = grade(Propagation(puzzle.model), puzzle.model.domains,
+                                               puzzle.givens, time.monotonic() + 5)
+                    self.assertEqual((detected, waves), (level, puzzle.analysis["difficulty_rule_waves"]))
+                    self.assertTrue(puzzle.analysis["unique"])
+                    self.assertTrue(all(puzzle.solution[key] == value for key, value in puzzle.givens.items()))
+        steps = [low for low, _ in KROPKI_GIVENS.values()]
+        self.assertEqual([a-b for a, b in zip(steps, steps[1:])], [7, 8, 7])
+
+    def test_saved_kropki_puzzles_keep_their_digits(self):
+        legacy = generate("kropki-sudoku", 42, "mittel", sudoku_version=2)
+        kind, seed, level, options, _ = unpack_checkpoint(pack_checkpoint(legacy, {}, [], {}))
+        restored = generate(kind, seed, level, **options)
+        self.assertEqual(restored.givens, legacy.givens)
+        self.assertLess(len(restored.givens), 10)
+        current = generate(kind, seed, level)
+        kind, seed, level, options, _ = unpack_checkpoint(pack_checkpoint(current, {}, [], {}))
+        self.assertEqual(generate(kind, seed, level, **options).givens, current.givens)
 
     def test_metrics_use_local_steps_for_grids_and_circuits(self):
         for kind, seed in (("formen-sudoku", 729), ("logikschaltungen", 42)):

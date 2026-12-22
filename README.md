@@ -17,91 +17,90 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 
 ### Logik
 
-- **Abknicker** · Zeichne eine einzige Schleife durch alle Feldmitten.
-- **Aquarium** · Fülle die einzelnen Becken bis zu einem waagerechten Wasserstand.
-- **Battleships** · Ordne die Schiffe im Raster an.
-- **Beziehungskiste** · Trage die Ziffern 1–9 je einmal in die Kreise ein.
-- **Binärsystem** · Setze Nullen und Einsen per Klick.
-- **Breite Plus Höhe** · Unterteile das Raster in Rechtecke.
-- **Camping** · Ordne jedem Baum ein waagerecht oder senkrecht benachbartes Zelt zu.
+- **Abknicker** · Zeichne eine einzige Schleife durch alle Feldmitten. Volle und leere Kreise bestimmen, wo sie abknickt.
+- **Aquarium** · Fülle Becken so mit Wasser, dass die Randzahlen für jede Zeile und Spalte stimmen.
+- **Battleships** · Finde die versteckten Schiffe. Die Randzahlen zählen die Schiffsfelder je Zeile und Spalte.
+- **Beziehungskiste** · Trage 1 bis 9 in die Kreise ein. Verbundene Zahlen unterscheiden sich um mindestens 2.
+- **Binärsystem** · Fülle das Raster per Klick mit Nullen und Einsen, ohne dass drei gleiche direkt aufeinanderfolgen.
+- **Breite Plus Höhe** · Unterteile das Raster in Rechtecke. Jede Zahl gibt die Summe aus Breite und Höhe an.
+- **Camping** · Stelle neben jeden Baum ein Zelt. Zelte dürfen sich nicht berühren.
 - **Country Road** · Zeichne eine einzige Schleife, die jede Region genau einmal besucht.
 - **Crossie** · Setze 1 bis 5 je einmal in jede Zeile, Spalte und in das graue Kreuz in der Mitte.
+- **Der unzuverlässige Solver** · Finde den ersten unbegründeten Schluss unter sechs oder acht auswählbaren Aussagen und baue auf Schwer ein Gegenbeispiel.
 - **Einsteinrätsel** · Ordne die Merkmale mit den Hinweisen eindeutig zu.
 - **Ermittlungsakte** · Stufe Personen anhand freigeschalteter Hinweise als schuldig oder unschuldig ein. Du kannst Personenfelder mit vier Farben markieren.
+- **Farbenkarte** · Färbe eine Karte mit möglichst wenigen Farben, ohne dass Nachbarn dieselbe Farbe haben.
+- **Fillomino** · Fülle jede Zelle mit der Größe ihres zusammenhängenden Gebiets.
 - **Gleisbau** · Verlege ein durchgehendes Gleis von der Einfahrt zur Ausfahrt. Die Randzahlen zählen die Gleisfelder.
 - **Handwerklich begabt** · Finde anhand räumlicher Hinweise die richtige Figur im Berufsraster.
-- **Teilbarkeit** · Bilde rund um das schwarze Mittelfeld vier zusammenhängende Gebiete mit je sechs verschiedenen Symbolen.
-- **Farbenkarte** · Färbe benachbarte Rechtecke mit möglichst wenigen Farben.
-- **Fillomino** · Fülle jede Zelle mit der Größe ihres zusammenhängenden Gebiets.
-- **Harakiri** · Trage jede Zahl genau einmal pro Ring und pro Gerade durch den Mittelpunkt ein.
-- **Hidato** · Bilde eine durchgehende Zahlenkette.
-- **Hitori** · Schwärze Wiederholungen in Zeilen und Spalten.
+- **Harakiri** · Trage in jeden Ring und auf jeden Durchmesser die Zahlen 1 bis 8 genau einmal ein.
+- **Hidato** · Ergänze eine durchgehende Zahlenkette. Aufeinanderfolgende Zahlen berühren sich, auch diagonal.
+- **Hitori** · Schwärze doppelte Zahlen in Zeilen und Spalten. Die weißen Felder bleiben verbunden.
 - **Jump Puzzle** · Erreiche das Ziel mit den erlaubten Sprüngen und suche einen möglichst kurzen Weg.
-- **Katzensuche** · Platziere Katzen mithilfe der Zeilen-, Spalten- und Gebietshinweise.
-- **Kistenguck** · Platziere Kisten auf freien Feldern.
+- **Käsekästchen** · Fülle das Raster mit X und O, ohne dass vier gleiche in einer Linie stehen.
+- **Katzensuche** · Setze in jede Zeile, jede Spalte und jeden farbigen Bereich genau eine Katze. Katzen berühren sich nicht.
+- **Kistenguck** · Platziere Kisten auf freien Feldern. Jede Zahl zählt die Kisten in ihrer Zeile und Spalte.
 - **Kombinationsschloss** · Finde den Code aus den Hinweisen zu passenden Ziffern und ihren Positionen.
-- **Kontakt** · Verbinde jede Zahl mit genau einem blauen Teller.
-- **Käsekästchen** · Trage X oder O in jedes Kästchen ein.
-- **Lauter Einser und Zweier** · Wähle 5×5 oder 6×6 und fülle das Raster passend zu den Zeilen-, Spalten- und Diagonalsummen.
-- **Leo Laternenmann** · Setze Laternen in die Straßen.
+- **Kontakt** · Verbinde jede Zahl mit einem blauen Teller. Die Zahl gibt die Länge des Wegs an.
 - **Labyrinth** · Finde einen Weg durch verzweigte Gänge und offene Räume. Zeichne ihn oder tippe ihn Feld für Feld an.
-- **Magisches Quadrat** · Platziere 1 bis 25 so, dass jede Zeile, Spalte und beide Hauptdiagonalen 65 ergeben.
-- **Rechenchaos** · Werte Rechenzeichen anhand der Legende aus und trage die Ergebnisse ein.
-- **Lichtstrahl** · Zeichne von den Zahlen waagerechte und senkrechte Strahlen.
-- **Regelmutation** · Plane deinen Weg durch ein verzweigtes Feld. Diagonalzüge und Wandsprünge bleiben aktiv, Wände und Wege lassen sich wiederholt vertauschen.
-- **Der unzuverlässige Solver** · Finde den ersten unbegründeten Schluss unter sechs oder acht auswählbaren Aussagen und baue auf Schwer ein Gegenbeispiel.
+- **Lauter Einser und Zweier** · Wähle 5×5 oder 6×6 und fülle das Raster passend zu den Zeilen-, Spalten- und Diagonalsummen.
+- **Leo Laternenmann** · Setze Laternen in die Straßen. Jede Hausnummer zählt die Laternen, die vom Haus aus zu sehen sind.
+- **Lichtstrahl** · Zeichne von den Zahlen aus Strahlen, bis jedes leere Feld auf genau einem Strahl liegt.
 - **Logikschaltungen** · Setze die Eingänge so, dass die Logikgatter die geforderten Ausgänge liefern.
-- **Lügnerdorf** · Bestimme die Rollen anhand aufeinanderfolgender Aussagen.
-- **Mahjong** · Entferne passende freie Steinpaare.
-- **Mein guter Nachbar** · Setze 1–6 je einmal in jede Zeile und Spalte.
-- **Minesweeper** · Finde die Minen.
-- **Netzwerktopologie** · Schalte Verbindungen in Gitternetzen, Clustern, Ringen mit Querverbindungen und hierarchischen Netzen.
-- **Nonogramm - Motiv** · Male eines von 72 Motiven im 15 × 15-Gitter anhand der Blocklängen aus. Auf Schwer sind die Motive asymmetrisch. Fertige Linien werden automatisch ausgekreuzt.
+- **Lügnerdorf** · Finde anhand der Aussagen heraus, wer die Wahrheit sagt, wer lügt und wer abwechselt.
+- **Magisches Quadrat** · Platziere 1 bis 25 so, dass jede Zeile, Spalte und beide Hauptdiagonalen 65 ergeben.
+- **Mein guter Nachbar** · Setze 1 bis 6 in jede Zeile und Spalte. Neben einer geraden Zahl steht immer eine ungerade.
+- **Minesweeper** · Finde alle Minen. Jede Zahl zählt die Minen auf den Feldern ringsum.
 - **Musterwiedererkennung** · Finde alle gedrehten Vorkommen einer farbigen Vorlage im Raster.
-- **Numberlink** · Verbinde gleiche Zahlen durch orthogonale Pfade.
-- **Pfeil-Labyrinth** · Ziehe beliebig weit in Richtung des Pfeils auf deinem aktuellen Feld.
-- **Pipes** · Drehe Rohre, um alle Verbindungen herzustellen.
+- **Netzwerktopologie** · Schalte Verbindungen um, bis Nachbarzahlen und kürzeste Wege im Netz stimmen.
+- **Nonogramm - Motiv** · Male eines von 72 Motiven im 15 × 15-Gitter anhand der Blocklängen aus. Auf Schwer sind die Motive asymmetrisch. Fertige Linien werden automatisch ausgekreuzt.
+- **Numberlink** · Verbinde gleiche Zahlen durch Pfade, die sich nicht kreuzen und das ganze Raster füllen.
+- **Pfeil-Labyrinth** · Finde den kürzesten Weg zur Flagge. Der Pfeil auf deinem Feld bestimmt die nächste Richtung.
+- **Pipes** · Drehe Rohre, bis alle zu einem Netz ohne offene Enden verbunden sind.
 - **Pontifex Hashikake** · Verbinde jede Insel mit so vielen Brücken, wie ihre Zahl angibt.
+- **Rechenchaos** · Werte Rechenzeichen anhand der Legende aus und trage die Ergebnisse ein.
+- **Regelmutation** · Plane deinen Weg durch ein verzweigtes Feld. Diagonalzüge und Wandsprünge bleiben aktiv, Wände und Wege lassen sich wiederholt vertauschen.
 - **Rekonstruktion** · Wähle die drehbaren Teile, die eine Silhouette lückenlos füllen.
-- **Ripple Effect** · Trage in eine Region der Größe n die Zahlen von 1 bis n ein.
-- **Schach-Labyrinth** · Ziehe wie die Figur auf deinem Feld und lande auf einer Figur der anderen Farbe.
-- **Schachaufstellung** · Setze die geforderten Figuren auf leere Felder.
+- **Ripple Effect** · Fülle jede Region der Größe n mit 1 bis n. Zwischen gleichen Zahlen einer Linie muss genug Abstand liegen.
+- **Schach-Labyrinth** · Finde den kürzesten Weg zur Flagge. Du ziehst wie die Figur auf deinem Feld und landest auf einer der anderen Farbe.
+- **Schachaufstellung** · Setze die geforderten Figuren so auf leere Felder, dass keine eine andere angreift.
 - **Schaltmatrix** · Schalte alle Lampen aus. Schalter kippen direkte Nachbarn, diagonale Nachbarn oder eine ganze Zeile.
 - **Schatzkisten-Logik** · Prüfe die Aussagen der Kisten und bestimme ihren Inhalt anhand der Vorgaben über wahre und falsche Aussagen.
-- **Sets** · Wähle drei Karten.
-- **Shikaku** · Zerlege das Raster in Rechtecke.
-- **Slitherlink** · Zeichne eine einzige geschlossene Schleife entlang der Kanten.
-- **Solitär** · Springe mit einem Stein orthogonal über einen benachbarten Stein auf ein leeres Loch.
-- **Spiral Galaxien** · Teile das Raster in zusammenhängende Gebiete.
-- **Straßen** · Vermeide Wiederholungen in Zeilen und Spalten.
-- **Stromnetz** · Verteile die Strommengen in Pfeilrichtung.
-- **Suguru** · Verwende in einem Gebiet mit n Feldern die Ziffern 1 bis n.
-- **Superhirn** · Errate den geheimen Code.
-- **Tatami** · Beachte die eingezeichneten Matten.
-- **Water Sort** · Gieße Farbe in ein leeres Gefäß oder auf dieselbe Farbe, solange Platz ist.
-- **Zahlen Nonogramm** · Male zusammenhängende Blöcke nach den Randzahlen aus.
-- **Zeitliniendetektiv** · Ordne Personen, Zeiten und Orte anhand der Hinweise zu.
+- **Sets** · Finde drei Karten, bei denen jedes Merkmal entweder überall gleich oder überall verschieden ist.
+- **Shikaku** · Zerlege das Raster in Rechtecke. Jedes enthält genau eine Zahl, die seine Fläche angibt.
+- **Slitherlink** · Zeichne eine geschlossene Schleife. Jede Zahl zählt die Kanten der Schleife um ihr Feld.
+- **Solitär** · Springe über Steine und nimm sie vom Brett, bis das gezeigte Zielbild übrig bleibt.
+- **Spiral Galaxien** · Teile das Raster in Gebiete, die bei einer halben Drehung um ihren Mittelpunkt gleich bleiben.
+- **Straßen** · Fülle jede weiße Straße mit einer lückenlosen Zahlenfolge in beliebiger Reihenfolge, ohne Wiederholung in Zeilen und Spalten.
+- **Stromnetz** · Verteile Strom entlang der Pfeile, sodass jeder Verbraucher genau seinen Bedarf bekommt.
+- **Suguru** · Fülle jedes Gebiet mit n Feldern mit 1 bis n. Gleiche Ziffern berühren sich auch diagonal nicht.
+- **Superhirn** · Knacke den geheimen Farbcode mithilfe der Rückmeldung zu jedem Versuch.
+- **Tatami** · Setze in jede Matte die Zahlen 1 bis 3. Gleiche Zahlen berühren sich nicht an einer Kante.
+- **Teilbarkeit** · Bilde rund um das schwarze Mittelfeld vier zusammenhängende Gebiete mit je sechs verschiedenen Symbolen.
+- **Water Sort** · Gieße farbige Schichten um, bis jedes Gefäß nur noch eine Farbe enthält.
+- **Zahlen Nonogramm** · Male anhand der Randzahlen ein Bild aus, das drei Ziffern zeigt.
+- **Zeitliniendetektiv** · Finde anhand der Hinweise heraus, wer wann an welchem Ort war.
 
 ### Mathematik
 
 - **Denk Denk** · Verwende jede Zahl pro Zeile und Spalte genau einmal und erfülle das Rechenziel jedes Käfigs.
-- **Denk Denk Pyramide** · Setze 1–9 ohne Wiederholung pro Zeile ein.
+- **Denk Denk Pyramide** · Fülle eine Zahlenpyramide. Jeder Stein ist die Summe oder Differenz der beiden darunter.
 - **Die Balkenwaage** · Bestimme das Gewicht jedes Symbols aus der Neigung der Waagen und den beschrifteten Referenzgewichten.
-- **Die unbekannte Maschine** · Finde die Rechenregel.
-- **Distanz** · Nummeriere die Punkte ab 1.
+- **Die unbekannte Maschine** · Teste eigene Eingaben und finde heraus, nach welcher Regel die Maschine rechnet.
+- **Distanz** · Nummeriere die Punkte so, dass die Strecke zum nächsten Punkt jedes Mal länger wird.
+- **Entscheidungslogik** · Vergleiche Wahrscheinlichkeiten und Strategien in 51 Szenarien. Im Setup kannst du nach Schwierigkeitsgrad ein Szenario auswählen. Bei ausgewählten Aufgaben kannst du nach der Antwort ein Experiment simulieren.
 - **Fehlende Zahl** · Trage dieselbe Zahl an allen markierten Stellen ein, sodass beide Seiten der Gleichung gleich sind.
-- **Friedman Zahlen** · Drücke die Zielzahl mit ihren Ziffern in derselben Reihenfolge und mindestens einer Rechenoperation aus.
+- **Friedman Zahlen** · Bilde die Zielzahl aus ihren eigenen Ziffern in derselben Reihenfolge und mit mindestens einer Rechenoperation.
 - **Gemeinsamer Teiler** · Finde einen ganzzahligen Teiler größer als 1, der alle sechs vorgegebenen Zahlen ohne Rest teilt.
 - **Logic Equations** · Ordne den Symbolen Zahlen zu, sodass alle Gleichungen stimmen.
-- **Optimal umgefüllt** · Fülle Wasser zwischen Gefäßen um.
+- **Optimal umgefüllt** · Gieße Wasser zwischen drei Gefäßen um und erreiche die Zielmengen mit möglichst wenigen Zügen.
 - **Rechenfreude** · Bestimme die Werte verschiedener Symbole aus vier Gleichungen und setze sie in die Schlussformel ein.
 - **Streichholzrätsel** · Verlege die angegebene Anzahl Streichhölzer, bis die dargestellte Gleichung stimmt.
-- **Summe Produkt** · Verwende verschiedene positive ganze Zahlen.
+- **Summe Produkt** · Setze verschiedene Zahlen ein, sodass jede Zeile dieselbe Summe und jede Spalte dasselbe Produkt hat.
 - **Vier Zahlen – ein Ziel** · Kombiniere die vier vorgegebenen Zahlen zu einem Ausdruck mit dem Zielwert und benutze jede Zahl genau einmal.
-- **Von 1 bis 9** · Setze die Ziffern von 1 bis 9 einmal ein und gleiche sie mit den vorgegebenen Rechnungen ab.
+- **Von 1 bis 9** · Verteile die Zahlen 1 bis 9 so im Feld, dass die Summen der Zeilen und Spalten stimmen.
 - **Widerspruchsmechanik** · Repariere widersprüchliche Gleichungen mit möglichst wenigen Änderungen und erhalte genau eine Belegung.
-- **Entscheidungslogik** · Vergleiche Wahrscheinlichkeiten und Strategien in 51 Szenarien. Im Setup kannst du nach Schwierigkeitsgrad ein Szenario auswählen. Bei ausgewählten Aufgaben kannst du nach der Antwort ein Experiment simulieren.
-- **Windrose** · Trage je eine Zahl in jedes Außenfeld ein.
+- **Windrose** · Bestimme die Zahlen der acht Himmelsrichtungen aus Gleichungen mit der Zahl in der Mitte.
 - **Zahl gesucht** · Übersetze die Aussage in eine Gleichung und mache die Rechenschritte in umgekehrter Reihenfolge rückgängig.
 - **Zahlenfolge** · Ergänze eine fehlende Zahl oder finde die Zahl, die der Reihenregel widerspricht.
 - **Zahlenlabyrinth** · Finde einen Weg von oben nach unten, der einer Folge von Teilern folgt.
@@ -109,49 +108,46 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 
 ### Wörter
 
-- **Wortleiter** · Verwandle ein deutsches Wort schrittweise in ein anderes. Jeder Weg ohne Wiederholungen zählt.
-- **Gruppen** · Ordne 16 deutsche Wörter vier Gruppen zu.
-- **Kryptogramm** · Entschlüssele den deutschen Text.
-- **Spelling Bee** · Bilde deutsche Wörter mit mindestens vier Buchstaben und dem Pflichtbuchstaben in der Mitte.
-- **Wordle** · Errate ein deutsches Wort.
+- **Gruppen** · Ordne 16 deutsche Wörter vier Gruppen mit je einem gemeinsamen Thema zu.
+- **Kryptogramm** · Entschlüssele einen deutschen Text, in dem jedes Zeichen für einen festen Buchstaben steht.
 - **Schlängelwort** · Finde ein langes deutsches Wort entlang der gezeichneten Verbindungen und nutze jedes Feld genau einmal.
+- **Spelling Bee** · Bilde deutsche Wörter mit mindestens vier Buchstaben und dem Pflichtbuchstaben in der Mitte.
 - **Suchsel** · Verbinde Buchstaben waagerecht und senkrecht zu Wörtern aus einer Kategorie. Die übrigen Buchstaben ergeben in Leserichtung das Lösungswort.
-- **Wortgeflecht** · Vertausche Buchstaben, bis sechs gekreuzte Wörter stimmen.
+- **Wordle** · Errate ein deutsches Wort anhand der farbigen Rückmeldung zu jedem Versuch.
 - **Wörter im Wort** · Finde das ganze Wort anhand umgestellter Buchstaben in überlappenden Bereichen. Trage mögliche Buchstaben direkt als Feldnotizen ein.
-- **Wortring** · Finde ein deutsches Wort zum Thema.
+- **Wortgeflecht** · Vertausche Buchstaben, bis sechs gekreuzte Wörter stimmen.
+- **Wortleiter** · Verwandle ein deutsches Wort schrittweise in ein anderes. Jeder Weg ohne Wiederholungen zählt.
+- **Wortring** · Finde das deutsche Wort zum Thema, das im Kreis geschrieben ist. Anfang und Leserichtung sind offen.
 
 ### Sudoku
 
-- **Bienensudoku** · Setze 1–6 je einmal in jede Wabe.
-- **Fensterkreuz Sudoku X** · Wende die Sudoku-Regeln auch auf die markierten Fenster und Diagonalen an.
-- **Formen Sudoku** · Jede Ziffer kommt pro Zeile, Spalte und unregelmäßig geformtem Gebiet genau einmal vor.
-- **Kakuro Sudoku** · Nutze die Sudoku-Gruppen des Zahlenbereichs.
-- **Killer-Sudoku** · Löse das Sudoku und erfülle die Summe jedes Käfigs.
+- **Bienensudoku** · Setze 1 bis 6 in jede Wabe. Zahlen beiderseits einer Wabenkante ergeben zusammen 7.
+- **Fensterkreuz Sudoku X** · Löse ein Sudoku, bei dem auch die markierten Fenster und die beiden Diagonalen jede Ziffer genau einmal enthalten.
+- **Formen Sudoku** · Löse ein Sudoku mit unregelmäßig geformten Gebieten statt 3×3-Blöcken.
+- **Kakuro Sudoku** · Löse ein Sudoku, bei dem Pfeile die Summen der angrenzenden Zahlengruppen angeben.
+- **Killer-Sudoku** · Löse ein Sudoku, bei dem umrandete Käfige eine vorgegebene Summe ergeben.
 - **Klassisches Sudoku** · Jede Zeile, Spalte und jeder 3×3-Block enthält 1–9 genau einmal. Spielbar von Leicht bis Experte.
-- **Kropki Sudoku** · Nutze die Sudoku-Regeln.
-- **Mini-Sudoku** · Setze 1 bis 9 genau einmal im 3 × 3 Feld ein.
-- **Osternest Sudoku** · Platziere je zwei Eier in jeder Zeile, Spalte und in jedem umrandeten Gebiet.
-- **Perlenschnursudoku** · Jede Zeile, Spalte, lange Diagonale und Perlenschnur enthält 1–9 genau einmal.
-- **Rinjin-Sudoku** · Jede Zeile und Spalte enthält 1–8 genau einmal.
-- **Tür an Tür – Sudoku X** · Löse das Sudoku mit beiden langen Diagonalen.
+- **Kropki Sudoku** · Löse ein Sudoku, bei dem Punkte zwischen den Feldern zeigen, ob sich zwei Zahlen um 1 unterscheiden oder eine doppelt so groß ist.
+- **Mini-Sudoku** · Fülle ein einzelnes 3×3-Feld mit 1 bis 9 anhand der Summen an den Schnittpunkten.
+- **Osternest Sudoku** · Lege in jede Zeile, jede Spalte und jedes umrandete Gebiet zwei Eier. Hinweiszahlen zählen die Eier ringsum.
+- **Perlenschnursudoku** · Löse ein Sudoku mit Perlenschnüren statt Blöcken. Auch die langen Diagonalen enthalten jede Ziffer genau einmal.
+- **Rinjin-Sudoku** · Setze 1 bis 8 in jede Zeile und Spalte. Jedes umrandete Gebiet enthält eine lückenlose Zahlenfolge.
+- **Tür an Tür – Sudoku X** · Löse ein Sudoku mit Diagonalen. Gestrichelte Grenzen zeigen alle Nachbarn, die sich um 1 unterscheiden.
 
-### Strategie
+### Strategie und Karten
 
+- **FreeCell** · Lege Karten nach Farbe auf die Ablagen, vom Ass aufwärts.
 - **Programm ohne Programmierer** · Ein Programm steuert zwei Roboter zum Stern. Auf Schwer liefern vier Roboter je ein Paket aus.
-- **Schach - Best move** · Wähle die beste Fortsetzung der Stellung.
+- **Schach - Best move** · Finde den besten Zug in einer vorgegebenen Stellung.
 
 ### Muster und Formen
 
-- **Mustervervollständigung** · Vergleiche Form, Farbe und Anordnung der Elemente.
-- **Pentomino Puzzle** · Bedecke das Raster lückenlos mit den vorgegebenen Teilen.
+- **Mustervervollständigung** · Erkenne die Regeln eines Musters und wähle die Kachel, die es fortsetzt.
+- **Pentomino Puzzle** · Bedecke das Raster lückenlos mit Teilen aus vier bis sechs Zellen.
 - **Rotate Rings** · Drehe bunte Ringe, bis ihre Lücken in den Mulden liegen, und löse sie nach und nach vom Brett.
-- **Row Shift** · Schiebe einen kantenbenachbarten Zahlenstein in die einzige Lücke.
+- **Row Shift** · Schiebe Zahlensteine in die Lücke, bis die gezeigte Anordnung entsteht.
 - **Twiddle** · Drehe quadratische Felderblöcke, um die Zahlen zeilenweise von links oben zu sortieren.
-- **Würfelnetz** · Falte das Netz gedanklich.
-
-### Karten
-
-- **FreeCell** · Lege Karten nach Farbe auf die Ablagen, vom Ass aufwärts.
+- **Würfelnetz** · Falte ein Netz in Gedanken und finde den passenden Würfel.
 
 ### Merken
 
@@ -163,19 +159,20 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 
 ### Längere Denkspiele
 
-- **Abalone** · Schiebe sechs Kugeln der Engine vom Brett.
-- **Das Zeitparadoxon** · Koordiniere drei oder vier Zeitschleifen, um Türen zu öffnen und mit dem Schlüssel zu entkommen.
+- **Abalone** · Schiebe mit deinen Kugelreihen sechs Kugeln der Engine vom Brett.
+- **Das Zeitparadoxon** · Koordiniere mehrere Zeitschleifen, um Türen zu öffnen und mit dem Schlüssel zu entkommen.
 - **Game of the Amazons** · Ziehe eine Amazone wie eine Schachdame und blockiere anschließend ein erreichbares Feld mit einem Pfeil.
-- **Hearts** · Gib zu Beginn gegebenenfalls drei Karten weiter.
+- **Hearts** · Spiele das Kartenspiel gegen drei Gegner und sammle möglichst wenige Strafpunkte.
 - **Hex** · Verbinde die beiden blauen Kanten mit einer durchgehenden Kette eigener Steine auf angrenzenden Sechsecken.
-- **Minotaurus-Labyrinth** · Erreiche den Ausgang, ohne gefangen zu werden.
-- **Quoridor** · Erreiche die andere Brettkante.
-- **Reversi** · Lege einen Stein, der gegnerische Steine zwischen zwei eigenen einschließt, und drehe diese um.
-- **Schach** · Spiele gegen Stockfish.
-- **Spiegellabyrinth** · Steuere beide Figuren gleichzeitig.
+- **Mahjong** · Räume das Feld, indem du passende freie Steinpaare entfernst.
+- **Minotaurus-Labyrinth** · Erreiche den Ausgang, bevor dich der Minotaurus fängt. Er macht nach jedem deiner Züge bis zu zwei Schritte.
+- **Quoridor** · Erreiche vor der Engine die andere Brettkante und bremse sie mit Mauern.
+- **Reversi** · Schließe gegnerische Steine ein und drehe sie um. Am Ende gewinnt die größere Zahl eigener Steine.
+- **Schach** · Spiele eine Partie gegen Stockfish mit wählbarer Farbe und Spielstärke.
+- **Spiegellabyrinth** · Steuere zwei Figuren, die sich spiegelverkehrt bewegen, gleichzeitig ins Ziel.
 - **Symbolduell** · Tippe das einzige Symbol an, das auf beiden Karten vorkommt.
-- **Vier gewinnt** · Wirf einen Stein in eine Spalte.
-- **Vier gewinnt - entfernen** · Wirf einen Stein ein oder entferne deinen eigenen untersten Stein einer Spalte.
+- **Vier gewinnt** · Bringe vor der Engine vier eigene Steine in eine Linie.
+- **Vier gewinnt - entfernen** · Spiele Vier gewinnt mit einer Zusatzregel. Du darfst auch deinen eigenen untersten Stein einer Spalte entfernen.
 
 ## Lokal starten
 

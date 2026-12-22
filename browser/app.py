@@ -766,6 +766,8 @@ class BrowserApp(gui.App):
             form = puzzle.view["picture_version"]
         if puzzle.type_id == "rinjin-sudoku" and puzzle.view.get("sudoku_version") == 2:
             form = "sudoku-2"
+        if puzzle.type_id == "kropki-sudoku" and puzzle.view.get("sudoku_version") == 3:
+            form = "sudoku-3"
         if "meta_version" in puzzle.view:
             form = puzzle.view["meta_version"]
         self.statistics_key = None
