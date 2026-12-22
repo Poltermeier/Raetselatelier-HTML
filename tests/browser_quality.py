@@ -334,6 +334,44 @@ def memory_games(page):
     print("Browser: Affentest, Memory und Was fehlt? gespielt", flush=True)
 
 
+def remembered_rules(page):
+    """The rules start open until the player closes them, separately for each puzzle type."""
+    rules, toggle = page.locator("#game-rules-text"), page.locator("#game-details-toggle")
+
+    def start(kind, visible):
+        choose(page, kind)
+        game_ready(page, kind)
+        expect(rules).to_be_visible(visible=visible)
+        expect(toggle).to_have_attribute("aria-pressed", str(visible).lower())
+
+    start("affentest", True)
+    start("affentest", True)
+    toggle.click()
+    expect(rules).to_be_hidden()
+    start("affentest", False)
+    start("sudoku", True)
+    toggle.click()
+    page.reload()
+    start("affentest", False)
+    toggle.click()
+    expect(rules).to_be_visible()
+    start("sudoku", False)
+    page.reload()
+    start("affentest", True)
+    start("sudoku", False)
+    # A resumed puzzle follows the same choice.
+    cell = page.locator(".tk-role-board input:not([readonly]):not(:disabled)").first
+    cell.fill("1")
+    page.locator("#back-to-catalog").click()
+    page.locator('[data-resume="sudoku"]').click()
+    game_ready(page, "sudoku")
+    expect(rules).to_be_hidden()
+    page.evaluate("localStorage.setItem('simons-raetselatelier.collapsed-rules', '7')")
+    page.reload()
+    start("sudoku", True)
+    print("Browser: Regeln je Rätseltyp gemerkt", flush=True)
+
+
 def abalone_game(page):
     """Play two moves by tapping and check that the engine answers on every level."""
     board, status = page.locator(".tk-role-board"), page.locator(".tk-role-status")
@@ -1487,6 +1525,7 @@ def main():
                         track_and_lattice(fresh)
                         memory_games(fresh)
                         abalone_game(fresh)
+                        remembered_rules(fresh)
                     finally:
                         context.close()
                 context = browser.new_context(viewport={"width": 360, "height": 850}, has_touch=True, is_mobile=True,

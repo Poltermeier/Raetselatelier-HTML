@@ -549,7 +549,11 @@ function makeGameToolbar(main) {
     detailsText.dataset.copy = "puzzleDetails";
     detailsText.textContent = copy("puzzleDetails");
     details.append(info, detailsText);
-    details.addEventListener("click", () => setGameDetailsVisible(game.dataset.detailsHidden === "true"));
+    details.addEventListener("click", () => {
+        const visible = game.dataset.detailsHidden === "true";
+        setGameDetailsVisible(visible);
+        rememberCollapsedRules(current.puzzle.id, !visible);
+    });
     const notes = document.createElement("button");
     notes.id = "game-notepad";
     notes.type = "button";
@@ -578,6 +582,16 @@ function gameDetailsToggleLabel() {
     const button = $("game-details-toggle");
     button.setAttribute("aria-label", copy("puzzleDetails"));
     button.title = copy(game.dataset.detailsHidden === "true" ? "showPuzzleDetails" : "hidePuzzleDetails");
+}
+
+/** Puzzle types whose rules the player closed last. All others start with their rules open. */
+const collapsedIds = stored("collapsed-rules", []);
+const collapsedRules = new Set(Array.isArray(collapsedIds) ? collapsedIds.map(currentPuzzleId).filter((id) => byId.has(id)) : []);
+
+function rememberCollapsedRules(id, collapsed) {
+    if (collapsed) collapsedRules.add(id);
+    else collapsedRules.delete(id);
+    store("collapsed-rules", [...collapsedRules]);
 }
 
 function setGameDetailsVisible(visible) {
@@ -716,7 +730,6 @@ document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, me
     if (!puzzle) return;
     const previous = restored ? savegames.get(id) : null;
     const daily = restored ? previous?.daily : launch?.started ? launch.daily : undefined;
-    const known = typeProgress().played.has(id);
     notepad.start(key, restored);
     setSimulation(null);
     current = { puzzle, difficulty, kind, meta, rules, key, metrics, share, daily, completed: false };
@@ -726,12 +739,17 @@ document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, me
     $("resume-feedback").hidden = true;
     $("resume-restart").hidden = true;
     rememberTutorial(puzzle);
-    // Small screens need the room for the board once the rules are known.
-    setGameDetailsVisible(!known || !matchMedia("(max-width: 640px)").matches);
+    setGameDetailsVisible(true);
     updateGameDetails();
     if (setup.open) setup.close();
     if (launchDialog.open) launchDialog.close();
     showGame();
+    if (collapsedRules.has(id)) {
+        // The page is visible now, so the height of the rules can be measured for the board.
+        setGameDetailsVisible(false);
+        // Small screens start with the plain board height, which fits on one screen.
+        if (matchMedia("(max-width: 640px)").matches) game.style.removeProperty("--puzzle-details-space");
+    }
 });
 
 document.addEventListener("atelier:decision-simulation", ({ detail }) => setSimulation(detail));
