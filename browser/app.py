@@ -12,6 +12,7 @@ import tkinter as tk
 
 from raetselkalender import catalog, gui, settings_ui
 from raetselkalender.generators import runs
+from raetselkalender.history_ui import ASSUMPTION_TYPES
 from raetselkalender.checkpoint import complete_options, generator_options, pack_checkpoint, unpack_checkpoint
 from raetselkalender.chess_annotations import ANNOTATED_CHESS_TYPES
 from raetselkalender.preferences import normalize_preferences
@@ -766,7 +767,7 @@ class BrowserApp(gui.App):
                     if not set(activity["draft"]) <= letters:
                         activity["draft"] = ""
             self.undo_stack = undo
-            self.branch_state = extras.get("branch")
+            self.branch_state = extras.get("branch") if puzzle.type_id in ASSUMPTION_TYPES else None
             self.restore_history(state)
         self.statistics_key = json.dumps([puzzle.type_id, level, seed, puzzle.view.get("size"), form])
         tk.send("chess-puzzle", self.canvas.id, puzzle.type_id in ANNOTATED_CHESS_TYPES)

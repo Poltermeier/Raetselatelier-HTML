@@ -18,8 +18,9 @@ sys.modules["js"] = js
 
 import tkinter as tk
 from app import start
-from raetselkalender.catalog import generate
+from raetselkalender.catalog import BY_ID as TYPES, generate
 from raetselkalender.checkpoint import unpack_checkpoint
+from raetselkalender.history_ui import ASSUMPTION_TYPES
 from raetselkalender.word_lattice import lattice_feedback
 
 app = start()
@@ -241,11 +242,36 @@ class HistorySessions(unittest.TestCase):
 
     def test_activities_and_drawings_share_the_same_history(self):
         load("wortgeflecht")
-        app.toggle_branch()
         app.pick_lattice_tile(0)
         app.pick_lattice_tile(next(i for i, x in enumerate(app.puzzle.view["letters"]) if x != app.puzzle.view["letters"][0]))
-        app.toggle_branch()
+        self.assertEqual(app.activity_state["swaps"], 1)
+        app.undo_last()
         self.assertEqual(app.activity_state["swaps"], 0)
+
+        load("gleisbau")
+        app.toggle_branch()
+        drag(*self.track_start())
+        self.assertTrue(any(var.get() for var in app.vars.values()))
+        app.toggle_branch()
+        self.assertFalse(any(var.get() for var in app.vars.values()))
+
+    def track_start(self):
+        solution = app.puzzle.solution
+        return next((a, b) for key, a, b in app.puzzle.view["edges"] if solution[key] and key not in app.puzzle.givens)
+
+    def test_assumptions_are_offered_for_deduction_boards_only(self):
+        self.assertLessEqual(ASSUMPTION_TYPES, set(TYPES))
+        for name in ("sudoku", "slitherlink", "shikaku", "pontifex-hashikake", "battleships", "luegnerdorf", "kryptogramm"):
+            with self.subTest(offered=name):
+                load(name)
+                self.assertEqual(str(app.branch_button.cget("state")), "normal")
+        for name in ("wortspur", "superhirn", "kombinationsschloss", "gruppen", "ermittlungsakte", "wortgeflecht",
+                     "solitaer", "zahlenfolge"):
+            with self.subTest(missing=name):
+                load(name)
+                self.assertEqual(str(app.branch_button.cget("state")), "disabled")
+                app.toggle_branch()
+                self.assertIsNone(app.branch_state)
 
 
 class PadSessions(unittest.TestCase):

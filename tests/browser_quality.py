@@ -303,6 +303,12 @@ def catalog_tools(page, url):
     }""")
     expect(day).to_have_class("day-solved")
     launch.locator(".dialog-close").tap()
+    for kind in ("superhirn", "wortspur"):
+        choose(page, kind)
+        game_ready(page, kind)
+        page.locator(".game-menu:has(#game-more) > summary").tap()
+        expect(page.locator("#game-share")).to_be_visible()
+        expect(page.locator(".tk-role-game-branch")).to_be_hidden()
     print("Browser: Suche, Spielstände, Zifferntasten, Annahme, Teilen und Tagesrätsel geprüft", flush=True)
 
 

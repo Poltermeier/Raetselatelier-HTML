@@ -1,6 +1,19 @@
 """Undo user edits across numeric, note, click and border input."""
 from copy import deepcopy
 
+# Boards on which one entry forces others and visible clues expose a contradiction.
+# Guesses with feedback, revealed clues, single answers and move sequences do not qualify.
+ASSUMPTION_TYPES = frozenset("""
+abknicker aquarium battleships beziehungskiste bienensudoku bild-nonogramm binaersystem breite-plus-hoehe
+camping country-road crossie denk-denk denk-denk-pyramide distance einsteinraetsel farbenkarte
+fensterkreuz-sudoku fillomino formen-sudoku gleisbau h2o harakiri hidato hitori kaesekaestchen kakuro-sudoku
+katzensuche killer-sudoku kistenguck kontakt kropki-sudoku kryptogramm lauter-einser-und-zweier
+leo-laternenmann lichtstrahl logic-equations logikschaltungen luegnerdorf magisches-quadrat
+mein-guter-nachbar minesweeper mini-sudoku netzwerktopologie nonogramm numberlink osternest-sudoku
+pentomino-puzzle perlenschnursudoku pipes pontifex-hashikake rinjin-sudoku ripple-effect schachaufstellung
+shikaku slitherlink spiral-galaxien strassen stromnetz sudoku suguru tatami teilbarkeit
+tuer-an-tuer-sudoku von-1-bis-9 windrose zehnergitter zeitliniendetektiv
+""".split())
 
 class HistoryUI:
     def init_history(self):
@@ -39,10 +52,8 @@ class HistoryUI:
             self.update_branch_buttons()
 
     def branch_supported(self):
-        """Games with an opponent, a timer or their own move list keep no board history."""
-        return bool(self.puzzle and self.puzzle.view["kind"] not in
-                    ("chess", "chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game")
-                    and self.puzzle.view.get("mode") != "hearts" and self.nonogram_lives is None)
+        # Returning to an earlier board would restore lost lives.
+        return bool(self.puzzle and self.puzzle.type_id in ASSUMPTION_TYPES and self.nonogram_lives is None)
 
     def update_branch_buttons(self):
         available = self.branch_supported() and not self.busy and not self.showing_solution
