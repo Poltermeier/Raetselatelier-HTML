@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=24";
+import puzzles from "./catalog-data.js?v=25";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=12";
 
@@ -115,7 +115,6 @@ export const categories = {
     all: ["Alle", "All"],
     numbers: ["Zahlen eintragen", "Enter numbers"],
     paths: ["Wege zeichnen", "Draw paths"],
-    fill: ["Felder färben", "Fill cells"],
     place: ["Platzieren", "Placement"],
     slide: ["Schieben", "Move and swap"],
     words: ["Wörter", "Words"],

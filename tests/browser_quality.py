@@ -261,7 +261,7 @@ def catalog_tools(page, url):
     search.fill("xqzv")
     expect(cards).to_have_count(0)
     search.fill("")
-    expect(page.locator("#puzzle-categories button")).to_have_count(10)
+    expect(page.locator("#puzzle-categories button")).to_have_count(9)
     page.locator('[data-category="long"]').tap()
     expect(cards).to_have_count(15)
     page.locator('[data-category="versus"]').tap()
