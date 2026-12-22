@@ -76,6 +76,208 @@ def game_ready(page, kind):
     expect(page.locator(".tk-role-board .tk-canvas-surface")).to_be_visible()
 
 
+def open_notepad(page):
+    # Small screens keep the notepad in the menu.
+    if page.viewport_size["width"] <= 640:
+        page.locator(".game-menu:has(#game-more) > summary").click()
+    page.locator("#game-notepad").click()
+
+
+def draw_track(page, puzzle):
+    """Drag along the whole track of a Gleisbau puzzle."""
+    view = puzzle.view
+    links = {}
+    for edge, a, b in view["edges"]:
+        if puzzle.solution[edge]:
+            links.setdefault(a, []).append(b)
+            links.setdefault(b, []).append(a)
+    path = [view["start"]]
+    while path[-1] != view["goal"]:
+        path.append(next(node for node in links[path[-1]] if node not in path[-2:]))
+    page.locator(".tk-role-board").scroll_into_view_if_needed()
+    left, top, right, bottom = page.locator(".tk-role-board").evaluate("""el => {
+        const origin = el.querySelector(".tk-canvas-surface").getBoundingClientRect();
+        const squares = qaWidget(el).items.filter(item => item[1] === "rectangle").map(item => item[2].flat())
+            .filter(([a, b, c, d]) => Math.abs((c - a) - (d - b)) < .01);
+        const xs = squares.flatMap(([a, , c]) => [a, c]), ys = squares.flatMap(([, b, , d]) => [b, d]);
+        return [origin.left + Math.min(...xs), origin.top + Math.min(...ys),
+                origin.left + Math.max(...xs), origin.top + Math.max(...ys)];
+    }""")
+    size = view["rows"]
+
+    def center(node):
+        row, col = map(int, node.split(","))
+        return left + (col+.5)*(right-left)/size, top + (row+.5)*(bottom-top)/size
+
+    page.mouse.move(*center(path[0]))
+    page.mouse.down()
+    for node in path[1:]:
+        page.mouse.move(*center(node), steps=3)
+    page.mouse.up()
+
+
+def track_and_lattice(page):
+    """Play both types from the catalog to the end, with hints, undo, redo, notepad and statistics."""
+    touch = page.viewport_size["width"] < 700
+    status, message = page.locator(".tk-role-status"), page.locator(".tk-role-hint-message")
+
+    def press(target):
+        target.tap() if touch else target.click()
+
+    choose(page, "gleisbau", level="Mittel")
+    game_ready(page, "gleisbau")
+    hint = page.locator("#game-tool-hint button")
+    for stage in ("Tipp 1 von 2", "Tipp 2 von 2"):
+        press(hint)
+        expect(message).to_contain_text(stage)
+    # The open hint must not move the board away from the finger.
+    draw_track(page, generate("gleisbau", 42, "mittel"))
+    expect(page.locator(".tk-role-success")).to_be_visible()
+
+    choose(page, "wortgeflecht", level="Mittel")
+    game_ready(page, "wortgeflecht")
+    open_notepad(page)
+    page.locator("#notepad-text").fill("Wortideen")
+    page.locator("#notepad-close").click()
+    puzzle = generate("wortgeflecht", 42, "mittel")
+    target = [display_word(letter) for letter in puzzle.target]
+    tiles = page.locator(".tk-role-lattice-letter button")
+    expect(tiles).to_have_count(len(target))
+
+    def next_swap(now):
+        index = next(i for i in range(len(now)) if now[i] != target[i])
+        fits = [i for i in range(len(now)) if now[i] == target[index] and now[i] != target[i]]
+        return index, next((i for i in fits if target[i] == now[index]), fits[0])
+
+    start = tiles.all_inner_texts()
+    index, other = next_swap(start)
+    source, goal = tiles.nth(other).bounding_box(), tiles.nth(index).bounding_box()
+    page.mouse.move(source["x"]+20, source["y"]+20)
+    page.mouse.down()
+    page.mouse.move(goal["x"]+20, goal["y"]+20, steps=6)
+    page.mouse.up()
+    expect(tiles.nth(index)).to_have_text(target[index])
+    press(page.locator("#game-tool-undo button"))
+    expect(tiles).to_have_text(start)
+    press(page.locator("#game-tool-redo button"))
+    expect(tiles.nth(index)).to_have_text(target[index])
+    page.reload()
+    page.locator('[data-resume="wortgeflecht"]').click()
+    game_ready(page, "wortgeflecht")
+    expect(tiles.nth(index)).to_have_text(target[index])
+    page.locator("#game-more").evaluate("(panel) => { panel.parentElement.open = true; }")
+    page.locator(".tk-role-game-reset button").click()
+    page.locator("#message-ok").click()
+    expect(tiles).to_have_text(start)
+    while (now := tiles.all_inner_texts()) != target:
+        index, other = next_swap(now)
+        press(tiles.nth(other))
+        press(tiles.nth(index))
+        expect(tiles.nth(index)).to_have_text(target[index])
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    expect(page.locator("#notepad-text")).to_have_value("")
+    page.locator("#back-to-catalog").click()
+    for kind in ("gleisbau", "wortgeflecht"):
+        expect(page.locator(f'[data-puzzle="{kind}"] .card-solved')).to_be_visible()
+    page.locator("#statistics-toggle").click()
+    expect(page.locator("#stats-types")).to_contain_text("2 /")
+    page.locator("#statistics-close").click()
+    print("Browser: Gleisbau und Wortgeflecht gelöst", flush=True)
+
+
+def catalog_tools(page, url):
+    """Search, filters, several saved games, number keys, assumption, share link and daily puzzle."""
+    cards = page.locator(".puzzle-card")
+    search = page.locator("#puzzle-search")
+    for text, kind in (("Minensucher", "minesweeper"), ("Kenken", "denk-denk"), ("Masyu", "abknicker"),
+                       ("Brücken", "pontifex-hashikake"), ("Lights Out", "schaltmatrix"), ("Sudoko", "sudoku"),
+                       ("Zebra", "einsteinraetsel"), ("Slitterlink", "slitherlink")):
+        search.fill(text)
+        expect(page.locator(f'.puzzle-card[data-puzzle="{kind}"]')).to_have_count(1)
+    search.fill("xqzv")
+    expect(cards).to_have_count(0)
+    search.fill("")
+    expect(page.locator("#puzzle-categories button")).to_have_count(9)
+
+    choose(page, "mini-sudoku", seed="5", level="Mittel")
+    game_ready(page, "mini-sudoku")
+    puzzle = generate("mini-sudoku", 5, "mittel")
+    cell = page.locator(".tk-role-board input:not([disabled])").first
+    cell.tap()
+    expect(cell).to_have_attribute("inputmode", "none")
+    value = str(next(value for key, value in puzzle.solution.items() if key not in puzzle.givens))
+    page.locator(f'#number-pad [data-pad="{value}"]').tap()
+    expect(cell).to_have_value(value)
+
+    choose(page, "sudoku", seed="5", level="Mittel")
+    game_ready(page, "sudoku")
+    cells = page.locator(".tk-role-board input:not([disabled])")
+    first, second = cells.nth(0), cells.nth(1)
+    menu = page.locator(".game-menu:has(#game-more) > summary")
+    key = page.locator('#number-pad [data-pad="7"]')
+    first.tap()
+    key.tap()
+    expect(first).to_have_value("7")
+    menu.tap()
+    page.locator(".tk-role-game-branch button").tap()
+    second.tap()
+    page.locator('#number-pad [data-pad="9"]').tap()
+    expect(second).to_have_value("9")
+    menu.tap()
+    page.locator(".tk-role-game-branch button").tap()
+    expect(second).to_have_value("")
+    expect(first).to_have_value("7")
+    given = page.locator(".tk-role-board input[disabled]").count()
+    menu.tap()
+    page.locator("#game-share").tap()
+    dialog = page.locator("#message-dialog")
+    expect(dialog).to_contain_text("#raetsel=sudoku")
+    link = re.search(r"#raetsel=\S+", dialog.inner_text())[0]
+    page.locator("#message-ok").tap()
+
+    page.locator("#back-to-catalog").tap()
+    expect(page.locator("[data-resume]")).to_have_count(2)
+    page.locator("#only-new").tap()
+    expect(page.locator('.puzzle-card[data-puzzle="sudoku"]')).to_have_count(0)
+    page.reload()
+    page.locator('[data-resume="mini-sudoku"]').tap()
+    game_ready(page, "mini-sudoku")
+    expect(cell).to_have_value(value)
+    # On a small screen the known rules stay closed and the board starts in the upper third.
+    assert page.locator(".tk-role-board").bounding_box()["y"] < 260
+
+    page.goto(url + link)
+    launch = page.locator("#launch-dialog")
+    expect(launch).to_contain_text("Klassisches Sudoku")
+    page.locator("#launch-start").tap()
+    game_ready(page, "sudoku")
+    expect(page.locator(".tk-role-board input[disabled]")).to_have_count(given)
+    page.locator("#back-to-catalog").tap()
+    page.goto(url + "#raetsel=unbekannt&stufe=mittel&seed=1")
+    expect(dialog).to_contain_text("passt zu keinem Rätsel")
+    page.locator("#message-ok").tap()
+
+    page.locator("#daily-puzzle").tap()
+    page.evaluate("""() => {
+        while (!document.querySelector("#daily-previous").disabled) document.querySelector("#daily-previous").click();
+    }""")
+    day = page.locator('[data-day="2026-12-01"]')
+    day.tap()
+    expect(launch).to_contain_text("Gleisbau")
+    page.locator("#launch-start").tap()
+    game_ready(page, "gleisbau")
+    draw_track(page, generate("gleisbau", 20261201, "mittel"))
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    page.locator("#back-to-catalog").tap()
+    page.locator("#daily-puzzle").tap()
+    page.evaluate("""() => {
+        while (!document.querySelector("#daily-previous").disabled) document.querySelector("#daily-previous").click();
+    }""")
+    expect(day).to_have_class("day-solved")
+    launch.locator(".dialog-close").tap()
+    print("Browser: Suche, Spielstände, Zifferntasten, Annahme, Teilen und Tagesrätsel geprüft", flush=True)
+
+
 def lock_and_notepad(page):
     choose(page, "kombinationsschloss", seed="0", level="Mittel")
     game_ready(page, "kombinationsschloss")
@@ -87,7 +289,7 @@ def lock_and_notepad(page):
         expect(page.locator("#message-dialog")).to_be_hidden()
 
     notes = page.locator("#game-notepad")
-    notes.click()
+    open_notepad(page)
     notebook = page.locator("#notepad-dialog")
     field = page.locator("#notepad-text")
     field.fill("0 steht an erster Stelle")
@@ -100,7 +302,7 @@ def lock_and_notepad(page):
     drawing.click(position={"x": 60, "y": 65})
     page.locator("#notepad-close").click()
     expect(notebook).to_be_hidden()
-    notes.click()
+    open_notepad(page)
     expect(field).to_have_value("0 steht an erster Stelle")
     expect(undo).to_be_enabled()
     page.locator("#notepad-close").click()
@@ -278,10 +480,10 @@ def suchsel_game(page):
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     expect(start).to_be_disabled()
     page.reload()
-    page.locator("#resume-puzzle").click()
+    page.locator("[data-resume]").first.click()
     game_ready(page, kind)
     expect(marked).to_have_count(len(paths[0]))
-    page.locator("#game-notepad").click()
+    open_notepad(page)
     page.locator("#notepad-text").fill("Berufe")
     page.locator("#notepad-close").click()
     for path in paths[1:]:
@@ -347,7 +549,7 @@ def long_word_games(page):
     page.locator("#game-tool-undo button").click()
     expect(last_note).to_have_value("")
     page.reload()
-    page.locator("#resume-puzzle").click()
+    page.locator("[data-resume]").first.click()
     game_ready(page, mode)
     expect(first_note).to_have_value("ÄR")
     entry = board.get_by_label("Wort eingeben", exact=True)
@@ -431,12 +633,12 @@ def rotate_rings_and_old_checkpoint(page):
     page.evaluate("""(snapshot) => localStorage.setItem("simons-raetselatelier.checkpoint",
         JSON.stringify({id: "gruppen", difficulty: "mittel", snapshot}))""", json.dumps(old))
     page.reload()
-    page.locator("#resume-puzzle").click()
+    page.locator('[data-resume="gruppen"]').click()
     expect(page.locator("#resume-feedback")).to_contain_text("nicht mehr", timeout=40000)
     page.locator("#resume-restart").click()
     expect(page.locator("#setup-start button")).to_be_enabled(timeout=40000)
     page.locator("#puzzle-setup .dialog-close").click()
-    expect(page.locator("#resume-puzzle")).to_be_hidden()
+    expect(page.locator('[data-resume="gruppen"]')).to_have_count(0)
     print("Browser: Rotate Rings gelöst, alter Gruppen-Spielstand gemeldet", flush=True)
 
 
@@ -569,14 +771,24 @@ def appearance(page, url):
     page.emulate_media(color_scheme="dark")
     page.goto(url)
     root = page.locator("html")
-    toggle = page.get_by_role("button", name="Dunkelmodus", exact=True)
-    expect(toggle).to_have_attribute("aria-pressed", "false")
+    toggle = page.locator("#theme-toggle")
+    # Light stays the default even if the system prefers dark.
+    expect(toggle).to_have_attribute("aria-label", "Darstellung: Hell")
+    expect(root).to_have_attribute("data-theme", "light")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    expect(page.locator(".theme-moon")).to_be_visible()
+    expect(page.locator(".theme-light")).to_be_visible()
     toggle.press("Enter")
-    expect(toggle).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(".theme-sun")).to_be_visible()
+    expect(toggle).to_have_attribute("aria-label", "Darstellung: Dunkel")
+    expect(page.locator(".theme-dark")).to_be_visible()
     page.reload()
+    expect(root).to_have_attribute("data-theme", "dark")
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-label", "Darstellung: Automatisch")
+    expect(root).to_have_attribute("data-theme", "dark")
+    page.emulate_media(color_scheme="light")
+    expect(root).to_have_attribute("data-theme", "light")
+    page.reload()
+    page.emulate_media(color_scheme="dark")
     expect(root).to_have_attribute("data-theme", "dark")
     toggle.click()
     expect(root).to_have_attribute("data-theme", "light")
@@ -617,7 +829,7 @@ def appearance(page, url):
     expect(page.locator("#notepad-undo")).to_be_enabled()
     assert surface.is_visible()
     page.locator("#language-toggle").click()
-    expect(page.get_by_role("button", name="Dark mode", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(toggle).to_have_attribute("aria-label", "Appearance: Dark")
     print("Browser: Dunkelmodus, Neuladen, Canvas und Notizblock geprüft", flush=True)
 
 
@@ -662,7 +874,7 @@ def classic_games(page):
     draw("touchEnd")
     expect(undo).to_be_enabled()
     page.reload()
-    page.locator("#resume-puzzle").click()
+    page.locator("[data-resume]").first.click()
     game_ready(page, "labyrinth")
     surface.scroll_into_view_if_needed()
     for index in path[4:]:
@@ -842,7 +1054,7 @@ def pentomino_touch(page, output):
     assert canvas_items(board, "pentomino-piece") == rotated, "Retapping moved the rotated piece"
     board.screenshot(path=str(output / "pentomino-360-touch.png"), animations="disabled")
     page.reload()
-    page.locator("#resume-puzzle").click()
+    page.locator("[data-resume]").first.click()
     game_ready(page, kind)
     expect(status).to_contain_text("1 von 12")
     page.set_viewport_size({"width": 768, "height": 850})
@@ -960,7 +1172,7 @@ def smoke(page):
         game_ready(page, kind)
         expect(page.locator("#game-notepad")).to_be_enabled()
         if kind == "schach":
-            page.locator("#game-notepad").click()
+            open_notepad(page)
             page.locator("#notepad-text").fill("Partienotiz")
             page.locator("#notepad-close").click()
             page.get_by_role("button", name="Aufgeben", exact=True).click()
@@ -1071,6 +1283,23 @@ def main():
                     suchsel_game(touch_page)
                 finally:
                     touch_page.close()
+                for size, touch in (((360, 850), True), ((1440, 900), False)):
+                    context = browser.new_context(viewport={"width": size[0], "height": size[1]}, has_touch=touch,
+                                                  is_mobile=touch, reduced_motion="reduce")
+                    try:
+                        fresh = context.new_page()
+                        fresh.goto(url)
+                        track_and_lattice(fresh)
+                    finally:
+                        context.close()
+                context = browser.new_context(viewport={"width": 360, "height": 850}, has_touch=True, is_mobile=True,
+                                              reduced_motion="reduce")
+                try:
+                    fresh = context.new_page()
+                    fresh.goto(url)
+                    catalog_tools(fresh, url)
+                finally:
+                    context.close()
                 pentomino_desktop(page)
                 page.set_viewport_size({"width": 390, "height": 850})
                 cancellation(page)

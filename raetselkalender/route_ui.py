@@ -1,13 +1,16 @@
 """Grid-edge drawing for loops, number pairs and numbered plate paths."""
 from collections import Counter
 
+from .track_ui import TrackUI
+
 INK,ACCENT,PAPER='#233a32','#27644c','#fffef9'
 
 
-class RouteUI:
+class RouteUI(TrackUI):
     def render_routes(self):
         v=self.puzzle.view
-        rows,cols=v['rows'],v['cols'];left,top,step=self.route_geometry=(28,28,65)
+        rows,cols=v['rows'],v['cols'];track=v['mode']=='gleisbau'
+        left,top,step=self.route_geometry=(24,34,50 if rows==6 else 39) if track else (28,28,65)
         self.route_drag_active=False
         self.route_segments={}
         owner={k:i for i,g in enumerate(v.get('regions',[])) for k in g}
@@ -29,7 +32,7 @@ class RouteUI:
             segment=(left+(c+offset)*step,top+(r+offset)*step,left+(cc+offset)*step,top+(rr+offset)*step)
             self.route_segments[key]=segment
             if key not in self.puzzle.givens:self.register_click_value(key)
-            if v['mode']!='slitherlink':
+            if v['mode'] not in ('slitherlink','gleisbau'):
                 self.canvas.create_line(*segment,fill='#d0dbd2',dash=(2,6),tags=('route-guide',))
         if v['mode']=='slitherlink':
             for r in range(rows+1):
@@ -58,6 +61,7 @@ class RouteUI:
             r,c=map(int,min(v['regions'][i]).split(','))
             self.canvas.create_text(left+c*step+7,top+r*step+7,text=str(total),anchor='nw',fill=INK,
                 font=('Helvetica',11,'bold'),tags=('route-label','road-clue'))
+        if track:self.render_track_extras()
         self.canvas.configure(scrollregion=(0,0,left+cols*step+28,top+rows*step+28),cursor='crosshair')
         self.canvas.bind('<Button-1>',self.start_route_drag)
         self.canvas.bind('<B1-Motion>',self.drag_route)
@@ -81,6 +85,8 @@ class RouteUI:
     def start_route_drag(self,event):
         if self.busy or self.showing_solution:
             return
+        if self.is_track():
+            self.start_track_drag(event);return
         key=self.hit_route(event)
         if key is None:
             return
@@ -94,6 +100,8 @@ class RouteUI:
     def drag_route(self,event):
         if not getattr(self,'route_drag_active',False):
             return
+        if self.is_track():
+            self.drag_track(event);return
         key=self.hit_route(event)
         if key is not None and key not in self.route_drag_seen:
             self.route_drag_seen.add(key)
@@ -102,6 +110,7 @@ class RouteUI:
     def finish_route_drag(self,event=None,*,cancel=False):
         if not getattr(self,'route_drag_active',False):
             return
+        if self.is_track() and not cancel:self.finish_track_tap()
         self.route_drag_active=False
         if cancel:
             self.updating=True
@@ -112,7 +121,7 @@ class RouteUI:
 
     def hover_route(self,event):
         self.canvas.delete('route-hover')
-        if self.busy or self.showing_solution:
+        if self.busy or self.showing_solution or self.is_track():
             return
         key=self.hit_route(event)
         if key is not None:
@@ -137,7 +146,8 @@ class RouteUI:
                 x,y=(a+c)/2,(b+d)/2
                 for direction in (-1,1):
                     self.canvas.create_line(x-6,y-6*direction,x+6,y+6*direction,fill='#7a877d',width=2,tags=tags+('route-cross',))
-        self.canvas.tag_raise('route-label')
+        if self.is_track():self.paint_track_extras()
+        if self.canvas.find_withtag('route-label'):self.canvas.tag_raise('route-label')
 
     def on_routes_change(self):
         self.paint_routes()
@@ -164,6 +174,8 @@ class RouteUI:
             count=sum(degree[k]>0 for k in free)
             ready=count==len(free) and all(degree[k]>0 for k in v['labels'])
             progress=f'{count} von {len(free)} leeren Feldern von Strahlen erreicht.'
+        elif mode=='gleisbau':
+            ready,progress=self.track_progress(values)
         else:
             ready=bool(selected) and all(d==2 for d in degree.values())
             progress=f'{len(selected)} Wegstücke gezeichnet · schließe den Rundweg.'

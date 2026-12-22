@@ -22,7 +22,7 @@ Die Stufen sollen unterschiedliche Denkarbeit verlangen. Brettgröße, Anzahl de
 
 ## 5. Katalog und Spielfeld haben unterschiedliche Aufgaben
 
-Die Startseite bietet Suche, Kategorien, Zeitfilter, Vorschauen, Favoriten, Fortsetzen und eine Zufallsauswahl aus dem gesamten spielbaren Web-Katalog. Varianten wie Entscheidungslogik-Szenarien werden innerhalb ihres Typs gewählt, damit sie dessen Loschancen nicht vervielfachen. Im Spiel werden Titel und Regeln zunächst gezeigt und lassen sich gemeinsam ausblenden. Werkzeuge wie Rückgängig und Tipp liegen am Feld. Technische Daten liegen im Mehr-Menü. Graphbedienung und Hinweise bekommen getrennte Layoutbereiche, damit umgebrochene Bedienelemente keine Hinweise verdecken. [Startseite und Toolbar](browser/atelier.js) · [Layout-Prüfung](tests/browser_quality.py)
+Die Startseite bietet Suche, Kategorien, Zeitfilter, Vorschauen, Favoriten, Fortsetzen und eine Zufallsauswahl. Ohne Filter zieht sie aus dem gesamten Web-Katalog, mit Filtern oder Suche aus den angezeigten Rätseln. Die acht Kategorien beschreiben die Tätigkeit auf dem Feld. „Logik“ traf auf fast alle Rätsel zu und half beim Filtern wenig. Varianten wie Entscheidungslogik-Szenarien werden innerhalb ihres Typs gewählt, damit sie dessen Loschancen nicht vervielfachen. Im Spiel werden Titel und Regeln zunächst gezeigt und lassen sich gemeinsam ausblenden. Auf Smartphones bleiben sie ab der zweiten Partie eines Typs geschlossen, damit das Spielfeld weiter oben beginnt. Werkzeuge wie Rückgängig und Tipp liegen am Feld. Technische Daten liegen im Mehr-Menü. Graphbedienung und Hinweise bekommen getrennte Layoutbereiche, damit umgebrochene Bedienelemente keine Hinweise verdecken. [Startseite und Toolbar](browser/atelier.js) · [Layout-Prüfung](tests/browser_quality.py)
 
 ## 6. Tutorials, Sprache und Wortschatz
 
@@ -35,6 +35,8 @@ Eine einzelne Frage reicht zum Einüben oft nicht aus. Deshalb hat auch jeder Ty
 Favoriten, Statistiken und unterstützte Spielstände werden im Browser gespeichert. Beim Fortsetzen sind Rätsel-ID, Seed und Generatoroptionen Teil des Checkpoints. Der freie Notizblock bleibt im Tab und leert sich beim Abschluss, Zurücksetzen oder Rätselwechsel. Feldnotizen folgen der jeweiligen Spielmechanik. Das automatische Tutorial-Angebot merkt sich seine Anzeige über ein Cookie für den Projektpfad. [Checkpoint](raetselkalender/checkpoint.py) · [Statistik](browser/statistics.js) · [Notizblock](browser/notepad.js)
 
 Die Rätsel-ID dient als dauerhafter Schlüssel für Katalog, Favoriten, Statistik und Fortsetzen. Der sichtbare Titel kann sich ändern. Bei einer Generatoränderung, die vorhandene Aufgaben aus demselben Seed anders aufbauen würde, können Versionsoptionen ältere Checkpoints auf die frühere Generierung leiten. Wird eine alte Version bewusst entfernt, wie die erste Themenliste von Gruppen, lehnt der Generator ihre Option ab. Die Startseite meldet den Spielstand dann als nicht mehr kompatibel und bietet an, das Rätsel neu zu beginnen. Die Statistik bleibt erhalten. [Beispiele für Entscheidungslogik und Logikschaltungen](raetselkalender/checkpoint.py)
+
+Links und Tagesrätsel kommen ohne Server aus. Ein Link beschreibt nur die Aufgabe, nie die Eingaben. Das Tagesrätsel hängt am Datum des Geräts. [Teilen](browser/share.js) · [Tagesrätsel](browser/daily.js)
 
 ## 8. Qualitätsprüfung auf mehreren Ebenen
 

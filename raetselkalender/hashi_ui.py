@@ -93,8 +93,10 @@ class HashiUI:
         if self.showing_solution or self.busy:
             return
         key = self.hashi_edge_at(self.canvas.canvasx(event.x), self.canvas.canvasy(event.y))
-        if key is None:
-            return
+        if key is not None:
+            self.change_hashi(key)
+
+    def change_hashi(self, key):
         if self.note_mode:
             if self.vars[key].get() in ("1", "2", "3"):
                 return

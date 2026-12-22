@@ -29,7 +29,7 @@
     border-color: var(--site-border);
 }
 :where(:root[data-theme="dark"]) :is(
-    .header-actions button, .category-list button, .time-filter select, .catalog-search input,
+    .header-actions button, .category-list button, #only-new, .time-filter select, .catalog-search input,
     .game-menu-content,
     .stats-totals > div, .mini-case, .mini-grid, .tutorial-island
 ),
@@ -38,10 +38,10 @@
     border-color: var(--site-border);
     color: var(--ink);
 }
-:where(:root[data-theme="dark"]) :is(.header-actions button:hover, .category-list button:hover, .puzzle-card:hover:enabled) {
+:where(:root[data-theme="dark"]) :is(.header-actions button:hover, .category-list button:hover, #only-new:hover, .puzzle-card:hover:enabled) {
     background: var(--hover);
 }
-:where(:root[data-theme="dark"]) .category-list button[aria-pressed="true"] {
+:where(:root[data-theme="dark"]) :is(.category-list button, #only-new)[aria-pressed="true"] {
     background: var(--accent);
     border-color: #51a382;
 }
@@ -85,3 +85,12 @@
 :where(:root[data-theme="dark"]) .tk-canvas-windows .deduction-resolved { background: #305144; }
 :where(:root[data-theme="dark"]) .tk-canvas-windows .deduction-linked { color: #263023; }
 :where(:root[data-theme="dark"]) .tk-button > .switch-unlit { color: #c4d6ca; background: var(--control); }
+
+:where(:root[data-theme="dark"]) :is(#daily-days span, #number-pad small) { color: var(--muted); }
+:where(:root[data-theme="dark"]) #launch-feedback { color: #ffad9c; }
+:where(:root[data-theme="dark"]) #daily-days .day-solved { background: #305144; border-color: #51a382; }
+:where(:root[data-theme="dark"]) #daily-days button:disabled { background: none; border-color: transparent; }
+:where(:root[data-theme="dark"]) #daily-days button[aria-pressed="true"] { background: var(--accent); }
+:where(:root[data-theme="dark"]) #number-pad [data-pad="notes"][aria-pressed="true"] { background: var(--accent); border-color: #51a382; }
+:where(:root[data-theme="dark"]) .tk-canvas-windows button[data-tile="absent"] { background: var(--control); color: var(--ink); }
+:where(:root[data-theme="dark"]) .tk-canvas-windows button[data-tile="missing"] { background: #1c2621; border-color: #35463c; color: #8fa297; }

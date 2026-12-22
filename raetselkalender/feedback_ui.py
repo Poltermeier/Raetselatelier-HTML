@@ -134,6 +134,8 @@ class FeedbackUI:
             self.cancel_pentomino_drag();return 'break'
         if (self.puzzle and self.puzzle.view['kind']=='activity' and self.activity_selected is not None):
             self.activity_selected=None;self.paint_activity();return 'break'
+        if self.lift_edge_pen():
+            return "break"
         if self.route_drag_active:
             self.finish_route_drag(cancel=True)
         elif self.border_drag_active:

@@ -1,5 +1,5 @@
 import { mergeSizeStatistics } from "./puzzle-ids.js";
-import { locale, pick } from "./language.js?v=36";
+import { locale, pick } from "./language.js?v=37";
 
 const storageKey = "simons-raetselatelier.statistics.v1";
 const idleLimit = 120_000;
@@ -27,6 +27,15 @@ function saveStatistics(change) {
     const data = readStatistics();
     change(data);
     try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch { /* Keep this tab's progress. */ }
+}
+
+/** Puzzle types that were started and solved at least once. */
+export function typeProgress() {
+    const { plays, solved } = readStatistics();
+    return {
+        played: new Set(Object.keys(plays).filter((id) => plays[id] > 0)),
+        solved: new Set(Object.values(solved).map(({ id }) => id)),
+    };
 }
 
 export function updatePlayClock({ action = false, save = false } = {}) {

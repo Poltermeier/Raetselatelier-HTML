@@ -9,6 +9,7 @@ from .board_canvas import BoardCombobox
 from .moving_games import PEG_CELLS,PEG_HOPS,peg_move,sort_pour,sorted_water
 from .workshop_games import WORKSHOP_MODES
 from .suchsel_ui import SuchselUI
+from .word_lattice_ui import WordLatticeUI
 from .word_games import WORD_MODES
 from .word_ui import WordGamesUI
 from .deduction_ui import MODES as DEDUCTION_MODES, DeductionUI
@@ -30,7 +31,7 @@ DISCOVERY_MODES = DISCOVERY_TITLES.keys() | META_TITLES.keys()
 INK,ACCENT,PAPER='#233a32','#27644c','#fffef9'
 
 
-class ActivityUI(SuchselUI, WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, DiscoveryUI, PlacementUI, SpatialUI, ClassicPuzzlesUI, PlanningUI):
+class ActivityUI(SuchselUI, WordLatticeUI, WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewPuzzlesUI, DiscoveryUI, PlacementUI, SpatialUI, ClassicPuzzlesUI, PlanningUI):
     def initial_activity_state(self):
         v=self.puzzle.view;mode=v['mode']
         if mode == "aquarium":
@@ -38,6 +39,7 @@ class ActivityUI(SuchselUI, WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewP
         if mode in PLACEMENT_MODES or mode in BOARD_MODES:return {"placed": {}}
         if mode in DISCOVERY_MODES:return self.initial_discovery_state()
         if mode == "suchsel":return {"found": [], "path": []}
+        if mode == "wortgeflecht":return self.initial_lattice_state()
         if mode in PLAN_MODES:return {"path": []}
         if mode in CLASSIC_MODES:return self.initial_classic_activity()
         if mode in NEW_ACTIVITY_MODES:return self.initial_new_activity()
@@ -89,6 +91,8 @@ class ActivityUI(SuchselUI, WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewP
             self.render_discovery();return
         if mode == "suchsel":
             self.render_suchsel();return
+        if mode == "wortgeflecht":
+            self.render_lattice();return
         if mode in PLAN_MODES:
             self.render_planning();return
         if mode in CLASSIC_MODES:
@@ -167,6 +171,8 @@ class ActivityUI(SuchselUI, WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewP
             self.paint_discovery();return
         if mode == "suchsel":
             self.paint_suchsel();return
+        if mode == "wortgeflecht":
+            self.paint_lattice();return
         if mode in PLAN_MODES:
             self.paint_planning();return
         if mode in CLASSIC_MODES:
@@ -507,6 +513,8 @@ class ActivityUI(SuchselUI, WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewP
             self.on_discovery_change();return
         if self.puzzle.view["mode"] == "suchsel":
             self.on_suchsel_change();return
+        if self.puzzle.view["mode"] == "wortgeflecht":
+            self.on_lattice_change();return
         if self.puzzle.view['mode'] in PLAN_MODES:
             self.on_planning_change();return
         if self.puzzle.view['mode'] in CLASSIC_MODES:
@@ -553,6 +561,7 @@ class ActivityUI(SuchselUI, WordGamesUI, DeductionUI, TabletopUI, HeartsUI, NewP
             self.saved_activity_state=deepcopy(self.activity_state)
             if mode in PLACEMENT_MODES:self.activity_state={"placed": self.puzzle.solution.copy()}
             elif mode in DISCOVERY_MODES:self.activity_state=self.discovery_solution_state()
+            elif mode == "wortgeflecht":self.activity_state={"letters": list(self.puzzle.target), "swaps": 0}
             elif mode in PLAN_MODES or mode == "suchsel":self.activity_state=deepcopy(self.puzzle.solution)
             elif mode in CLASSIC_MODES:self.activity_state={"entries": deepcopy(self.puzzle.solution)}
             elif mode in NEW_ACTIVITY_MODES:self.prepare_new_activity_solution()

@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=36";
+import { translate } from "./language.js?v=37";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -80,6 +80,8 @@ zehnergitter|Use all ten digits from 0 to 9 once in each row. Use the blue total
 slitherlink|Make a single loop along grid edges without crossings or branches. Each clue counts its cell's edges that belong to the loop. Click or drag to toggle edges. Use Notes to mark excluded edges.
 killer-sudoku|Use 1 to 9 exactly once in each row, column and 3 × 3 block. In each dashed cage, the digits add up to the little number in its corner. A digit cannot repeat in a cage.
 numberlink|Join each pair of matching numbers with horizontal and vertical steps. The paths fill all the cells without crossing or branching. Click or drag between neighbors. Use Notes to cross out a link.
+gleisbau|Lay one continuous track from the entrance on the left to the exit at the bottom. It never crosses or branches. The border numbers show how many cells of that row or column contain track. Blue tracks are given. Drag across cells to lay or remove track. Tap a cell to change its shape. Use Notes to mark empty cells with ×.
+wortgeflecht|Six German words of five letters cross one another. Some letters have been swapped. Green letters are in the right place. Yellow letters belong elsewhere in the same word. Drag one letter onto another or tap both to swap them. You have {swaps} swaps. {needed} are enough.
 country-road|Draw one loop through cell centers without crossings or branches. It visits each region once. Each clue counts the cells used in its region. Edge-adjacent unused cells must belong to the same region. Click or drag to join neighbors. Use Notes to rule out links.
 minesweeper|Find all {mines} mines from the visible clues. A number counts mines in the eight neighboring cells. Numbered cells never contain mines. Click to place or remove a flag. Cross out safe cells using Notes. The board is checked once all mines are marked.
 ripple-effect|A region of n cells contains all numbers from 1 to n once. Between two equal numbers k in the same row or column, there must be at least k other cells. The heavy outlines mark the regions.
@@ -171,6 +173,7 @@ const quantities = {
     } },
     pipes: { pipeNetworks: (text) => text.includes("Nur gleiche Farben") ?
         "Only connect pipes of the same color. Each color forms its own connected network." : "All pipes form one connected network." },
+    wortgeflecht: { swaps: /Du hast (\d+) Züge/, needed: /(\d+) genügen/ },
     wortspur: { letters: /mit (\d+) Buchstaben/, guesses: /in (\d+) Versuchen/ },
     buchstabenwerkstatt: { words: /Finde (\d+)/, length: /mindestens (\d+)/ },
     ermittlungsakte: { caseStory: (text) => caseStories.find(([title]) => text.includes(title))?.[1] ||

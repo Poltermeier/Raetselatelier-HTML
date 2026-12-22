@@ -6,6 +6,8 @@ from .board_canvas import BoardEntry
 from .long_word_ui import LongWordsUI
 from .word_games import ALPHABET, LONG_WORD_MODES, display_word, normalize_word, word_feedback
 
+KEYBOARD = ("qwertzuiopü", "asdfghjklöä", "yxcvbnmß")
+KEY_PITCH = 33
 INK, ACCENT, PAPER = "#233a32", "#27644c", "#fffef9"
 MUTED, LINE = "#63736a", "#c5d0c7"
 WORD_WIDTH = 460
@@ -15,16 +17,39 @@ MARKS = {
     "present": ("↔", "#f6e8c7", "#694900"),
     "absent": ("–", "#eef0eb", "#536159"),
 }
+TRAIL_COLORS = {"exact": ("#27644c", "white"), "present": ("#f3d58b", "#3f3000"), "absent": ("#d5dad5", "#4f5b54")}
+TRAIL_KEYS = {None: "TileAbsent.TButton", "exact": "TileExact.TButton", "present": "TilePresent.TButton",
+              "absent": "TileMissing.TButton"}
+TRAIL_NAMES = {None: ("", ""), "exact": (", richtig platziert", ", in the right place"),
+               "present": (", an anderer Stelle", ", in another place"), "absent": (", fehlt", ", missing")}
+RANK = {"absent": 0, "present": 1, "exact": 2}
 
 
 class WordGamesUI(LongWordsUI):
     def render_word_game(self):
         mode = self.puzzle.view["mode"]
-        y = 134 if mode == "wortspur" else CIRCLE_INPUT_Y
+        if mode == "wortspur":
+            self.render_word_trail()
+            return
+        y = CIRCLE_INPUT_Y
         if mode == "schlaengelwort":
             y = 342
         elif mode == "woerter-im-wort":
             y = self.words_in_word_input_y()
+        self.create_word_entry(138, y, 222)
+        self.activity_button("Wort prüfen", self.submit_word, 348, y, 150, tags=("word-game-controls",))
+        self.activity_button("Auswahl leeren", self.clear_word_draft, 230, y + 49, 164, tags=("word-game-controls",))
+        if mode == "wortring":
+            self.canvas.bind("<Button-1>", self.click_word_ring)
+        elif mode == "buchstabenwerkstatt":
+            self.create_spelling_letters()
+        elif mode == "schlaengelwort":
+            self.render_snake_letters()
+        elif mode == "woerter-im-wort":
+            self.render_interval_notes()
+        self.paint_activity()
+
+    def create_word_entry(self, x, y, width):
         self.spelling_buttons = {}
         self.snake_buttons = []
         self.word_variable = tk.StringVar()
@@ -38,20 +63,40 @@ class WordGamesUI(LongWordsUI):
         self.word_entry.bind("<Return>", self.submit_word)
         self.extra_widgets.append(self.word_entry)
         self.activity_controls.append(self.word_entry)
-        self.canvas.create_window(138, y, window=self.word_entry, width=222, height=42,
+        self.canvas.create_window(x, y, window=self.word_entry, width=width, height=42,
                                   tags=("word-game-controls",))
-        self.activity_button("Wort prüfen", self.submit_word, 348, y, 150, tags=("word-game-controls",))
-        if mode != "wortspur":
-            self.activity_button("Auswahl leeren", self.clear_word_draft, 230, y + 49, 164, tags=("word-game-controls",))
-        if mode == "wortring":
-            self.canvas.bind("<Button-1>", self.click_word_ring)
-        elif mode == "buchstabenwerkstatt":
-            self.create_spelling_letters()
-        elif mode == "schlaengelwort":
-            self.render_snake_letters()
-        elif mode == "woerter-im-wort":
-            self.render_interval_notes()
+
+    def render_word_trail(self):
+        """The guesses fill a grid. The letter keys below show what is known so far."""
+        self.configure_tile_styles()
+        view = self.puzzle.view
+        self.trail_pitch = 42 if view["length"] == 5 else 40
+        bottom = 40 + view["attempts"]*self.trail_pitch
+        self.create_word_entry(110, bottom + 28, 188)
+        self.activity_button("Wort prüfen", self.submit_word, 284, bottom + 28, 144, tags=("word-game-controls",))
+        self.trail_keys = {}
+        for r, letters in enumerate(KEYBOARD):
+            left = 182 - len(letters)*KEY_PITCH/2 - (KEY_PITCH if r == 2 else 0)
+            for c, letter in enumerate(letters):
+                self.trail_keys[letter] = self.activity_button(
+                    display_word(letter), lambda value=letter: self.type_trail_letter(value),
+                    left + (c+.5)*KEY_PITCH, bottom + 78 + r*44, 31, height=40, style="TileAbsent.TButton",
+                    tags=("word-game-controls",))
+            if r == 2:
+                self.trail_delete = self.activity_button("⌫", self.delete_trail_letter,
+                                                         left + (len(letters)+1)*KEY_PITCH, bottom + 78 + r*44, 63,
+                                                         height=40, style="TButton", tags=("word-game-controls",))
+        self.trail_height = bottom + 78 + 2*44 + 28
         self.paint_activity()
+
+    def type_trail_letter(self, letter):
+        word = normalize_word(self.word_variable.get())
+        if not (self.busy or self.showing_solution or self.word_game_finished()) and len(word) < self.puzzle.view["length"]:
+            self.word_variable.set(display_word(word + letter))
+
+    def delete_trail_letter(self):
+        if not (self.busy or self.showing_solution or self.word_game_finished()):
+            self.word_variable.set(self.word_variable.get()[:-1])
 
     def create_spelling_letters(self):
         view = self.puzzle.view
@@ -93,7 +138,7 @@ class WordGamesUI(LongWordsUI):
         if self.puzzle.type_id in LONG_WORD_MODES:
             self.paint_activity()
             self.record_history()
-        elif had_path:
+        elif had_path or self.puzzle.type_id == "wortspur":
             self.paint_activity()
         if self.spelling_buttons:
             self.update_spelling_letters(self.word_game_finished())
@@ -171,7 +216,7 @@ class WordGamesUI(LongWordsUI):
             height = self.paint_words_in_word()
         else:
             height = self.paint_word_ring()
-        self.canvas.configure(scrollregion=(0, 0, WORD_WIDTH, height),
+        self.canvas.configure(scrollregion=(0, 0, 364 if mode == "wortspur" else WORD_WIDTH, height),
                               cursor="hand2" if mode == "wortring" and not self.showing_solution else "")
 
     def word_text(self, x, y, text, *, size=12, color=INK, bold=False, width=0, tags=()):
@@ -181,26 +226,40 @@ class WordGamesUI(LongWordsUI):
 
     def paint_word_trail(self):
         view = self.puzzle.view
-        words = self.activity_state["words"]
+        length, attempts, pitch = view["length"], view["attempts"], self.trail_pitch
         target = self.puzzle.answer_words[0]
-        if self.showing_solution:
-            self.word_text(26, 25, "Lösung", size=13, bold=True)
-            self.word_text(26, 58, display_word(target), size=24, color=ACCENT, bold=True)
-            return 130
-        self.word_text(26, 24, f'{view["length"]} Buchstaben · {len(words)} von {view["attempts"]} Versuchen', size=14, bold=True)
-        self.word_text(26, 171, "✓ Richtig     ↔ Andere Position     – Fehlt", size=11, color=MUTED)
-        for row, word in enumerate(reversed(words)):
-            y = 206 + row * 44
-            self.word_text(26, y + 6, f"{len(words) - row}.", size=11, color=MUTED)
-            self.word_text(57, y + 3, display_word(word), size=14, bold=True)
-            for i, rating in enumerate(word_feedback(word, target)):
-                symbol, background, color = MARKS[rating]
-                x = 199 + i * 36
-                self.canvas.create_oval(x, y, x + 29, y + 29, fill=background, outline="",
-                                        tags=("activity-board", f"word-feedback:{rating}"))
-                self.canvas.create_text(x + 14.5, y + 14.5, text=symbol, fill=color,
-                                        font=("Helvetica", 12, "bold"), tags=("activity-board",))
-        return max(250, 220 + len(words) * 44)
+        words = [target] if self.showing_solution else self.activity_state["words"]
+        draft = "" if self.showing_solution else normalize_word(self.word_variable.get())
+        self.word_text(16, 9, "Lösung" if self.showing_solution else
+                       f'{length} Buchstaben · {len(words)} von {attempts} Versuchen', size=13, bold=True)
+        left, best = 182 - length*pitch/2, {}
+        for row in range(attempts):
+            word = words[row] if row < len(words) else draft[:length] if row == len(words) else ""
+            ratings = word_feedback(word, target) if row < len(words) else ()
+            for i in range(length):
+                x, y = left + i*pitch + 2, 36 + row*pitch
+                size = pitch - 4
+                rating = ratings[i] if ratings else None
+                fill, color = TRAIL_COLORS.get(rating, (PAPER, INK))
+                self.canvas.create_rectangle(x, y, x + size, y + size, fill=fill, width=1.5,
+                                             outline=ACCENT if row == len(words) and i < len(word) else LINE,
+                                             tags=("activity-board", f"word-feedback:{rating}" if rating else "word-empty"))
+                if i < len(word):
+                    self.canvas.create_text(x + size/2, y + size/2, text=display_word(word[i]), fill=color,
+                                            font=("Helvetica", 15, "bold"), tags=("activity-board",))
+                    if rating:
+                        # A symbol repeats the color for players who cannot tell the colors apart.
+                        self.canvas.create_text(x + size - 7, y + 8, text=MARKS[rating][0], fill=color,
+                                                font=("Helvetica", 7, "bold"), tags=("activity-board",))
+                        if RANK[rating] > RANK.get(best.get(word[i]), -1):
+                            best[word[i]] = rating
+        for letter, button in self.trail_keys.items():
+            rating = best.get(letter)
+            button.configure(style=TRAIL_KEYS[rating])
+            de, en = TRAIL_NAMES[rating]
+            mark = display_word(letter)
+            self.classic_label(button, mark + de, mark + en)
+        return self.trail_height
 
     def paint_letter_workshop(self):
         view = self.puzzle.view

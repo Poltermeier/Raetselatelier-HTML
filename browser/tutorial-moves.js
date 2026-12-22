@@ -1,6 +1,17 @@
 // Each turn expects a zero-based tile or a command from the optional key row.
 // Apply the indicated cell changes only after the learner performs the move.
 export const moveLessons = {
+    gleisbau: ["_ 1 3 0/2 → · ·/1 · · ·/1 · ↓ ·", [
+        [6,{6:"┓",7:"×"}, "Das Gleis kommt links herein. Die Randzahlen zählen Gleisfelder. Die obere Zeile braucht 2, die rechte Spalte 0. Wo geht es weiter?", "The track enters on the left. The border numbers count track cells. The top row needs 2 and the right column 0. Where does it continue?"],
+        [10,{9:"×",10:"┃",11:"×"}, "Die mittlere Spalte braucht 3 Gleisfelder. Verbinde das Gleis mit der Ausfahrt.", "The middle column needs 3 track cells. Connect the track to the exit."],
+        [13,{13:"×",15:"×"}, "Die untere Zeile hat ihr einziges Gleisfeld schon. Streiche das linke Feld.", "The bottom row already has its only track cell. Cross out the left cell."],
+    ], "Zeilen und Spalten stimmen und das Gleis führt ohne Abzweig zur Ausfahrt.", "Every row and column count fits and the track reaches the exit without branching."],
+    wortgeflecht: ["T✓ G↔ E/A _ _/E✓ _ _", [
+        [1,{1:"[G]"}, "✓ steht richtig. ↔ gehört an eine andere Stelle im selben Wort. Wähle den Buchstaben mit ↔ in der Zeile.", "✓ is in the right place. ↔ belongs elsewhere in the same word. Select the letter marked ↔ in the row."],
+        [2,{1:"E",2:"G✓"}, "In der Zeile ist nur noch ein anderes Feld frei. Tausche das G dorthin.", "Only one other place in the row is free. Swap the G there."],
+        [1,{1:"[E]"}, "Jetzt fehlt in der Zeile T□G ein Buchstabe. Wähle das E, das dort nicht passt.", "The row now reads T□G. Select the E that does not fit there."],
+        [3,{1:"A✓",3:"E✓"}, "Tausche es mit dem Buchstaben, der aus T□G ein Wort macht.", "Swap it with the letter that turns T□G into a German word."],
+    ], "TAG und TEE teilen sich das T. Ein Tausch ändert oft zwei Wörter zugleich.", "TAG (day) and TEE (tea) share the T. One swap often changes two words at once."],
     suchsel: ["B I K/N R I/E W I", [
         [0,{0:"✓"}, "Das Thema ist Obst. Suche eine Frucht. Beginne hier zur Übung links oben.", "The theme is fruit. Find a German fruit name. For practice, start at the top left."],
         [1,{1:"✓"}, "Gehe zum I rechts neben dem B. Du darfst nur waagerecht oder senkrecht gehen.", "Move to the I to the right of B. Only horizontal and vertical steps are allowed."],

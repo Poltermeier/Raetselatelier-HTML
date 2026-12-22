@@ -1,12 +1,13 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **130 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **132 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
-- Suche, Kategorien, Spielzeitfilter, Vorschaubilder und ein Zufallsrätsel.
-- Die Startseite zeigt das zuletzt pausierte Spiel sowie Favoriten und Katalogeinträge in alphabetischer Reihenfolge. Favoriten, Spielstatistik und unterstützte Spielstände bleiben lokal im Browser gespeichert. Laufende Botpartien, zeitbasierte Spiele, die beiden längeren Labyrinthe und FreeCell lassen sich im selben Tab fortsetzen.
-- Am Spielfeld stehen je nach Rätsel Notizen, Rückgängig und zweistufige Tipps zur Verfügung. **Titel und Regeln** lassen sich für mehr Spielfeldfläche aus- und wieder einblenden. Auf kleinen Bildschirmen lässt sich die Werkzeugleiste unter **Mehr** fixieren. Die Anzeige falscher Eingaben ist für geeignete eindeutige Rätsel verfügbar. Auf breiten Spielfeldern weist ein Hinweis auf seitlich verbleibende Felder hin, sobald der sichtbare Bereich bearbeitet ist.
+- Suche mit gängigen Zweitnamen und Toleranz für Tippfehler, acht Kategorien nach Spieltätigkeit, Spielzeitfilter und Vorschaubilder. Gelöste Typen tragen einen Haken. **Noch nie gespielt** blendet bekannte Typen aus. Das Zufallsrätsel kommt aus der aktuellen Auswahl.
+- Das **Rätsel des Tages** ist für alle gleich. Ein Kalender zeigt die gelösten Tage. **Mehr → Rätsel teilen** erzeugt einen Link, der genau dieses Rätsel öffnet.
+- Unter **Weiterspielen** liegen bis zu zehn Spielstände, je Rätseltyp einer. Die Startseite zeigt außerdem Favoriten und Katalogeinträge in alphabetischer Reihenfolge. Favoriten, Spielstatistik und unterstützte Spielstände bleiben lokal im Browser gespeichert. Laufende Botpartien, zeitbasierte Spiele, die beiden längeren Labyrinthe und FreeCell lassen sich im selben Tab fortsetzen.
+- Am Spielfeld stehen je nach Rätsel Notizen, Rückgängig, Wiederholen und zweistufige Tipps zur Verfügung. **Mehr → Annahme testen** merkt sich einen Zwischenstand, zu dem du zurückkehren kannst. Zahlenraster haben Zifferntasten mit den noch fehlenden Ziffern. Linien und Brücken lassen sich auch mit Pfeiltasten und Leertaste zeichnen. **Titel und Regeln** lassen sich für mehr Spielfeldfläche aus- und wieder einblenden. Auf kleinen Bildschirmen lässt sich die Werkzeugleiste unter **Mehr** fixieren. Die Anzeige falscher Eingaben ist für geeignete eindeutige Rätsel verfügbar. Auf breiten Spielfeldern weist ein Hinweis auf seitlich verbleibende Felder hin, sobald der sichtbare Bereich bearbeitet ist.
 - Der **Notizblock** in der Browser-Werkzeugleiste bietet Text und Freihandzeichnungen und lässt sich auf breiten Bildschirmen rechts neben dem Spielfeld anheften. Er hält die Notizen vorübergehend im Tab und leert sich beim Abschluss oder beim Start eines neuen Rätsels.
 - Jedes Tutorial enthält eine Übung. Fülle Lücken, führe Züge aus oder löse ein Mini-Rätsel. Die Erklärung am Ende zeigt, warum die Lösung funktioniert. Du kannst das Tutorial überspringen und im Hilfemenü erneut öffnen. Dein Spielstand bleibt dabei erhalten.
 - Unter **Mehr → Rätseldaten** stehen die technischen Informationen. Ein mathematischer Eindeutigkeitsnachweis und ein vollständiger didaktischer Lösungsweg werden getrennt ausgewiesen, soweit die jeweilige Prüfung vorliegt. Ein Seed ermöglicht die Wiederholung unterstützter Aufgaben. JSON-Export, Lösungsansicht und Schwierigkeitswahl sind je nach Rätsel verfügbar.
@@ -27,6 +28,7 @@ Webport des Rätselkalender-Generators mit **130 spielbaren Rätsel- und Spielty
 - **Crossie** · Setze 1 bis 5 je einmal in jede Zeile, Spalte und in das graue Kreuz in der Mitte.
 - **Einsteinrätsel** · Ordne die Merkmale mit den Hinweisen eindeutig zu.
 - **Ermittlungsakte** · Stufe Personen anhand freigeschalteter Hinweise als schuldig oder unschuldig ein. Du kannst Personenfelder mit vier Farben markieren.
+- **Gleisbau** · Verlege ein durchgehendes Gleis von der Einfahrt zur Ausfahrt. Die Randzahlen zählen die Gleisfelder.
 - **Handwerklich begabt** · Finde anhand räumlicher Hinweise die richtige Figur im Berufsraster.
 - **Teilbarkeit** · Bilde rund um das schwarze Mittelfeld vier zusammenhängende Gebiete mit je sechs verschiedenen Symbolen.
 - **Farbenkarte** · Färbe benachbarte Rechtecke mit möglichst wenigen Farben.
@@ -115,6 +117,7 @@ Webport des Rätselkalender-Generators mit **130 spielbaren Rätsel- und Spielty
 - **Wordle** · Errate ein deutsches Wort.
 - **Schlängelwort** · Finde ein langes deutsches Wort entlang der gezeichneten Verbindungen und nutze jedes Feld genau einmal.
 - **Suchsel** · Verbinde Buchstaben waagerecht und senkrecht zu Wörtern aus einer Kategorie. Die übrigen Buchstaben ergeben in Leserichtung das Lösungswort.
+- **Wortgeflecht** · Vertausche Buchstaben, bis sechs gekreuzte Wörter stimmen.
 - **Wörter im Wort** · Finde das ganze Wort anhand umgestellter Buchstaben in überlappenden Bereichen. Trage mögliche Buchstaben direkt als Feldnotizen ein.
 - **Wortring** · Finde ein deutsches Wort zum Thema.
 

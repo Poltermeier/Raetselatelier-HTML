@@ -42,6 +42,7 @@ SPECIAL_HINTS = {
     "solitaer": "replay_hint", "water-sort": "replay_hint", "row-shift": "replay_hint",
     "mahjong": "replay_hint", "freecell": "replay_hint",
     "sets": "set_hint", "wortring": "ring_hint",
+    "gleisbau": "track_hint", "wortgeflecht": "lattice_hint",
     "suchsel": "suchsel_hint", "schlaengelwort": "snake_hint", "woerter-im-wort": "intervals_hint",
     "friedman-zahlen": "expression_hint", "vier-zahlen-ein-ziel": "expression_hint",
     "schachaufstellung": "placement_hint", "buchstabenwerkstatt": "spelling_hint",
@@ -104,7 +105,7 @@ HINT_ORIENTATION = {
 }
 
 REVIEW_TYPES = (MODEL_HINTS - {"bild-nonogramm"}) | SPATIAL_TITLES.keys() | NETWORK_TITLES.keys() | {
-    "distance", "summe-produkt", "fillomino", "h2o", "schachaufstellung",
+    "distance", "summe-produkt", "fillomino", "gleisbau", "h2o", "schachaufstellung",
     "kombinationsschloss", "breite-plus-hoehe", "shikaku",
     "einsteinraetsel", "luegnerdorf", "zeitliniendetektiv", "balkenwaage",
     "zahlenaussage", "fehlende-zahl", "gemeinsamer-teiler",

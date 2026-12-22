@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, str(ROOT))
 from preview_diagrams import DIAGRAMS, PAPER, SEED, render_diagram
 
-SOLVED = {"nonogramm", "bild-nonogramm", "breite-plus-hoehe"}
+SOLVED = {"gleisbau", "nonogramm", "bild-nonogramm", "breite-plus-hoehe"}
 # Remove controls outside the board from these captures. Fractions apply after
 # trimming the empty border at the fixed capture viewport.
 CROP = {
@@ -84,10 +84,10 @@ async def capture(page, type_id, output, language):
         await page.locator("#game-help").evaluate("(panel) => { panel.parentElement.open = true; }")
         await page.locator(".tk-role-game-solution button").click()
     if type_id == "wortspur":
-        label = "Enter a word" if language == "en" else "Wort eingeben"
-        entry = board.get_by_label(label, exact=True)
-        await entry.fill("STERN")
-        await entry.press("Enter")
+        entry = board.locator(".tk-role-word-trail-entry input")
+        for guess in ("STERN", "RATEN"):
+            await entry.fill(guess)
+            await entry.press("Enter")
     if type_id == "vier-gewinnt":
         await board.focus()
         await board.press("ArrowDown")

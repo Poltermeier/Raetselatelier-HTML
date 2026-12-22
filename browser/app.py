@@ -12,7 +12,7 @@ import tkinter as tk
 
 from raetselkalender import catalog, gui, settings_ui
 from raetselkalender.generators import runs
-from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
+from raetselkalender.checkpoint import complete_options, generator_options, pack_checkpoint, unpack_checkpoint
 from raetselkalender.chess_annotations import ANNOTATED_CHESS_TYPES
 from raetselkalender.preferences import normalize_preferences
 from raetselkalender.paired_maze import MAZE_TITLES, MOVE_NAMES, WAIT, generate_maze
@@ -214,6 +214,18 @@ class BrowserApp(gui.App):
         for button in self.suchsel_tiles:
             tk.send("role", button.id, "suchsel-letter")
 
+    def render_lattice(self):
+        super().render_lattice()
+        for button in self.lattice_tiles:
+            tk.send("role", button.id, "lattice-letter")
+
+    def render_word_trail(self):
+        super().render_word_trail()
+        tk.send("role", self.word_entry.id, "word-trail-entry")
+        tk.send("label", self.trail_delete.id, self.discovery_text("Letzten Buchstaben löschen", "Delete last letter"))
+        for button in self.trail_keys.values():
+            tk.send("role", button.id, "word-trail-key")
+
     def label_snake_letter(self, button, index, letter):
         row, col = self.snake_cell(index)
         value = display_word(letter)
@@ -350,6 +362,8 @@ class BrowserApp(gui.App):
             zoom = min(1.05, width_zoom)
         elif self.puzzle.type_id in {"handwerklich-begabt", "labyrinth", "suchsel"}:
             zoom = min(1.55, width_zoom)
+        elif self.puzzle.type_id in {"wortgeflecht", "wortspur"}:
+            zoom = min(1.15, width_zoom)
         elif self.puzzle.type_id == "stromnetz":
             zoom = min(1.25, width_zoom)
         elif einstein and self.einstein_wide:
@@ -434,6 +448,84 @@ class BrowserApp(gui.App):
 
         if self.puzzle and self.puzzle.type_id == "wettlogik" and self.statistics_key is not None:
             self.report_decision_simulation()
+        self.update_pad()
+
+    def setup_pad(self):
+        """Offer a number pad on every board with plain number cells."""
+        self.pad_values = None
+        self.pad_total = None
+        domains = self.puzzle.model.domains
+        keys = list(self.entries)
+        if keys and set(keys) <= domains.keys() and all(type(v) is int for key in keys for v in domains[key]):
+            values = sorted(set().union(*(domains[key] for key in keys)))
+            self.pad_direct = len(values) <= 12
+            self.pad_values = values if self.pad_direct else list(range(10))
+            size, givens = self.puzzle.view.get("size"), self.puzzle.givens
+            # The rest per number is only a rule, not a spoiler, if every line contains all numbers.
+            totals = Counter(self.puzzle.solution.get(key) for key in {*keys, *givens})
+            if len(keys) + len(givens) == (size or 0)**2 and totals == dict.fromkeys(values, size):
+                self.pad_total = size
+            negative = not self.pad_direct and any(value < 0 for value in values)
+        else:
+            negative = False
+        self.pad_counts = None
+        tk.send("number-pad", self.main.id, self.pad_values, negative, self.pad_values is not None and not self.pad_direct)
+        self.update_pad()
+
+    def update_pad(self):
+        if getattr(self, "pad_values", None) is None:
+            return
+        counts = None
+        if self.pad_total and not self.showing_solution:
+            placed = Counter(self.puzzle.givens.values())
+            placed.update(int(var.get()) for var in self.vars.values() if var.get().isdecimal())
+            counts = [self.pad_total - placed[value] for value in self.pad_values]
+        state = [counts, self.note_mode, self.busy or self.showing_solution]
+        if state != self.pad_counts:
+            self.pad_counts = state
+            tk.send("number-pad-state", self.main.id, *state)
+
+    def press_pad(self, value):
+        if self.busy or self.showing_solution or getattr(self, "pad_values", None) is None:
+            return
+        if value == "notes":
+            self.toggle_notes()
+            return
+        key = self.last_note_key if self.last_note_key in self.entries else next(iter(self.entries))
+        variable = self.vars[key]
+        self.entries[key].focus_set()
+        if self.note_mode:
+            if variable.get():
+                return
+            self.press_note_pad(self.note_vars[key], value)
+            return
+        text = variable.get()
+        if value == "delete":
+            text = "" if self.pad_direct else text[:-1]
+        elif self.pad_direct:
+            text = str(value)
+        elif value == "-":
+            text = text[1:] if text.startswith("-") else "-" + text
+        elif len(text.lstrip("-")) < 3:
+            text += str(value)
+        variable.set(text)
+        if self.pad_direct:
+            self.commit_answer(key)
+
+    def press_note_pad(self, variable, value):
+        text = variable.get()
+        if value == "delete":
+            text = text[:-1].rstrip(", ") if not self.pad_direct else ""
+        elif self.pad_direct:
+            notes = set(text.replace(",", " ").split()) ^ {str(value)}
+            text = ",".join(sorted(notes, key=lambda note: int(note) if note.lstrip("-").isdigit() else 0))
+        else:
+            text += str(value)
+        variable.set(text)
+
+    def update_notes_button(self):
+        super().update_notes_button()
+        self.update_pad()
 
     def report_decision_simulation(self):
         view = self.puzzle.view
@@ -511,6 +603,9 @@ class BrowserApp(gui.App):
                 complete = boundary == 2 and used == view["region_clues"].get(i, used)
                 columns.extend((left+(int(k.split(",")[1])+.5)*step, complete) for k in region)
             return columns
+        if mode == "gleisbau":
+            used, _, counts = self.track_counts(values)
+            return [(left+(c+.5)*step, count == target) for c, (count, target) in enumerate(zip(counts, view["col_hints"]))]
         terminals = view["labels"].keys() | set(view.get("plates", ()))
         columns = []
         for r in range(view["rows"]):
@@ -533,6 +628,8 @@ class BrowserApp(gui.App):
         if p.view.get("mode") in {"hearts", "freecell"}:
             return
         extras = {}
+        if self.branch_state is not None:
+            extras["branch"] = self.branch_state
         if p.type_id == "buchstabenwerkstatt":
             extras["bee_word_list"] = p.view.get("bee_version", 2)
         if p.view["kind"] == "logic-lab":
@@ -574,6 +671,36 @@ class BrowserApp(gui.App):
                 tk.flush()
 
         self.root.after(16, lambda: asyncio.ensure_future(restore()))
+
+    def share_link(self, puzzle):
+        """Type, level, seed and generator options, or None for games that a seed does not rebuild."""
+        if puzzle.type_id not in catalog.BY_ID and puzzle.type_id not in MAZE_TITLES:
+            return None
+        options = {"form": puzzle.view["form"]} if puzzle.type_id in MAZE_TITLES else generator_options(puzzle)
+        return [puzzle.type_id, puzzle.difficulty, str(puzzle.seed), options]
+
+    def open_shared(self, link):
+        if self.busy:
+            return
+        self.set_busy(True)
+
+        async def generate():
+            try:
+                key, level, seed, options = link
+                puzzle = await run_generator(key, None if seed is None else int(seed), level,
+                                             **(options if key in MAZE_TITLES or options is None else complete_options(key, options)) or {})
+                self.load_puzzle(puzzle)
+            except GenerationCancelled:
+                self.set_busy(False)
+                tk.send("shared-failed", self.main.id, "Generierung abgebrochen.")
+            except Exception as error:
+                print(f"Rätsellink nicht verwendbar: {type(error).__name__}: {error}")
+                self.set_busy(False)
+                tk.send("shared-failed", self.main.id, "")
+            finally:
+                tk.flush()
+
+        self.root.after(16, lambda: asyncio.ensure_future(generate()))
 
     def show_hint(self):
         super().show_hint()
@@ -639,12 +766,14 @@ class BrowserApp(gui.App):
                     if not set(activity["draft"]) <= letters:
                         activity["draft"] = ""
             self.undo_stack = undo
+            self.branch_state = extras.get("branch")
             self.restore_history(state)
         self.statistics_key = json.dumps([puzzle.type_id, level, seed, puzzle.view.get("size"), form])
         tk.send("chess-puzzle", self.canvas.id, puzzle.type_id in ANNOTATED_CHESS_TYPES)
         tk.send("puzzle-ready", self.main.id, puzzle.type_id, puzzle.difficulty,
                 puzzle.view["kind"], self.meta.cget("text"), self.rules.cget("text"), self.statistics_key, progress is not None,
-                puzzle.analysis.get("difficulty_metrics"))
+                puzzle.analysis.get("difficulty_metrics"), self.share_link(puzzle))
+        self.setup_pad()
         if puzzle.type_id == "wettlogik":
             self.report_decision_simulation()
         if self.statistics_complete:
@@ -665,6 +794,8 @@ def start():
     app.undo_button.configure(text="Rückgängig")
     root.atelier_select = app.select_for_browser
     root.atelier_resume = app.resume_progress
+    root.atelier_shared = app.open_shared
+    root.atelier_pad = app.press_pad
     sidebar = app.choice.master
     roles = {
         root: "app", sidebar.master.master: "shell", app.settings_button.master: "header",
@@ -688,6 +819,7 @@ def start():
         app.seed_label: "setup-seed-label", app.seed: "setup-seed", app.new_button: "setup-start",
         app.assist_panel: "assist", app.hint_button: "game-hint", app.review_button: "game-review",
         app.notes_button: "game-notes", app.undo_button: "game-undo",
+        app.redo_button: "game-redo", app.branch_button: "game-branch", app.branch_keep_button: "game-branch-keep",
         app.solution_button: "game-solution", app.reset_button: "game-reset",
         app.export_button: "game-export",
         app.success_random_button: "restart-random", app.success_same_button: "restart-same",

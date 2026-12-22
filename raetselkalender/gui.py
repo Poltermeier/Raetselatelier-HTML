@@ -20,6 +20,7 @@ from .arithmetic_ui import ArithmeticUI
 from .hashi_ui import HashiUI
 from .click_boards import ClickBoardUI
 from .history_ui import HistoryUI
+from .edge_cursor_ui import EdgeCursorUI
 from .hearts import HEARTS_LEVELS
 from .chess_game_ui import ChessGameUI, CHESS_ELOS
 from .chess_annotations import ChessAnnotationsUI
@@ -71,7 +72,7 @@ MUTED = "#63736a"
 LINE = "#d1d8cf"
 
 
-class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
+class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
     sudoku_diagonal_color = DIAGONAL_COLOR
 
     def __init__(self, root, type_id="random", seed=None, difficulty="schwer", *, board_scale=None, cat_size=6, pipe_size=5, ones_size=None, settings_path=None):
@@ -104,6 +105,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.init_notes()
         self.init_history()
         self.root.bind("<Control-z>", self.undo_last)
+        self.root.bind("<Control-y>", self.redo_last)
         self.root.bind("<Escape>", self.escape)
         self.root.bind('<KeyPress-n>',self.notes_hotkey,add='+')
         self.root.bind('<KeyPress-N>',self.notes_hotkey,add='+')
@@ -280,6 +282,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.notes_button.pack(fill="x", pady=(8, 0))
         self.undo_button = ttk.Button(sidebar, text="Letzten Schritt zurücknehmen", command=self.undo_last, state="disabled")
         self.undo_button.pack(fill="x", pady=(8, 0))
+        self.redo_button = ttk.Button(sidebar, text="Wiederholen", command=self.redo_last, state="disabled")
+        self.redo_button.pack(fill="x", pady=(8, 0))
+        self.branch_button = ttk.Button(sidebar, text="Annahme testen", command=self.toggle_branch, state="disabled")
+        self.branch_button.pack(fill="x", pady=(8, 0))
+        self.branch_keep_button = ttk.Button(sidebar, text="Annahme übernehmen", command=self.keep_branch, state="disabled")
+        self.branch_keep_button.pack(fill="x", pady=(8, 0))
         self.solution_button = ttk.Button(sidebar, text="Lösung ansehen", command=self.toggle_solution, state="disabled")
         self.solution_button.pack(fill="x", pady=(10, 8))
         self.reset_button = ttk.Button(sidebar, text="Eingaben zurücksetzen", command=self.reset, state="disabled")
@@ -633,6 +641,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.classic_drag = None
         self.close_chess_menu()
         self.route_drag_active=False
+        self.edge_pen=False
         self.cancel_pour_animation()
         self.cancel_nonogram_clicks()
         self.reset_feedback()
@@ -796,6 +805,9 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             next(iter(self.entries.values())).focus_set()
         else:
             self.canvas.bind('<Button-1>',lambda event:self.canvas.focus_set(),add='+')
+        if view["kind"] in ("routes", "hashi", "rectangles"):
+            self.init_edge_cursor()
+            self.canvas.bind("<Button-1>", self.hide_edge_cursor, add="+")
 
     def toggle_puzzle_details(self):
         self.details_visible = not self.details_visible

@@ -1,0 +1,317 @@
+"""Play boards through the browser adapter without a browser. Started by test_ui_sessions."""
+import json
+from pathlib import Path
+import sys
+from types import ModuleType, SimpleNamespace
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "browser"), str(ROOT)]
+sent = []
+js = ModuleType("js")
+js.atelierEmit = lambda text: sent.extend(json.loads(text))
+js.atelierTimer = js.atelierCancelTimer = js.atelierGenerate = js.atelierSound = lambda *_: None
+js.atelierSave = lambda *_: True
+js.atelierPreferences = lambda: "{}"
+js.atelierReducedMotion = lambda: True
+sys.modules["js"] = js
+
+import tkinter as tk
+from app import start
+from raetselkalender.catalog import generate
+from raetselkalender.checkpoint import unpack_checkpoint
+from raetselkalender.word_lattice import lattice_feedback
+
+app = start()
+
+
+def load(key, seed=0, level="mittel", **options):
+    sent.clear()
+    app.load_puzzle(generate(key, seed, level), **options)
+    tk.flush()
+    return app.puzzle
+
+
+def last(operation):
+    tk.flush()
+    return next(item for item in reversed(sent) if item[0] == operation)
+
+
+def point(x, y):
+    zoom = app.canvas.zoom
+    return SimpleNamespace(x=x*zoom, y=y*zoom, state=0)
+
+
+def drag(*nodes):
+    places = [point(*app.track_point(node)) for node in nodes]
+    app.start_route_drag(places[0])
+    for place in places[1:]:
+        app.drag_route(place)
+    app.finish_route_drag(places[-1])
+
+
+def key(sequence):
+    app.canvas.dispatch(sequence, SimpleNamespace(widget=app.canvas, state=0, x=0, y=0))
+
+
+class TrackSessions(unittest.TestCase):
+    def path(self):
+        view, solution = app.puzzle.view, app.puzzle.solution
+        links = {}
+        for edge, a, b in view["edges"]:
+            if solution[edge]:
+                links.setdefault(a, []).append(b)
+                links.setdefault(b, []).append(a)
+        path = [view["start"]]
+        while path[-1] != view["goal"]:
+            path.append(next(node for node in links[path[-1]] if node not in path[-2:]))
+        return path
+
+    def test_one_drag_completes_the_track_and_undo_returns(self):
+        load("gleisbau")
+        drag(*self.path())
+        self.assertTrue(app.success_visible)
+        self.assertEqual(len(app.undo_stack), 1)
+        app.undo_last()
+        self.assertFalse(any(var.get() for var in app.vars.values()))
+        app.redo_last()
+        self.assertTrue(app.statistics_complete)
+
+    def test_given_track_does_not_reverse_a_drag(self):
+        for seed in range(30):
+            load("gleisbau", seed)
+            if app.puzzle.view["pieces"]:
+                break
+        drag(*self.path())
+        self.assertTrue(app.success_visible)
+
+    def test_tap_cycles_every_shape_and_returns(self):
+        load("gleisbau", 2)
+        self.assertFalse(app.puzzle.givens)
+        shapes = []
+        for _ in range(7):
+            shapes.append(tuple(key for key in app.track_incident["2,2"] if app.vars[key].get()))
+            drag("2,2")
+        self.assertEqual(len(set(shapes)), 7)
+        self.assertEqual({len(shape) for shape in shapes}, {0, 2})
+        self.assertFalse(any(var.get() for var in app.vars.values()))
+
+    def test_notes_mark_whole_cells(self):
+        load("gleisbau")
+        app.toggle_notes()
+        drag("0,0", "0,1", "0,2")
+        self.assertEqual([key for key, var in app.note_vars.items() if var.get()], ["cell:0,0", "cell:0,1", "cell:0,2"])
+        self.assertFalse(any(var.get() for var in app.vars.values()))
+        app.toggle_notes()
+
+    def test_hints_alone_solve_both_levels(self):
+        for level in ("mittel", "schwer"):
+            for seed in range(4):
+                with self.subTest(level=level, seed=seed):
+                    puzzle = load("gleisbau", seed, level)
+                    for _ in range(80):
+                        if app.success_visible:
+                            break
+                        app.show_hint()
+                        self.assertIn("␟", app.hint_message.cget("text"))
+                        app.show_hint()
+                        self.assertRegex(app.hint_message.cget("text"), "Reason: .+|Without the link")
+                        key = app.track_step()[0]
+                        self.assertEqual(puzzle.solution[key], 1)
+                        app.vars[key].set("1")
+                    self.assertTrue(app.success_visible)
+
+    def test_cursor_draws_with_the_keyboard(self):
+        load("gleisbau")
+        path = self.path()
+        key("<Right>")
+        self.assertEqual(app.edge_cursor, path[0])
+        key("<KeyPress-space>")
+        names = {(0, 1): "<Right>", (0, -1): "<Left>", (1, 0): "<Down>", (-1, 0): "<Up>"}
+        for a, b in zip(path, path[1:]):
+            (r, c), (rr, cc) = (tuple(map(int, node.split(","))) for node in (a, b))
+            edge = next(k for k in app.track_incident[a] if k in app.track_incident[b])
+            if edge in app.puzzle.givens:
+                continue
+            key(names[rr-r, cc-c])
+        if not app.puzzle.givens:
+            self.assertTrue(app.success_visible)
+
+
+class CursorSessions(unittest.TestCase):
+    def test_every_board_with_links(self):
+        for kind in ("slitherlink", "numberlink", "country-road", "kontakt", "abknicker", "lichtstrahl"):
+            with self.subTest(kind=kind):
+                load(kind)
+                key("<Right>")
+                key("<KeyPress-space>")
+                before = len(app.undo_stack)
+                for sequence in ("<Right>", "<Down>", "<Left>"):
+                    key(sequence)
+                self.assertGreater(len(app.undo_stack), before)
+                self.assertTrue(any(var.get() for var in app.vars.values()))
+                app.escape()
+                self.assertFalse(app.edge_pen)
+
+    def test_bridges_and_rectangles(self):
+        load("pontifex-hashikake")
+        key("<Right>")
+        key("<KeyPress-space>")
+        for sequence in ("<Right>", "<Down>"):
+            key(sequence)
+        self.assertTrue(any(var.get() == "1" for var in app.vars.values()))
+        load("shikaku")
+        key("<Right>")
+        key("<Down>")
+        key("<KeyPress-space>")
+        key("<Right>")
+        self.assertEqual(app.borders, {("h", 1, 0)})
+
+
+class LatticeSessions(unittest.TestCase):
+    def test_hints_solve_within_the_swaps(self):
+        for level in ("mittel", "schwer"):
+            for seed in range(4):
+                with self.subTest(level=level, seed=seed):
+                    puzzle = load("wortgeflecht", seed, level)
+                    while not app.success_visible:
+                        letters = app.activity_state["letters"]
+                        app.show_hint()
+                        app.show_hint()
+                        self.assertIn("␟", app.hint_message.cget("text"))
+                        index = puzzle.next_letter(letters)[2]
+                        shown = lattice_feedback(letters, puzzle.target)
+                        other = next(i for i, letter in enumerate(letters)
+                                     if letter == puzzle.target[index] and shown[i] != "exact")
+                        app.pick_lattice_tile(index)
+                        app.pick_lattice_tile(other)
+                    self.assertLessEqual(app.activity_state["swaps"], puzzle.view["swaps"])
+
+    def test_swaps_run_out_and_undo_gives_them_back(self):
+        load("wortgeflecht")
+        letters = app.puzzle.view["letters"]
+        other = next(i for i, letter in enumerate(letters) if letter != letters[0])
+        for _ in range(app.puzzle.view["swaps"]):
+            app.pick_lattice_tile(0)
+            app.pick_lattice_tile(other)
+        self.assertEqual(app.lattice_left(), 0)
+        app.pick_lattice_tile(0)
+        self.assertIsNone(app.activity_selected)
+        app.undo_last()
+        self.assertEqual(app.lattice_left(), 1)
+
+
+class HistorySessions(unittest.TestCase):
+    def fill(self, count, start=0):
+        keys = list(app.entries)[start:start+count]
+        for field in keys:
+            app.vars[field].set(str(app.puzzle.solution[field]))
+        return keys
+
+    def test_redo_ends_with_a_new_entry(self):
+        load("sudoku")
+        a, b = self.fill(2)
+        app.undo_last()
+        app.undo_last()
+        self.assertEqual((app.vars[a].get(), app.vars[b].get()), ("", ""))
+        app.redo_last()
+        self.assertTrue(app.vars[a].get())
+        self.assertEqual(app.redo_button.cget("state"), "normal")
+        self.fill(1, 5)
+        self.assertEqual(app.redo_button.cget("state"), "disabled")
+
+    def test_assumption_returns_survives_saving_and_can_be_kept(self):
+        puzzle = load("sudoku")
+        first, = self.fill(1)
+        app.toggle_branch()
+        guess = self.fill(3, 1)
+        snapshot = last("puzzle-progress")[4]
+        load("sudoku", 1)
+        app.load_puzzle(puzzle, progress=unpack_checkpoint(snapshot)[4])
+        self.assertTrue(app.vars[guess[0]].get())
+        app.toggle_branch()
+        self.assertEqual(app.vars[first].get(), str(puzzle.solution[first]))
+        self.assertFalse(any(app.vars[field].get() for field in guess))
+        app.undo_last()
+        self.assertTrue(all(app.vars[field].get() for field in guess))
+        app.toggle_branch()
+        app.keep_branch()
+        self.assertIsNone(app.branch_state)
+        self.assertTrue(all(app.vars[field].get() for field in guess))
+
+    def test_activities_and_drawings_share_the_same_history(self):
+        load("wortgeflecht")
+        app.toggle_branch()
+        app.pick_lattice_tile(0)
+        app.pick_lattice_tile(next(i for i, x in enumerate(app.puzzle.view["letters"]) if x != app.puzzle.view["letters"][0]))
+        app.toggle_branch()
+        self.assertEqual(app.activity_state["swaps"], 0)
+
+
+class PadSessions(unittest.TestCase):
+    def test_direct_pad_counts_notes_and_delete(self):
+        puzzle = load("sudoku")
+        field = next(iter(app.entries))
+        app.entries[field].focus_set()
+        app.remember_note_focus(field)
+        value = puzzle.solution[field]
+        before = last("number-pad-state")[2]
+        app.press_pad(value)
+        self.assertEqual(app.vars[field].get(), str(value))
+        index = app.pad_values.index(value)
+        self.assertEqual(last("number-pad-state")[2][index], before[index]-1)
+        app.press_pad("delete")
+        self.assertEqual(app.vars[field].get(), "")
+        app.press_pad("notes")
+        for number in (3, 1, 3, 2):
+            app.press_pad(number)
+        self.assertEqual(app.note_vars[field].get(), "1,2")
+        app.press_pad("notes")
+        self.assertFalse(app.note_mode)
+
+    def test_long_numbers_are_typed_and_sums_reveal_no_counts(self):
+        load("hidato", 0, "schwer")
+        self.assertFalse(app.pad_direct)
+        field = next(iter(app.entries))
+        app.remember_note_focus(field)
+        app.press_pad(1)
+        app.press_pad(2)
+        self.assertEqual(app.vars[field].get(), "12")
+        app.press_pad("delete")
+        self.assertEqual(app.vars[field].get(), "1")
+        load("fillomino")
+        self.assertIsNone(app.pad_total)
+        load("slitherlink")
+        self.assertIsNone(app.pad_values)
+
+
+class ShareSessions(unittest.TestCase):
+    def test_link_rebuilds_the_board(self):
+        for kind in ("sudoku", "wettlogik", "pipes", "gleisbau", "wortgeflecht", "netzwerktopologie", "wortspur"):
+            with self.subTest(kind=kind):
+                puzzle = load(kind, 7)
+                type_id, level, seed, options = json.loads(json.dumps(last("puzzle-ready")[-1]))
+                again = generate(type_id, int(seed), level, **options)
+                self.assertEqual(again.view, puzzle.view)
+
+
+class WordTrailSessions(unittest.TestCase):
+    def test_keys_fill_the_grid_and_keep_the_best_mark(self):
+        for level in ("mittel", "schwer"):
+            puzzle = load("wortspur", 3, level)
+            target = puzzle.answer_words[0]
+            for letter in target[:-1]:
+                app.type_trail_letter(letter)
+            app.delete_trail_letter()
+            for letter in target[-2:] + "x":
+                app.type_trail_letter(letter)
+            self.assertEqual(app.word_variable.get().lower(), target)
+            app.submit_word()
+            self.assertTrue(app.success_visible)
+            self.assertEqual(app.trail_keys[target[0]].cget("style"), "TileExact.TButton")
+            app.toggle_solution()
+            app.toggle_solution()
+
+
+if __name__ == "__main__":
+    unittest.main()

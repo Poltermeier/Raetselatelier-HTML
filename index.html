@@ -8,7 +8,9 @@
     {
       let theme;
       try { theme = localStorage.getItem("simons-raetselatelier.theme"); } catch { /* Optional storage. */ }
-      const dark = theme === "dark";
+      if (!["dark", "auto"].includes(theme)) theme = "light";
+      const dark = theme === "dark" || theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.themeChoice = theme;
       document.documentElement.dataset.theme = dark ? "dark" : "light";
       if (dark) document.querySelector('meta[name="theme-color"]').content = "#141c18";
     }
@@ -16,9 +18,9 @@
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=30">
-  <link rel="stylesheet" href="browser/atelier.css?v=24">
-  <link rel="stylesheet" href="browser/dark.css?v=1">
-  <script type="module" src="browser/atelier.js?v=48"></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=25">
+  <link rel="stylesheet" href="browser/dark.css?v=2">
+  <script type="module" src="browser/atelier.js?v=49"></script>
 </head>
 <body>
   <header class="site-header">
@@ -37,8 +39,8 @@
         <button id="settings-toggle" class="settings-toggle" type="button" data-label="settings">
           <span class="settings-icon" aria-hidden="true">⚙︎</span><span data-copy="settings">Einstellungen</span>
         </button>
-        <button id="theme-toggle" type="button" aria-label="Dunkelmodus" aria-pressed="false">
-          <span class="theme-moon" aria-hidden="true">☾</span><span class="theme-sun" aria-hidden="true">☀︎</span>
+        <button id="theme-toggle" type="button" aria-label="Darstellung">
+          <span class="theme-light" aria-hidden="true">☀︎</span><span class="theme-dark" aria-hidden="true">☾</span><span class="theme-auto" aria-hidden="true">◐</span>
         </button>
       </div>
     </div>
@@ -53,9 +55,14 @@
           <span class="search-icon" aria-hidden="true"></span>
           <input id="puzzle-search" type="search" data-label="search" autocomplete="off" spellcheck="false">
         </label>
-        <button id="random-puzzle" class="random-action" type="button" aria-haspopup="dialog">
-          <span class="die-icon" aria-hidden="true"></span> <span data-copy="random">Zufallsrätsel</span>
-        </button>
+        <div class="catalog-actions">
+          <button id="random-puzzle" class="random-action" type="button" aria-haspopup="dialog">
+            <span class="die-icon" aria-hidden="true"></span> <span id="random-label">Zufallsrätsel</span>
+          </button>
+          <button id="daily-puzzle" class="random-action" type="button" aria-haspopup="dialog">
+            <span class="day-icon" aria-hidden="true"></span> <span data-copy="daily">Rätsel des Tages</span>
+          </button>
+        </div>
       </div>
       <div id="catalog-art" aria-hidden="true">
         <img src="browser/preview-assets/pontifex-header.svg" alt="" draggable="false">
@@ -63,7 +70,10 @@
     </section>
 
     <section id="catalog-personal" class="catalog-personal" aria-label="Dein Atelier" data-label="yourStudio" hidden>
-      <button id="resume-puzzle" class="personal-entry" type="button" hidden></button>
+      <section id="resume-section" aria-labelledby="resume-title" hidden>
+        <h2 id="resume-title" data-copy="resume">Weiterspielen</h2>
+        <div id="resume-puzzles" class="resume-list"></div>
+      </section>
       <p id="resume-feedback" role="status" hidden></p>
       <button id="resume-feedback-cancel" type="button" hidden data-copy="cancel">Abbrechen</button>
       <button id="resume-restart" type="button" hidden data-copy="resumeRestart">Neu beginnen</button>
@@ -76,6 +86,7 @@
     <section class="catalog-results" aria-labelledby="results-title">
       <div class="catalog-filters">
         <div id="puzzle-categories" class="category-list" role="group" data-label="category"></div>
+        <button id="only-new" type="button" aria-pressed="false" data-copy="onlyNew">Noch nie gespielt</button>
         <label class="time-filter">
           <span data-copy="time">Spielzeit</span>
           <select id="puzzle-time"></select>
@@ -178,6 +189,32 @@
     </div>
     <p id="setup-loading" class="dialog-subtitle" role="status" hidden data-copy="generating">Das Rätsel wird vorbereitet …</p>
     <button id="setup-loading-cancel" type="button" hidden data-copy="cancel">Abbrechen</button>
+  </dialog>
+
+  <dialog id="launch-dialog" class="atelier-dialog" aria-labelledby="launch-title">
+    <div class="dialog-heading">
+      <h2 id="launch-title"></h2>
+      <button type="button" class="dialog-close" data-label="close">×</button>
+    </div>
+    <div id="launch-preview" class="dialog-art"></div>
+    <h3 id="launch-puzzle"></h3>
+    <p id="launch-details" class="dialog-subtitle"></p>
+    <div class="dialog-actions">
+      <button id="launch-tutorial" type="button" data-copy="tutorial">Tutorial</button>
+      <button id="launch-start" class="accent" type="button" data-copy="launch">Rätsel starten</button>
+    </div>
+    <p id="launch-loading" class="dialog-subtitle" role="status" hidden></p>
+    <p id="launch-feedback" role="alert"></p>
+    <button id="launch-cancel" type="button" hidden data-copy="cancel">Abbrechen</button>
+    <section id="daily-calendar" aria-labelledby="daily-month" hidden>
+      <div class="daily-heading">
+        <button id="daily-previous" type="button" data-label="previousMonth">‹</button>
+        <h3 id="daily-month" aria-live="polite"></h3>
+        <button id="daily-next" type="button" data-label="nextMonth">›</button>
+      </div>
+      <div id="daily-days"></div>
+      <p id="daily-streak" class="dialog-subtitle"></p>
+    </section>
   </dialog>
 
   <dialog id="statistics-dialog" class="atelier-dialog statistics-dialog" aria-labelledby="statistics-title">

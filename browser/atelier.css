@@ -64,8 +64,10 @@
     padding: 0;
     font: 23px/1 "DejaVu Sans", "Segoe UI Symbol", sans-serif;
 }
-#theme-toggle .theme-sun, :root[data-theme="dark"] #theme-toggle .theme-moon { display: none; }
-:root[data-theme="dark"] #theme-toggle .theme-sun { display: inline; }
+#theme-toggle span { display: none; }
+:root[data-theme-choice="light"] #theme-toggle .theme-light,
+:root[data-theme-choice="dark"] #theme-toggle .theme-dark,
+:root[data-theme-choice="auto"] #theme-toggle .theme-auto { display: inline; }
 @media (max-width: 380px) {
     .site-header-inner { gap: 6px; }
     .header-actions { gap: 3px; }
@@ -167,7 +169,7 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
 .catalog-results { padding-block: 20px 50px; }
 .catalog-filters { display: flex; align-items: start; justify-content: space-between; gap: 12px 20px; }
 .category-list { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
-.category-list button, .time-filter select {
+.category-list button, .time-filter select, #only-new {
     min-height: 40px;
     padding: 8px 13px;
     border: 1px solid var(--site-border);
@@ -176,8 +178,8 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
     font-weight: 650;
     white-space: nowrap;
 }
-.category-list button:hover { background: #edf2e8; }
-.category-list button[aria-pressed="true"] { background: #335e49; border-color: #335e49; color: white; }
+.category-list button:hover, #only-new:hover { background: #edf2e8; }
+.category-list button[aria-pressed="true"], #only-new[aria-pressed="true"] { background: #335e49; border-color: #335e49; color: white; }
 .time-filter {
     white-space: nowrap;
     display: flex;
@@ -231,7 +233,7 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
     background: currentColor;
     box-shadow: -4px -4px, 4px -4px, -4px 4px, 4px 4px;
 }
-#random-puzzle { margin-top: 10px; }
+.catalog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .puzzle-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
 .catalog-card { position: relative; display: flex; min-width: 0; }
 .catalog-card .puzzle-card { width: 100%; }
@@ -245,7 +247,7 @@ html[lang="en"] .flag { background: linear-gradient(#242423 33.3%, #c91e24 33.3%
     color: #85464e;
     font-size: 19px;
 }
-.catalog-personal { display: grid; gap: 12px; margin-top: 20px; }
+.catalog-personal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 20px; }
 .catalog-personal h2 { margin: 0 0 7px; color: var(--site-ink); font-size: 16px; }
 .personal-entry {
     width: 100%;
@@ -557,13 +559,112 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
     .game-toolbar .game-menu:first-of-type { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .puzzle-card { transition: none; } }
-#resume-puzzle { min-height: 40px; }
 .game-menu { position: static; }
+.resume-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 8px; overflow-x: auto; padding: 3px 3px 6px; }
+.card-solved {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #335e49;
+    color: white;
+    font: 700 13px/1 system-ui, sans-serif;
+    vertical-align: 2px;
+}
+.day-icon { width: 17px; height: 17px; flex: none; border: 1.5px solid currentColor; border-top-width: 5px; border-radius: 3px; }
+#launch-dialog h3 { margin: 12px 0 2px; color: var(--site-ink); font: 500 23px/1.15 Georgia, serif; }
+#launch-feedback:empty { display: none; }
+#launch-feedback { color: #9b4134; font-weight: 650; }
+#daily-calendar { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--site-border); }
+.daily-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#launch-dialog .daily-heading h3 { margin: 0; font: 650 16px/1.2 system-ui, sans-serif; }
+.daily-heading button { min-width: 44px; min-height: 40px; font-size: 20px; }
+#daily-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+#daily-days span { text-align: center; font-size: 12px; color: #587064; }
+#daily-days button { min-width: 0; min-height: 40px; padding: 0; }
+#daily-days button:disabled { border-color: transparent; background: none; }
+#daily-days .day-solved { background: #dcebdc; border-color: #698f7c; font-weight: 700; }
+#daily-days .day-solved::after { content: " ✓"; }
+#daily-days button[aria-current="date"] { border-color: #335e49; border-width: 2px; }
+#daily-days button[aria-pressed="true"] { background: #335e49; color: white; }
+#number-pad {
+    display: grid;
+    grid-template-columns: repeat(var(--keys), minmax(0, 58px));
+    justify-content: center;
+    gap: 5px;
+    margin-top: 8px;
+}
+#number-pad[hidden] { display: none; }
+#number-pad button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 48px;
+    padding: 2px 0;
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.05;
+    touch-action: manipulation;
+}
+#number-pad button[hidden] { display: none; }
+#number-pad small { font-size: 11px; font-weight: 500; color: #526a5d; }
+#number-pad .pad-complete { opacity: .5; }
+#number-pad [data-pad="notes"][aria-pressed="true"] { background: #335e49; border-color: #335e49; color: white; }
+.tk-canvas-windows button[data-tile] { touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 8px; }
+.tk-canvas-windows button[data-tile="exact"] { background: #27644c; border-color: #27644c; color: white; opacity: 1; }
+.tk-canvas-windows button[data-tile="present"] { background: #f3d58b; border-color: #b08a2c; color: #3f3000; opacity: 1; }
+.tk-canvas-windows button[data-tile="absent"] { background: #fffef9; color: #233a32; opacity: 1; }
+.tk-canvas-windows button[data-tile="missing"] { background: #d5dad5; border-color: #aab4ac; color: #4f5b54; opacity: 1; }
+.tk-canvas-windows button[data-tile="selected"] { background: #17619b; border-color: #17619b; color: white; }
+.tk-canvas-windows button.tile-dragging { position: relative; pointer-events: none; box-shadow: 0 5px 12px #233a3255; }
+.tk-canvas-windows .tk-widget:has(> .tile-dragging) { z-index: 5; }
+.tk-canvas-windows button.tile-target { outline: 3px solid #17619b; }
 .game-menu-content { inset: calc(100% + 6px) 0 auto auto; max-height: 55dvh; overflow-y: auto; }
 .game-toolbar > div:not(:has(> .tk-widget:not([hidden]))) { display: none; }
 .game-toolbar #game-tool-notes:has(button:disabled) { display: none; }
 .category-list button { flex: 0 0 auto; }
 @media (max-width: 640px) {
+    /* One row of tools. The labels stay available to screen readers. */
+    .game-toolbar { flex-wrap: nowrap; gap: 4px; margin-block: 4px 6px; }
+    .game-toolbar > div button, .game-toolbar > .game-menu > summary {
+        display: grid;
+        place-items: center;
+        min-width: 40px;
+        height: 42px;
+        min-height: 0;
+        padding: 0 4px;
+        list-style: none;
+    }
+    .game-toolbar > #game-details-toggle { height: 42px; min-height: 0; padding: 0; }
+    .game-toolbar > div .tk-widget { height: 42px; }
+    #game-tool-hint { min-width: 42px; }
+    #game-tool-hint button { font-size: 12px !important; line-height: 1.1; }
+    :is(#game-tool-undo, #game-tool-redo, #game-tool-notes) button, .game-toolbar > .game-menu > summary { font-size: 0 !important; }
+    :is(#game-tool-undo, #game-tool-redo, #game-tool-notes) button::before, .game-toolbar > .game-menu > summary::before {
+        font: 650 20px/1 system-ui, sans-serif;
+    }
+    #game-tool-undo button::before { content: "↶"; }
+    #game-tool-redo button::before { content: "↷"; }
+    #game-tool-notes button::before { content: "✎"; }
+    .game-menu:has(#game-help) > summary::before { content: "?"; }
+    .game-menu:has(#game-more) > summary::before { content: "⋯"; }
+    .game-nav { padding-top: 6px; }
+    .catalog-actions { flex-wrap: nowrap; }
+    .catalog-actions button { flex: 1 1 auto; padding-inline: 8px; font-size: 14px; line-height: 1.15; }
+    .catalog-filters { align-items: center; }
+    .time-filter > span { display: none; }
+    .time-filter select, #only-new { font-size: 14px; padding-inline: 11px; }
+    .game-nav button { min-height: 40px; }
+    #atelier .tk-role-body { margin-top: 2px !important; }
+    #atelier .tk-role-board { height: var(--board-height); }
+    #number-pad { grid-template-columns: repeat(var(--keys), minmax(0, 1fr)); gap: 4px; }
+    /* Keep the number keys right below the grid. */
+    #atelier .tk-role-board-holder:has(+ #number-pad:not([hidden])) { min-height: 0; }
+    #atelier .tk-role-board-holder:has(+ #number-pad:not([hidden])) .tk-role-board { height: auto; max-height: var(--board-height); }
+    .tk-role-board-holder:has(+ #number-pad:not([hidden])) .tk-canvas-content { min-height: 0; }
     #atelier .tk-role-board { --board-height: clamp(245px, 64svh, 510px); }
     #game-page[data-puzzle="mini-sudoku"] .tk-role-board { --board-height: min(400px, calc(100vw - 2 * var(--site-margin))); }
 }
@@ -714,15 +815,15 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
 }
 
 /* These canvases fit the available width and grow with their content. */
-#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"]) #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"], [data-puzzle="wortspur"], [data-puzzle="wortgeflecht"]) #atelier :is(.tk-role-app, .tk-role-shell, .tk-role-body) {
     flex-basis: auto !important;
 }
-#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"]) #atelier :is(.tk-role-board-holder, .tk-role-board) {
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"], [data-puzzle="wortspur"], [data-puzzle="wortgeflecht"]) #atelier :is(.tk-role-board-holder, .tk-role-board) {
     flex: none !important;
     height: auto;
     min-height: 0;
 }
-#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"]) .tk-canvas-content { min-height: 0; }
+#game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"], [data-puzzle="handwerklich-begabt"], [data-puzzle="programm-ohne-programmierer"], [data-puzzle="suchsel"], [data-puzzle="wortspur"], [data-puzzle="wortgeflecht"]) .tk-canvas-content { min-height: 0; }
 #game-page:is([data-puzzle="pentomino-puzzle"], [data-puzzle="labyrinth"]) .tk-canvas-surface {
     user-select: none;
     -webkit-touch-callout: none;

@@ -28,6 +28,8 @@ from .pentomino import pentomino
 from .word_games import WORD_VERSIONED_TYPES, wortspur, buchstabenwerkstatt, wortring
 from .long_word_puzzles import schlaengelwort, woerter_im_wort
 from .suchsel import suchsel
+from .track_puzzle import track
+from .word_lattice import wortgeflecht
 from .gruppen import VERSION as GRUPPEN_VERSION, gruppen
 from .ermittlungsakte import ermittlungsakte
 from .pipes import pipes,PIPE_SIZES
@@ -145,6 +147,7 @@ CATALOG = [
     PuzzleType('slitherlink', 'Slitherlink', routes.slitherlink),
     PuzzleType('killer-sudoku', 'Killer-Sudoku', logic.killer_sudoku),
     PuzzleType('numberlink', 'Numberlink', routes.numberlink),
+    PuzzleType('gleisbau', 'Gleisbau', track),
     PuzzleType('country-road', 'Country Road', routes.country_road),
     PuzzleType('minesweeper', 'Minesweeper', logic.minesweeper),
     PuzzleType('ripple-effect', 'Ripple Effect', logic.ripple_effect),
@@ -182,6 +185,7 @@ CATALOG = [
     PuzzleType('buchstabenwerkstatt', 'Spelling Bee', buchstabenwerkstatt),
     PuzzleType('wortring', 'Wortring', wortring),
     PuzzleType('schlaengelwort', 'Schlängelwort', schlaengelwort),
+    PuzzleType('wortgeflecht', 'Wortgeflecht', wortgeflecht),
     PuzzleType('suchsel', 'Suchsel', suchsel),
     PuzzleType('woerter-im-wort', 'Wörter im Wort', woerter_im_wort),
     PuzzleType('gruppen', 'Gruppen', gruppen),

@@ -1,7 +1,8 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=36";
+import { locale, translate } from "./language.js?v=37";
 import { themeColor } from "./theme-colors.js?v=2";
+import { createNumberPad } from "./number-pad.js?v=1";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -40,12 +41,29 @@ export function resumePuzzle(snapshot) {
     if (root) post({ kind: "resume-puzzle", id: root.id, snapshot });
 }
 
+export function openShared(link) {
+    const root = [...widgets.values()].find((widget) => widget.kind === "Root");
+    if (root) post({ kind: "open-shared", id: root.id, link });
+}
+
+const numberPad = createNumberPad((value) => {
+    const root = [...widgets.values()].find((widget) => widget.kind === "Root");
+    if (root) post({ kind: "number-pad", id: root.id, value });
+});
+
+function updateKeyboards() {
+    for (const { input, numeric } of widgets.values()) {
+        if (numeric) input.inputMode = numberPad.replacesKeyboard ? "none" : "numeric";
+    }
+}
+
 export function openSettings() {
     const widget = [...widgets.values()].find((item) => item.element.classList.contains("tk-role-open-settings"));
     if (widget) post({ kind: "command", id: widget.id });
 }
 
 export function refreshLanguage() {
+    numberPad.translate();
     for (const widget of widgets.values()) {
         const { options, element, input } = widget;
         if (typeof options.text === "string" && !element.classList.contains("tk-role-symbol-tile")) {
@@ -202,9 +220,10 @@ function setOptions(widget, changed) {
                 input.setAttribute("aria-label", translate(widget.accessibleName || "Rätselfeld"));
                 const lockCode = element.classList.contains("tk-role-lock-code");
                 if (lockCode || (options.validate === "key" && options.justify === "center" && options.width === 3)) {
-                    input.inputMode = "numeric";
+                    widget.numeric = !lockCode;
+                    input.inputMode = !lockCode && numberPad.replacesKeyboard ? "none" : "numeric";
                 }
-                else input.removeAttribute("inputmode");
+                else if (!element.classList.contains("tk-role-word-trail-entry")) input.removeAttribute("inputmode");
             }
         }
     }
@@ -280,6 +299,7 @@ function setOptions(widget, changed) {
             input.setAttribute("aria-pressed", options.style === "CardSelected.TButton");
             input.classList.toggle("card-red", options.style === "CardRed.TButton");
         }
+        if (options.style?.startsWith("Tile")) input.dataset.tile = options.style.slice(4, -8).toLowerCase();
         input.classList.toggle("switch-lit", options.style === "LightOn.TButton");
         input.classList.toggle("switch-unlit", options.style === "LightOff.TButton");
         if (input.classList.contains("switch-lit") || input.classList.contains("switch-unlit")) {
@@ -465,7 +485,8 @@ function setupBoardScrollControls(widget) {
 function updateBoardScrollControls(widget) {
     if (!widget.scrollControls) return;
     const { element, scrollControls: { toolbar, hint, toggle } } = widget;
-    const overflows = element.scrollWidth - element.clientWidth > 1 || element.scrollHeight - element.clientHeight > 1;
+    // A few hidden pixels of margin do not need a hint. Half a cell does.
+    const overflows = element.scrollWidth - element.clientWidth > 20 || element.scrollHeight - element.clientHeight > 20;
     const draggable = element.dataset.drag === "true";
     if (!overflows || !draggable) element.dataset.scrollMode = "false";
     const scrolling = element.dataset.scrollMode === "true";
@@ -819,6 +840,23 @@ document.addEventListener("pointerdown", (event) => {
     unlockAudio(event);
 });
 
+// The first move closes an open hint. Keep its space until the finger lifts, so the board stays put.
+let heldPanel = null;
+function releasePanel() {
+    if (heldPanel) heldPanel.style.minHeight = "";
+    heldPanel = null;
+}
+document.addEventListener("pointerdown", (event) => {
+    releasePanel();
+    if (!event.target.closest?.(".tk-role-board")) return;
+    heldPanel = document.querySelector(".tk-role-assist");
+    if (heldPanel) heldPanel.style.minHeight = heldPanel.offsetHeight + "px";
+}, true);
+for (const type of ["pointerup", "pointercancel"]) {
+    // Wait for the release to reach the board first.
+    document.addEventListener(type, () => setTimeout(releasePanel), true);
+}
+
 function drawSymbolFace(widget, name, palette, primitives, card, scale, angle) {
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
@@ -880,7 +918,55 @@ function wordSwipe(button) {
     }, true);
 }
 
+// Dragging uses the same two commands as tapping both letters.
+function tileDrag(button) {
+    let start, target, dragging = false, dragged = false;
+    const clear = () => {
+        target?.classList.remove("tile-target");
+        button.classList.remove("tile-dragging");
+        button.style.translate = "";
+        target = start = null;
+        dragging = false;
+    };
+    button.addEventListener("pointerdown", (event) => {
+        if (!event.isPrimary || event.button !== 0 || button.disabled) return;
+        start = event;
+        dragged = false;
+        button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener("pointermove", (event) => {
+        if (!start) return;
+        const x = event.clientX - start.clientX, y = event.clientY - start.clientY;
+        if (!dragging && Math.hypot(x, y) < 8) return;
+        dragging = dragged = true;
+        button.classList.add("tile-dragging");
+        button.style.translate = `${x}px ${y}px`;
+        const next = document.elementsFromPoint(event.clientX, event.clientY)
+            .map((element) => element.closest(".tk-role-lattice-letter button")).find((tile) => tile && tile !== button);
+        if (next === target) return;
+        target?.classList.remove("tile-target");
+        target = next;
+        target?.classList.add("tile-target");
+    });
+    button.addEventListener("pointerup", () => {
+        const drop = dragging && target;
+        clear();
+        if (!drop) return;
+        const chosen = document.querySelector('.tk-role-lattice-letter button[data-tile="selected"]');
+        if (chosen && chosen !== button) chosen.click();
+        if (chosen !== button) button.click();
+        drop.click();
+    });
+    button.addEventListener("pointercancel", clear);
+    button.addEventListener("click", (event) => {
+        if (dragged && event.detail) event.stopImmediatePropagation();
+    }, true);
+}
+
 function role(widget, name) {
+    if (name === "lattice-letter") tileDrag(widget.input);
+    if (name === "word-trail-entry" && matchMedia("(pointer: coarse)").matches) widget.input.inputMode = "none";
+    if (name === "board-holder") widget.element.after(numberPad.element);
     if (name === "suchsel-letter") wordSwipe(widget.input);
     widget.element.classList.add("tk-role-" + name);
     if (name === "lock-code") widget.input.inputMode = "numeric";
@@ -939,6 +1025,9 @@ function applyOperations(operations) {
             break;
         case "board-unfinished": remindAboutHiddenFields(widget, args[0]); break;
         case "decision-simulation": announce("decision-simulation", args[0]); break;
+        case "number-pad": numberPad.show(...args); updateKeyboards(); break;
+        case "number-pad-state": numberPad.update(...args); break;
+        case "shared-failed": announce("shared-failed", args[0]); break;
         case "puzzle-progress": announce("progress", args); break;
         case "resume-failed": announce("resume-failed", args[0]); break;
         case "puzzle-solved": announce("solved", args[0]); break;
@@ -1083,7 +1172,9 @@ document.addEventListener("keydown", (event) => {
     if (!widget) return;
     const root = [...widgets.values()].find((item) => item.kind === "Root");
     let sequence;
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") sequence = "<Control-z>";
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        sequence = event.shiftKey ? "<Control-y>" : "<Control-z>";
+    } else if (event.ctrlKey && event.key.toLowerCase() === "y") sequence = "<Control-y>";
     else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
         if (event.key === "Escape") sequence = "<Escape>";
         else if (event.key === "Enter") sequence = "<Return>";

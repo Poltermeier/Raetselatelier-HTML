@@ -39,6 +39,16 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 - Der Generator verteilt die Wörter entlang eines zufällig umgebauten Gitterwegs ohne diagonale Schritte oder Feldwiederholungen. Die ausgelassenen Felder enthalten in Zeilenreihenfolge das Lösungswort. Der Löser sucht im gesamten Themenwortschatz nach vier bzw. sechs verschiedenen Wörtern auf disjunkten Wegen. Angezeigt werden nur bereits gefundene Wörter. Nur das Lösungswort muss eindeutig sein. Bei zu vielen Kombinationen oder mehrdeutiger automatischer Worterkennung wird das Feld verworfen. Alte Suchsel-Spielstände mit Pflichtdiagonalen erfordern einen Neustart.
 - `found` speichert abgeschlossene Wege als Feldindizes, `path` die laufende Auswahl oder das angefangene Lösungswort. Jeder abgeschlossene Weg muss mit mindestens einer vollständigen Lösung vereinbar sein.
 
+### Gleisbau
+
+[track_puzzle.py](raetselkalender/track_puzzle.py) modelliert jede Verbindung zweier Felder als Kante und jedes Feld als besucht oder leer. Vier Regelgruppen gelten nacheinander: Randzahlen, Anschlüsse je Feld, Verbot von Schleifen und abgetrennten Stücken, Erreichbarkeit. Mittel (6 × 6) ist ohne die Erreichbarkeit lösbar. Schwer (8 × 8) wird nur veröffentlicht, wenn sie nötig ist. Jede Aufgabe ist eindeutig und vollständig herleitbar. [track_ui.py](raetselkalender/track_ui.py) zeichnet auf dem gemeinsamen Linienfeld.
+
+### Wortgeflecht
+
+- [word_lattice.py](raetselkalender/word_lattice.py) wählt aus `data/word_lattices.json` ein geprüftes Geflecht und vertauscht Buchstaben. `swaps_needed()` berechnet die kleinste Zahl von Zügen exakt. Mittel braucht 8 Züge bei 5 in Reserve, Schwer 10 bei 3.
+- Jedes andere Geflecht aus sechs verschiedenen bekannten Wörtern gilt ebenfalls als Lösung.
+- Der Seed bestimmt die Position im gespeicherten Pool. Bestehende Einträge daher nicht umsortieren oder entfernen. [Pool erzeugen](tools/build_word_lattices.py)
+
 ### Programme, Zeitschleifen und Wortleitern
 
 [planning.py](raetselkalender/planning.py) prüft beim Erzeugen eine vollständige Beispiellösung. Die drei Aktivitäten akzeptieren andere regelkonforme Wege. [planning_ui.py](raetselkalender/planning_ui.py) verwendet dafür die gemeinsame Eingabehistorie mit einer Liste von Bausteinen, Zügen oder Wörtern.
@@ -49,9 +59,15 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 
 ## Browserzustand und Sprache
 
-- Das Atelier startet im hellen Farbschema. Sonne und Mond in der Kopfzeile wechseln das Schema. Die Browser-App speichert die Auswahl lokal. Das Schema erfasst auch die vom Tk-Adapter gezeichneten Spielfelder und den Notizblock.
+- Das Atelier startet im hellen Farbschema. Der Knopf in der Kopfzeile wechselt zwischen Hell, Dunkel und Automatisch. Automatisch folgt dem System. Die Browser-App speichert die Auswahl lokal. Das Schema erfasst auch die vom Tk-Adapter gezeichneten Spielfelder und den Notizblock.
 
 - Einstellungen, Favoriten, Statistik und unterstützte Checkpoints liegen im lokalen Browserspeicher. [checkpoint.py](raetselkalender/checkpoint.py) kodiert Seed, Stufe, Generatoroptionen und Fortschritt, damit das Rätsel beim Fortsetzen rekonstruiert werden kann. Einige Spiele halten einen laufenden Zustand nur im aktuellen Tab.
+- [savegames.js](browser/savegames.js) hält je Rätseltyp einen Spielstand und behält die letzten zehn. Der einzelne Spielstand früherer Versionen wird übernommen.
+- [share.js](browser/share.js) schreibt Typ, Stufe, Seed und Generatoroptionen in den URL-Teil hinter `#`. `checkpoint.complete_options()` ergänzt fehlende Versionen wie bei alten Spielständen.
+- [daily.js](browser/daily.js) leitet Typ, Stufe und Seed aus dem Datum ab. Die Typenliste ist eingefroren, damit vergangene Tage gleich bleiben. Unter der Woche gilt Mittel, am Wochenende Schwer. Eine neue Generatorversion kann vergangene Tage trotzdem ändern.
+- [number-pad.js](browser/number-pad.js) zeigt Zifferntasten. Welche Tasten ein Raster braucht und wie viele Ziffern fehlen, bestimmt `browser/app.py`. Auf Touchgeräten bleibt die Bildschirmtastatur bei diesen Rastern geschlossen.
+- `redo_stack` und `branch_state` in [history_ui.py](raetselkalender/history_ui.py) steuern Wiederholen und **Annahme testen**. Der Zwischenstand wird mit gespeichert, Wiederholen gilt nur für die laufende Sitzung.
+- [edge_cursor_ui.py](raetselkalender/edge_cursor_ui.py) bewegt auf Linien-, Brücken- und Rechteckfeldern einen Tastaturcursor. Die Leertaste setzt den Stift an oder ab.
 - Der Status gesehener Tutorials wird in einem Cookie für den Projektpfad gespeichert. Tutorials bleiben über das Hilfemenü erreichbar. Alle aktuellen Typen haben interaktive Übungen. Die Übung läuft unabhängig von der Spielinstanz. Sie behält bestätigte Eingaben nach Fehlern und markiert in den geführten Aufgaben nach zwei Fehlversuchen den nächsten Schritt.
 - [browser/notepad.js](browser/notepad.js) hält Text und Zeichenstriche im Speicher des aktuellen Tabs. Der Notizblock wird bei Abschluss, bestätigtem Zurücksetzen oder Rätselwechsel geleert. Auf breiten Browseransichten lässt sich derselbe Notizblock rechts anheften. Feldnotizen zum Spiel gehören zur jeweiligen Rätseloberfläche.
 - Deutsch ist die Standardsprache. Webtexte und dynamische Spielmeldungen werden von den Übersetzungsmodulen in `browser/` auf Englisch dargestellt. Wortspiele verwenden weiterhin deutsche Inhalte.
@@ -64,6 +80,7 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 | Gemeinsame Spieloberfläche | Für interaktive Aufgaben mit `view.kind == "activity"` die Dispatch-Punkte in [activity_ui.py](raetselkalender/activity_ui.py) prüfen. Die drei Beispiele nutzen [discovery_ui.py](raetselkalender/discovery_ui.py) und [meta_logic_ui.py](raetselkalender/meta_logic_ui.py). Eingaben laufen über `on_change()`. Ein gültiger Abschluss verwendet `show_success()`, damit auch Statistik und Notizblock reagieren. |
 | Spielstand | Prüfen, ob der Zustand in [history_ui.py](raetselkalender/history_ui.py) erfasst und über [checkpoint.py](raetselkalender/checkpoint.py) und [browser/app.py](browser/app.py) wiederhergestellt wird. Für Änderungen an bestehenden Generatoren sind `wager_version` und `circuit_version` Beispiele dafür, wie alte Aufgaben beim Fortsetzen erhalten bleiben. |
 | Katalog und Texte | Die stabile ID in [catalog.py](raetselkalender/catalog.py) und [catalog-source.txt](browser/catalog-source.txt) verwenden. Sichtbare Titel lassen sich unabhängig ändern. Entscheidungslogik behält beispielsweise die ID `wettlogik`. Neben dem Katalogtext die Regeln im laufenden Spiel und dynamischen Text aus Python prüfen. `discovery_text(de, en)` ist der vorhandene Übersetzungsweg für Texte in Discovery-Aktivitäten. |
+| Suche und Kategorie | Die Kategorie in [catalog-source.txt](browser/catalog-source.txt) beschreibt, was man auf dem Feld tut. Weitere gebräuchliche Namen stehen in `ALIASES` in [build_browser_catalog.py](tools/build_browser_catalog.py). |
 | Vorschau und Tutorial | Die Vorschau aus dem ausgelieferten Spielfeld erzeugen. Falls Text im Bild steht, die englische Vorschau ebenfalls prüfen oder erzeugen. `stepsFor(id)` in [tutorial-steps.js](browser/tutorial-steps.js) liest [Lückenaufgaben](browser/tutorial-gaps.js) und [Zugfolgen](browser/tutorial-moves.js). Individuelle Mini-Rätsel liefert `miniPuzzleFor(id)` in [tutorial-examples.js](browser/tutorial-examples.js). Für Brücken gibt es eine eigene Eingabe in [atelier.js](browser/atelier.js). Die Katalogfrage bleibt als Rückfall erhalten. [Browserprüfung](tests/tutorials.js) für beide Sprachen ergänzen, wenn die Übung eigene Bedienelemente hat. |
 | Hinweise | [assistance.py](raetselkalender/assistance.py) registriert die verfügbaren Hilfen. [assistance_ui.py](raetselkalender/assistance_ui.py) steuert die beiden Tippstufen. Bei Aktivitätsrätseln führt der Weg über `discovery_hint()` zum Fachmodul. Beim Test prüfen, ob der Hinweis auf die geänderte Spielsituation eingeht. |
 

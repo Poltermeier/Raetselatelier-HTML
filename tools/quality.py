@@ -29,8 +29,8 @@ from raetselkalender.placement_puzzles import valid_chess_placement, valid_water
 
 
 FAST = {"wettlogik", "regelmutation", "widerspruchsmechanik", "unzuverlaessiger-solver", "zahlenfolge", "zahlenlabyrinth", "gemeinsamer-teiler", "fehlende-zahl",
-        "farbenkarte", "rekonstruktion", "musterwiedererkennung", "schlaengelwort", "suchsel", "woerter-im-wort"}
-MEDIUM = {"mini-sudoku", "distance", "twiddle", "rotate-rings", "friedman-zahlen", "schaltmatrix", "gruppen"}
+        "farbenkarte", "rekonstruktion", "musterwiedererkennung", "schlaengelwort", "suchsel", "woerter-im-wort", "wortgeflecht"}
+MEDIUM = {"mini-sudoku", "distance", "twiddle", "rotate-rings", "friedman-zahlen", "schaltmatrix", "gruppen", "gleisbau"}
 # These interactive games don't use a catalog generator. Browser smoke tests
 # start every one of them through the catalog, with their actual UI settings.
 GENERATORS = {p.id: puzzle_levels(p.id) for p in CATALOG if p.generator}

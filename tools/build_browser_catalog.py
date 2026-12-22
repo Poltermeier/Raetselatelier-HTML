@@ -13,6 +13,34 @@ from raetselkalender.popout_ui import FOUR_TITLES
 from raetselkalender.sequence_ui import SEQUENCE_TITLES
 from raetselkalender.strategy_games import TITLES as STRATEGY_TITLES
 
+# Other common names, including the English and Japanese ones. The search also matches these.
+ALIASES = {
+    "abknicker": "Masyu Perlen Rundweg", "amazons": "Game of Amazonas Amazonenspiel",
+    "aquarium": "Wasser Becken", "battleships": "Schiffe versenken Flotte Solitaire Battleship",
+    "bild-nonogramm": "Picross Hanjie Griddler Logimage", "binaersystem": "Binairo Takuzu Binoxxo Tohu wa Vohu",
+    "buchstabenwerkstatt": "Buchstabenbiene", "camping": "Zeltlager Zelte und Bäume Tents",
+    "denk-denk": "Kenken Calcudoku Mathdoku", "einsteinraetsel": "Zebrarätsel Zebra Logikrätsel Logical",
+    "farbenkarte": "Vier Farben Map", "farbfolge": "Simon Senso Gedächtnis memory",
+    "farbfolge-extrem": "Simon Extreme Senso Gedächtnis memory", "formen-sudoku": "Jigsaw Chaos Sudoku",
+    "freecell": "Kartenspiel Patience Solitär cards", "gemeinsamer-teiler": "ggT gcd Mathematik math",
+    "gleisbau": "Train Tracks Eisenbahn Schienen Zug", "gruppen": "Connections Verbindungen",
+    "hearts": "Herzeln Kartenspiel cards", "hidato": "Zahlenschlange Rikudo",
+    "kaesekaestchen": "Käse", "kakuro-sudoku": "Kreuzsummen", "killer-sudoku": "Summen Sudoku Sumdoku",
+    "kryptogramm": "Geheimschrift Verschlüsselung", "leo-laternenmann": "Lampen Laternen",
+    "luegnerdorf": "Ritter und Knappen Knights Knaves", "mahjong": "Shanghai",
+    "minesweeper": "Minensucher Minenräumer Minen Mines", "nonogramm": "Picross Hanjie Griddler",
+    "numberlink": "Flow Free Arukone", "pentomino-puzzle": "Tetris Katamino", "pipes": "Rohre Wasserleitung Net",
+    "pontifex-hashikake": "Brücken Bridges Hashi Inseln", "reversi": "Othello", "row-shift": "Schiebepuzzle",
+    "schach": "Chess", "schachraetsel": "Schachaufgabe Matt Taktik", "schaltmatrix": "Lights Out Lichter aus Lampen",
+    "shikaku": "Rechtecke", "slitherlink": "Rundweg Zaun Fences Loop", "solitaer": "Steckhalma Solitaire",
+    "streichholzraetsel": "Matches Hölzer", "suchsel": "Wortsuche Buchstabensalat Wordsearch",
+    "superhirn": "Codeknacker", "symbol-duel": "Dobble Spot it", "tatami": "Matten",
+    "twiddle": "Drehpuzzle", "vier-gewinnt": "Connect Four 4 gewinnt", "vier-gewinnt-klassisch": "Connect Four 4 gewinnt",
+    "vier-zahlen-ein-ziel": "24 Spiel Countdown", "water-sort": "Farben sortieren Reagenzgläser",
+    "wortgeflecht": "Waffle Waffel Buchstaben tauschen", "wortleiter": "Doublets", "wortspur": "Wörtle Wortraten",
+    "zahlenaussage": "Zahlenaussagelogik",
+}
+
 
 def build():
     long_games = {
@@ -32,22 +60,19 @@ def build():
         rows[id_] = {
             "id": id_,
             "title": [titles[id_], title],
-            "tags": tags.split(",") + (["long"] if id_ in long_games else []),
+            "tags": tags.split(","),
             "minutes": list(map(int, minutes.split("–"))),
             **dict(zip(("rules", "question", "correct", "other"), zip(lesson[::2], lesson[1::2]), strict=True)),
         }
         if (ROOT / "browser" / "preview-assets" / f"{id_}.en.webp").is_file():
             rows[id_]["enPreview"] = True
-        aliases = {
-            "amazons": "Game of Amazonas Amazonenspiel", "reversi": "Othello",
-            "farbfolge": "Simon", "farbfolge-extrem": "Simon Extreme", "symbol-duel": "Dobble",
-            "zahlenaussage": "Zahlenaussagelogik", "gemeinsamer-teiler": "ggT gcd",
-        }
         search = [key for key, puzzle in BY_ID.items() if puzzle.id == id_ and key != id_]
-        if id_ in aliases:
-            search.append(aliases[id_])
+        if id_ in ALIASES:
+            search.append(ALIASES[id_])
         if search:
             rows[id_]["aliases"] = " ".join(search)
+    if ALIASES.keys() - rows.keys():
+        raise ValueError(f"Aliases for unknown puzzles: {sorted(ALIASES.keys() - rows.keys())}")
     if titles.keys() != rows.keys():
         raise ValueError(f"Missing browser metadata: {sorted(titles.keys() - rows.keys())}")
     entries = [json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows.values()]

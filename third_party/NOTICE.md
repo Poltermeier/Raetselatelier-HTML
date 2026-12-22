@@ -109,6 +109,11 @@ existing themes. The two puzzles draw on the existing dictionary for
 validation. Their boards, examples and clue selection are original to this
 project.
 
+The lattices for Wortgeflecht in
+[word_lattices.json](../raetselkalender/data/word_lattices.json) are built from
+the Wordle solutions above by `tools/build_word_lattices.py` and are shared
+under CC BY-SA 4.0 as well.
+
 To reproduce the dataset, download the pinned
 [OdeNet XML](https://raw.githubusercontent.com/hdaSprachtechnologie/odenet/8ba741223048c28f67d4c38560ea4c0ee89568bb/odenet_oneline.xml),
 [German frequency data](https://raw.githubusercontent.com/hermitdave/FrequencyWords/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/de/de_full.txt),

@@ -34,7 +34,8 @@ def decode(value):
     return value
 
 
-def pack_checkpoint(puzzle, state, undo, extras):
+def generator_options(puzzle):
+    """Options that make the generator rebuild exactly this board from its seed."""
     options = {"size": puzzle.view["size"]} if puzzle.type_id in ("katzensuche", "pipes", "lauter-einser-und-zweier") else {}
     if puzzle.type_id in VERSIONED_GRIDS:
         options["classic_grid_version"] = puzzle.view["classic_grid_version"]
@@ -64,7 +65,12 @@ def pack_checkpoint(puzzle, state, undo, extras):
         options["suchsel_version"] = 2
     if puzzle.view.get("requested_family"):
         options["family"] = puzzle.view["requested_family"]
-    return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, options, encode((state, undo, extras))],
+    return options
+
+
+def pack_checkpoint(puzzle, state, undo, extras):
+    return json.dumps([1, puzzle.type_id, puzzle.seed, puzzle.difficulty, generator_options(puzzle),
+                       encode((state, undo, extras))],
                       ensure_ascii=False, separators=(",", ":"))
 
 
@@ -74,6 +80,11 @@ def unpack_checkpoint(payload):
     version, key, seed, level, options, progress = json.loads(payload)
     if version != 1:
         raise ValueError("Unsupported checkpoint version")
+    return key, seed, level, complete_options(key, options), decode(progress)
+
+
+def complete_options(key, options):
+    """Fill in the versions that older checkpoints and links did not name yet."""
     # Old boards require diagonals. Never transfer their tile indices onto a new grid.
     if key == "suchsel" and options.pop("suchsel_version", 1) != 2:
         raise ValueError("Incompatible diagonal Suchsel board")
@@ -99,4 +110,4 @@ def unpack_checkpoint(payload):
         options.setdefault("word_version", 1)
     if key == "gruppen":
         options.setdefault("gruppen_version", 1)
-    return key, seed, level, options, decode(progress)
+    return options

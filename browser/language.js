@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=22";
+import puzzles from "./catalog-data.js?v=23";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=11";
 
@@ -88,24 +88,39 @@ export const homeText = {
         "This saved game comes from an older version and no longer fits after the update. You can start the puzzle again – your statistics are kept."],
     resumeRestart: ["Neu beginnen", "Start again"],
     language: ["Sprache", "Language"],
+    appearance: ["Darstellung", "Appearance"],
+    solvedBefore: ["Schon gelöst", "Solved before"],
+    onlyNew: ["Noch nie gespielt", "Never played"],
+    daily: ["Rätsel des Tages", "Daily puzzle"],
+    daySolved: ["gelöst", "solved"],
+    previousMonth: ["Vorheriger Monat", "Previous month"],
+    nextMonth: ["Nächster Monat", "Next month"],
+    launch: ["Rätsel starten", "Start puzzle"],
+    share: ["Rätsel teilen", "Share puzzle"],
+    sharedPuzzle: ["Geteiltes Rätsel", "Shared puzzle"],
+    linkCopied: ["Link kopiert", "Link copied"],
+    linkHelp: ["Der Link öffnet genau dieses Rätsel. Deine Eingaben sind nicht enthalten.",
+        "The link opens this exact puzzle. It does not include your entries."],
+    linkManual: ["Kopiere diesen Link, um das Rätsel zu teilen.", "Copy this link to share the puzzle."],
+    linkFailed: ["Dieser Link passt zu keinem Rätsel in dieser Version.", "This link does not match a puzzle in this version."],
+    numberPad: ["Zifferntasten", "Number keys"],
+    padDelete: ["Feld leeren", "Clear cell"],
+    padNotes: ["Notizen", "Notes"],
+    padMinus: ["Vorzeichen wechseln", "Change sign"],
+    padComma: ["Komma", "Comma"],
 };
 
+// Sorted by what the player does on the board.
 export const categories = {
     all: ["Alle", "All"],
-    logic: ["Logik", "Logic"],
-    math: ["Mathematik", "Math"],
+    numbers: ["Zahlen eintragen", "Enter numbers"],
+    paths: ["Wege zeichnen", "Draw paths"],
+    fill: ["Felder färben", "Fill cells"],
+    place: ["Teile legen", "Place pieces"],
+    slide: ["Schieben", "Move and swap"],
     words: ["Wörter", "Words"],
-    sudoku: ["Sudoku", "Sudoku"],
-    strategy: ["Strategie", "Strategy"],
-    algorithms: ["Algorithmisches Denken", "Algorithmic thinking"],
-    timeLogic: ["Zeitlogik", "Time logic"],
-    planning: ["Planung", "Planning"],
-    visual: ["Muster & Formen", "Patterns & shapes"],
-    grids: ["Raster", "Grids"],
-    paths: ["Wege", "Paths"],
-    cards: ["Karten", "Cards"],
-    memory: ["Gedächtnis", "Memory"],
-    long: ["Längere Denkspiele", "Longer games"],
+    deduce: ["Schlussfolgern", "Deduce"],
+    versus: ["Gegner", "Play a game"],
 };
 
 let language = "de";
@@ -125,6 +140,10 @@ for (const row of `
 Simon's Rätselatelier|Simon's Puzzle Studio
 Einstellungen|Settings
 Schwierigkeitsgrad|Difficulty
+Wiederholen|Redo
+Annahme testen|Test an assumption
+Zurück zum Zwischenstand|Return to saved position
+Annahme übernehmen|Keep assumption
 Leicht|Easy
 Mittel|Medium
 Schwer|Hard

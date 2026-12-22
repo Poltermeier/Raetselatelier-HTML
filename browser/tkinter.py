@@ -697,6 +697,12 @@ def handle_event(payload):
     if kind == "resume-puzzle" and widget is _root:
         widget.atelier_resume(event["snapshot"])
         return
+    if kind == "open-shared" and widget is _root:
+        widget.atelier_shared(event["link"])
+        return
+    if kind == "number-pad" and widget is _root:
+        widget.atelier_pad(event["value"])
+        return
     if kind == "confirm":
         callback = _timers.pop(event["token"], None)
         if callback and event["confirmed"]:

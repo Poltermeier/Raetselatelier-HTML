@@ -1,15 +1,18 @@
 import { currentPuzzleId, onesId } from "./puzzle-ids.js";
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=20";
-import { notepad } from "./notepad.js?v=21";
-import puzzles from "./catalog-data.js?v=22";
-import { preview } from "./previews.js?v=21";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=36";
-import { englishRules } from "./game-rules.js?v=39";
-import { cancelGeneration, openSettings, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=88";
-import { miniPuzzleFor } from "./tutorial-examples.js?v=36";
-import { renderSteps, stepsFor } from "./tutorial-steps.js?v=3";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, updatePlayClock, useAssistance } from "./statistics.js?v=33";
-
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=21";
+import { notepad } from "./notepad.js?v=22";
+import puzzles from "./catalog-data.js?v=23";
+import { preview } from "./previews.js?v=22";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=37";
+import { englishRules } from "./game-rules.js?v=40";
+import { cancelGeneration, openSettings, openShared, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=89";
+import { miniPuzzleFor } from "./tutorial-examples.js?v=37";
+import { renderSteps, stepsFor } from "./tutorial-steps.js?v=4";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, typeProgress, updatePlayClock, useAssistance } from "./statistics.js?v=34";
+import { dailyPuzzle, dateOf, firstDay, isPlayable, recordDay, solvedDays, streak, today } from "./daily.js?v=1";
+import { savegames } from "./savegames.js?v=1";
+import { searchPuzzles } from "./search.js?v=1";
+import { readShareLink, shareUrl } from "./share.js?v=1";
 
 const $ = (id) => document.getElementById(id);
 const byId = new Map(puzzles.map((puzzle) => [puzzle.id, puzzle]));
@@ -22,6 +25,7 @@ const catalog = $("catalog");
 const boardWidgets = new Map();
 const settingsLanguages = new Set();
 let category = "all";
+let onlyNew = false;
 let matches = [];
 let chosen;
 let current;
@@ -45,10 +49,9 @@ function store(key, value) {
 
 const favoriteIds = stored("favorites", []);
 const favorites = new Set(Array.isArray(favoriteIds) ? favoriteIds.map(currentPuzzleId).filter((id) => byId.has(id)) : []);
-let checkpoint = stored("checkpoint", null);
-if (checkpoint?.id) checkpoint.id = currentPuzzleId(checkpoint.id);
-if (!byId.has(checkpoint?.id) || typeof checkpoint.snapshot !== "string") checkpoint = null;
-let restoring = false;
+savegames.load(byId);
+let restoring = null;
+let launch = null;
 game.dataset.pinToolbar = String(stored("pin-toolbar", false) === true);
 
 const images = new IntersectionObserver((entries) => {
@@ -63,10 +66,6 @@ function renderPreview(target, puzzle) {
     const large = target.id === "setup-preview" && puzzle.id === onesId &&
         document.querySelector(".tk-role-setup-ones select")?.value === "6 × 6";
     target.replaceChildren(preview(large ? { ...puzzle, id: onesId + "-6x6" } : puzzle, locale()));
-}
-
-function folded(value) {
-    return value.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/\p{Diacritic}/gu, "");
 }
 
 function estimate(puzzle) {
@@ -93,6 +92,12 @@ function renderFilters() {
     const time = $("puzzle-time"), value = time.value || "any";
     time.replaceChildren(...Object.entries(timeOptions).map(([id, label]) => new Option(copy(label), id)));
     time.value = value;
+    time.setAttribute("aria-label", copy("time"));
+    $("only-new").setAttribute("aria-pressed", String(onlyNew));
+}
+
+function filtersActive() {
+    return category !== "all" || onlyNew || $("puzzle-time").value !== "any" || search.value.trim() !== "";
 }
 
 function sortByTitle(entries) {
@@ -101,15 +106,15 @@ function sortByTitle(entries) {
 }
 
 function renderCatalog() {
-    const terms = folded(search.value.trim()).split(/\s+/).filter(Boolean);
     const duration = $("puzzle-time").value;
-    matches = sortByTitle(puzzles.filter((puzzle) => {
-        const names = [puzzle.id.replaceAll("-", " "), ...puzzle.title, puzzle.aliases,
-                       ...puzzle.tags.flatMap((tag) => categories[tag])];
-        return (category === "all" || puzzle.tags.includes(category)) &&
-            durationMatches(puzzle.minutes, duration) &&
-            terms.every((term) => folded(names.join(" ")).includes(term));
-    }));
+    const progress = typeProgress();
+    const entries = puzzles.filter((puzzle) => (category === "all" || puzzle.tags.includes(category)) &&
+        durationMatches(puzzle.minutes, duration) && (!onlyNew || !progress.played.has(puzzle.id)));
+    matches = sortByTitle(searchPuzzles(entries.map((puzzle) => [puzzle, [
+        puzzle.id.replaceAll("-", " "), ...puzzle.title, puzzle.aliases, ...puzzle.tags.flatMap((tag) => categories[tag]),
+    ].join(" ")]), search.value));
+    $("random-label").textContent = filtersActive() && matches.length ?
+        pick([`Zufall aus ${matches.length} Rätseln`, `Random from ${matches.length} puzzles`]) : copy("random");
 
     $("catalog-count").textContent = pick([
         `${puzzles.length} Rätsel und Denkspiele für deine nächste Pause.`,
@@ -135,11 +140,20 @@ function renderCatalog() {
         const title = document.createElement("span");
         title.className = "card-title";
         title.textContent = pick(puzzle.title);
+        if (progress.solved.has(puzzle.id)) {
+            const mark = document.createElement("span");
+            mark.className = "card-solved";
+            mark.setAttribute("role", "img");
+            mark.setAttribute("aria-label", copy("solvedBefore"));
+            mark.title = copy("solvedBefore");
+            mark.textContent = "✓";
+            title.append(" ", mark);
+        }
         const meta = document.createElement("span");
         meta.className = "card-meta";
         const tags = document.createElement("span");
         tags.className = "card-tags";
-        tags.textContent = puzzle.tags.filter((tag) => tag !== "long").slice(0, 2).map((tag) => pick(categories[tag])).join(" · ");
+        tags.textContent = puzzle.tags.map((tag) => pick(categories[tag])).join(" · ");
         const time = document.createElement("span");
         time.className = "card-time";
         time.textContent = estimate(puzzle);
@@ -202,45 +216,72 @@ function personalPuzzle(puzzle) {
     button.type = "button";
     button.className = "personal-entry";
     fillPersonalEntry(button, puzzle);
-    button.addEventListener("click", () => choosePuzzle(puzzle));
+    button.addEventListener("click", () => {
+        if (button.dataset.resume) resumeGame(puzzle.id);
+        else choosePuzzle(puzzle);
+    });
+    return button;
+}
+
+function resumeEntry({ id, difficulty = "", played = 0, daily }) {
+    const puzzle = byId.get(id);
+    const button = personalPuzzle(puzzle);
+    const minutes = Math.floor(played / 60000);
+    const details = [daily ? copy("daily") : "", translate(difficulty.charAt(0).toUpperCase() + difficulty.slice(1)),
+        minutes > 0 ? pick([`${minutes} Min. gespielt`, `${minutes} min played`]) : ""].filter(Boolean).join(" · ");
+    fillPersonalEntry(button, puzzle, "", details);
+    button.dataset.resume = id;
     return button;
 }
 
 function renderPersonal() {
-    const resume = $("resume-puzzle");
-    const live = current && !current.completed;
-    const puzzle = live ? current.puzzle : byId.get(checkpoint?.id);
-    $("catalog-personal").hidden = !puzzle && !favorites.size;
-    resume.hidden = !puzzle;
-    if (puzzle) {
-        const difficulty = (live ? current.difficulty : checkpoint.difficulty) || "";
-        const played = live ? currentPlayProgress()?.played : checkpoint.played;
-        const minutes = Math.floor((played || 0) / 60000);
-        const details = [translate(difficulty.charAt(0).toUpperCase()+difficulty.slice(1)),
-                         minutes > 0 ? pick([`${minutes} Min. gespielt`, `${minutes} min played`]) : ""].filter(Boolean).join(" · ");
-        fillPersonalEntry(resume, puzzle, copy("resume"), details);
-    }
+    const live = current && !current.completed && { id: current.puzzle.id, difficulty: current.difficulty, daily: current.daily,
+        played: currentPlayProgress()?.played };
+    const games = savegames.list().filter(({ id }) => id !== live?.id);
+    if (live) games.unshift(live);
+    $("catalog-personal").hidden = !games.length && !favorites.size;
+    $("resume-section").hidden = !games.length;
+    $("resume-puzzles").replaceChildren(...games.map(resumeEntry));
     $("favorites-section").hidden = !favorites.size;
     const entries = sortByTitle([...favorites].map((id) => byId.get(id)));
     $("favorite-puzzles").replaceChildren(...entries.map((entry) => withFavorite(personalPuzzle(entry), entry)));
 }
 
+const themes = { light: ["Hell", "Light"], dark: ["Dunkel", "Dark"], auto: ["Automatisch", "Automatic"] };
+const darkScheme = matchMedia("(prefers-color-scheme: dark)");
+
+function applyTheme(choice) {
+    const theme = choice === "auto" ? (darkScheme.matches ? "dark" : "light") : choice;
+    const root = document.documentElement;
+    root.dataset.themeChoice = choice;
+    if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#141c18" : "#f6f3eb";
+        document.dispatchEvent(new Event("atelier:theme"));
+    }
+    updateThemeToggle();
+}
+
+darkScheme.addEventListener("change", () => {
+    if (document.documentElement.dataset.themeChoice === "auto") applyTheme("auto");
+});
+
+function nextTheme() {
+    const names = Object.keys(themes);
+    return names[(names.indexOf(document.documentElement.dataset.themeChoice) + 1) % names.length];
+}
+
 function updateThemeToggle() {
-    const dark = document.documentElement.dataset.theme === "dark";
+    const choice = document.documentElement.dataset.themeChoice;
     const button = $("theme-toggle");
-    button.setAttribute("aria-label", pick(["Dunkelmodus", "Dark mode"]));
-    button.setAttribute("aria-pressed", String(dark));
-    button.title = dark ? pick(["Zum hellen Modus wechseln", "Switch to light mode"])
-        : pick(["Zum dunklen Modus wechseln", "Switch to dark mode"]);
+    button.setAttribute("aria-label", `${copy("appearance")}: ${pick(themes[choice])}`);
+    button.title = `${copy("appearance")}: ${pick(themes[choice])} · ${copy("next")}: ${pick(themes[nextTheme()])}`;
 }
 
 $("theme-toggle").addEventListener("click", () => {
-    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#141c18" : "#f6f3eb";
-    try { localStorage.setItem("simons-raetselatelier.theme", theme); } catch { /* Optional storage. */ }
-    updateThemeToggle();
-    document.dispatchEvent(new Event("atelier:theme"));
+    const choice = nextTheme();
+    try { localStorage.setItem("simons-raetselatelier.theme", choice); } catch { /* Optional storage. */ }
+    applyTheme(choice);
 });
 
 const feedbackDialog = $("feedback-dialog");
@@ -291,6 +332,7 @@ function applyLocale() {
     }
     if (lesson) renderLesson();
     if ($("statistics-dialog").open) renderStatistics(puzzles);
+    if (launchDialog.open) renderLaunch();
     if (current) updateGameDetails();
     renderSimulation();
 }
@@ -376,8 +418,10 @@ function choosePuzzle(puzzle, { random = false } = {}) {
 
 function randomPuzzle() {
     const previous = setup.open ? chosen : current?.puzzle;
-    // The global random action draws from the entire catalog, even during a search.
-    const pool = puzzles.filter((puzzle) => puzzle !== previous);
+    // Active filters limit the draw. Without matches it falls back to the whole catalog.
+    const source = matches.length ? matches : puzzles;
+    const others = source.filter((puzzle) => puzzle !== previous);
+    const pool = others.length ? others : source;
     choosePuzzle(pool[Math.floor(Math.random() * pool.length)], { random: true });
 }
 
@@ -386,11 +430,9 @@ function showCatalog() {
     game.hidden = true;
     catalog.hidden = false;
     updatePlayClock({ save: true });
-    if (checkpoint && current && !current.completed) {
-        checkpoint = { ...checkpoint, ...currentPlayProgress() };
-        store("checkpoint", checkpoint);
-    }
+    if (current && !current.completed) savegames.update(current.puzzle.id, currentPlayProgress());
     renderPersonal();
+    renderCatalog();
     window.scrollTo(0, catalogScroll);
     if (current) document.querySelector(`[data-puzzle="${current.puzzle.id}"]`)?.focus({ preventScroll: true });
 }
@@ -432,7 +474,7 @@ function makeMenu(label, id) {
 function makeGameToolbar(main) {
     const toolbar = document.createElement("div");
     toolbar.className = "game-toolbar";
-    for (const id of ["hint", "undo", "notes"]) {
+    for (const id of ["hint", "undo", "redo", "notes"]) {
         const container = document.createElement("div");
         container.id = "game-tool-" + id;
         toolbar.append(container);
@@ -450,6 +492,15 @@ function makeGameToolbar(main) {
     });
     helpContent.append(tutorial);
 
+    const share = document.createElement("button");
+    share.type = "button";
+    share.id = "game-share";
+    share.dataset.copy = "share";
+    share.textContent = copy("share");
+    share.addEventListener("click", () => {
+        more.open = false;
+        sharePuzzle();
+    });
     const technical = document.createElement("details");
     const technicalTitle = document.createElement("summary");
     technicalTitle.dataset.copy = "technical";
@@ -483,7 +534,7 @@ function makeGameToolbar(main) {
         feedbackDialog.querySelector("[role=status]").textContent = "";
         feedbackDialog.showModal();
     });
-    more.lastElementChild.append(pin, feedback);
+    more.lastElementChild.append(share, pin, feedback);
     more.lastElementChild.append(technical);
     const details = document.createElement("button");
     details.id = "game-details-toggle";
@@ -505,8 +556,15 @@ function makeGameToolbar(main) {
     notes.dataset.copy = "notepad";
     notes.textContent = copy("notepad");
     notes.setAttribute("aria-haspopup", "dialog");
-    notes.addEventListener("click", notepad.open);
+    notes.addEventListener("click", () => {
+        more.open = false;
+        notepad.open();
+    });
     toolbar.append(help, details, notes, more);
+    const narrow = matchMedia("(max-width: 640px)");
+    const placeNotes = () => narrow.matches ? more.lastElementChild.prepend(notes) : more.before(notes);
+    narrow.addEventListener("change", placeNotes);
+    placeNotes();
     main.querySelector(".tk-role-board-holder").before(toolbar);
     toolbar.addEventListener("click", (event) => {
         if (event.target.closest(".tk-button")) {
@@ -576,13 +634,27 @@ function updateGameDetails() {
         }
     }
     $("game-rules-text").textContent = locale() === "en" ? englishRules(puzzle, rules) : rules || puzzle.rules[0];
-    $("game-tool-undo").hidden = ["chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "hearts"].includes(kind);
+    $("game-share").hidden = !current.share;
+    const history = !["chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "hearts"].includes(kind);
+    $("game-tool-undo").hidden = $("game-tool-redo").hidden = !history;
+    updateBranchButtons();
     // Keep unavailable actions out of menus while leaving their native commands intact.
     for (const name of ["game-solution", "game-reset", "game-export"]) {
         const widget = boardWidgets.get(name);
         if (widget) widget.element.hidden = widget.input.disabled;
     }
 }
+
+function updateBranchButtons() {
+    for (const name of ["game-branch", "game-branch-keep"]) {
+        const widget = boardWidgets.get(name);
+        if (widget) widget.element.hidden = widget.input.disabled;
+    }
+}
+// The assumption starts or ends while the menu is closed, so refresh its entries when it opens.
+document.addEventListener("toggle", (event) => {
+    if (event.target.classList?.contains("game-menu") && event.target.open) updateBranchButtons();
+}, true);
 
 document.addEventListener("atelier:role", ({ detail: { widget, name } }) => {
     if (name === "board-holder") makeGameToolbar(widget.parent.element);
@@ -628,31 +700,37 @@ document.addEventListener("atelier:generation", ({ detail: busy }) => {
     setup.querySelector(".dialog-close").disabled = busy;
     $("setup-tutorial").disabled = busy;
     $("setup-random").disabled = busy;
+    $("launch-start").disabled = $("launch-tutorial").disabled = busy ;
+    launchDialog.querySelector(".dialog-close").disabled = busy;
+    $("launch-loading").hidden = !busy;
+    $("launch-cancel").hidden = true;
+    for (const day of $("daily-days").querySelectorAll("button")) day.disabled = busy || !isPlayable(day.dataset.day);
 });
 document.addEventListener("atelier:generation-cancellable", () => {
     $("setup-loading-cancel").hidden = !setup.open;
     $("resume-feedback-cancel").hidden = !restoring;
+    $("launch-cancel").hidden = !launchDialog.open;
 });
-document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key, restored, metrics] }) => {
+document.addEventListener("atelier:puzzle", ({ detail: [id, difficulty, kind, meta, rules, key, restored, metrics, share] }) => {
     const puzzle = byId.get(id);
     if (!puzzle) return;
-    const previous = restored ? checkpoint : null;
+    const previous = restored ? savegames.get(id) : null;
+    const daily = restored ? previous?.daily : launch?.started ? launch.daily : undefined;
+    const known = typeProgress().played.has(id);
     notepad.start(key, restored);
     setSimulation(null);
-    current = { puzzle, difficulty, kind, meta, rules, key, metrics, completed: false };
+    current = { puzzle, difficulty, kind, meta, rules, key, metrics, share, daily, completed: false };
     startPuzzleStatistics(id, key, previous);
-    if (!restored) {
-        checkpoint = null;
-        store("checkpoint", null);
-    }
-    restoring = false;
-    $("resume-puzzle").disabled = false;
+    if (!restored) savegames.drop(id);
+    restoring = null;
     $("resume-feedback").hidden = true;
     $("resume-restart").hidden = true;
     rememberTutorial(puzzle);
-    setGameDetailsVisible(true);
+    // Small screens need the room for the board once the rules are known.
+    setGameDetailsVisible(!known || !matchMedia("(max-width: 640px)").matches);
     updateGameDetails();
     if (setup.open) setup.close();
+    if (launchDialog.open) launchDialog.close();
     showGame();
 });
 
@@ -660,28 +738,24 @@ document.addEventListener("atelier:decision-simulation", ({ detail }) => setSimu
 
 document.addEventListener("atelier:assistance", ({ detail }) => {
     useAssistance(detail);
-    if (checkpoint && current?.key === detail) {
-        checkpoint = { ...checkpoint, ...currentPlayProgress() };
-        store("checkpoint", checkpoint);
-    }
+    if (current?.key === detail) savegames.update(current.puzzle.id, currentPlayProgress());
 });
 document.addEventListener("atelier:progress", ({ detail: [id, difficulty, snapshot] }) => {
     if (current?.puzzle.id !== id || current.completed) return;
-    checkpoint = { id, difficulty, snapshot, ...currentPlayProgress() };
-    store("checkpoint", checkpoint);
+    savegames.put({ id, difficulty, snapshot, daily: current.daily, ...currentPlayProgress() });
 });
+let incompatibleId = null;
 document.addEventListener("atelier:resume-failed", ({ detail }) => {
-    restoring = false;
     const incompatible = detail === "incompatible";
-    $("resume-puzzle").disabled = false;
+    incompatibleId = incompatible ? restoring : null;
+    restoring = null;
     $("resume-feedback").hidden = false;
     $("resume-feedback").textContent = incompatible ? copy("resumeIncompatible") : translate(detail);
     $("resume-restart").hidden = !incompatible;
 });
 $("resume-restart").addEventListener("click", () => {
-    const puzzle = byId.get(checkpoint?.id);
-    checkpoint = null;
-    store("checkpoint", null);
+    const puzzle = byId.get(incompatibleId);
+    savegames.drop(incompatibleId);
     $("resume-restart").hidden = true;
     $("resume-feedback").hidden = true;
     renderPersonal();
@@ -692,8 +766,8 @@ document.addEventListener("atelier:solved", ({ detail }) => {
     if (current?.key === detail) {
         notepad.finish(detail);
         current.completed = true;
-        checkpoint = null;
-        store("checkpoint", null);
+        savegames.drop(current.puzzle.id);
+        if (current.daily) recordDay(current.daily);
     }
 });
 document.addEventListener("atelier:notepad-finished", ({ detail }) => notepad.finish(detail));
@@ -824,6 +898,11 @@ $("puzzle-categories").addEventListener("click", (event) => {
     renderCatalog();
 });
 $("puzzle-time").addEventListener("change", renderCatalog);
+$("only-new").addEventListener("click", () => {
+    onlyNew = !onlyNew;
+    renderFilters();
+    renderCatalog();
+});
 search.addEventListener("input", renderCatalog);
 search.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && matches.length) choosePuzzle(matches[0]);
@@ -837,6 +916,7 @@ for (const id of ["random-puzzle", "another-random", "setup-random"]) {
 }
 $("clear-filters").addEventListener("click", () => {
     category = "all";
+    onlyNew = false;
     search.value = "";
     $("puzzle-time").value = "any";
     renderFilters();
@@ -844,23 +924,180 @@ $("clear-filters").addEventListener("click", () => {
     search.focus();
 });
 $("back-to-catalog").addEventListener("click", showCatalog);
-$("resume-puzzle").addEventListener("click", async () => {
-    if (current && !current.completed) {
+async function resumeGame(id) {
+    if (current && !current.completed && current.puzzle.id === id) {
         showGame();
         return;
     }
-    if (!checkpoint || restoring) return;
-    restoring = true;
-    $("resume-puzzle").disabled = true;
+    const saved = savegames.get(id);
+    if (restoring || generationPending) return;
+    restoring = id;
     $("resume-restart").hidden = true;
     $("resume-feedback").hidden = false;
     $("resume-feedback").textContent = copy("generating");
     engineIsReady = await startEngine();
-    if (engineIsReady) resumePuzzle(checkpoint.snapshot);
+    if (engineIsReady && saved) resumePuzzle(saved.snapshot);
     else document.dispatchEvent(new CustomEvent("atelier:resume-failed", {
-        detail: "Der Spielstand konnte nicht geladen werden.",
+        detail: saved ? "Der Spielstand konnte nicht geladen werden." : "incompatible",
     }));
+}
+
+const launchDialog = $("launch-dialog");
+let calendarMonth = today().slice(0, 7);
+
+function capitalized(level) {
+    return translate(level.charAt(0).toUpperCase() + level.slice(1));
+}
+
+function renderLaunch() {
+    const { link: [id, level], daily } = launch;
+    const puzzle = byId.get(id);
+    $("launch-title").textContent = daily ? copy("daily") : copy("sharedPuzzle");
+    $("launch-puzzle").textContent = pick(puzzle.title);
+    const date = daily && new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeZone: "UTC" }).format(new Date(daily));
+    $("launch-details").textContent = [date, capitalized(level), estimate(puzzle),
+        daily && solvedDays().has(daily) ? copy("daySolved") : ""].filter(Boolean).join(" · ");
+    renderPreview($("launch-preview"), puzzle);
+    $("daily-calendar").hidden = !daily;
+    if (daily) renderCalendar();
+}
+
+function renderCalendar() {
+    const [year, month] = calendarMonth.split("-").map(Number);
+    const first = Date.UTC(year, month - 1, 1);
+    const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const solved = solvedDays();
+    const long = new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeZone: "UTC" });
+    $("daily-month").textContent = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(first);
+    $("daily-previous").disabled = calendarMonth <= firstDay.slice(0, 7);
+    $("daily-next").disabled = calendarMonth >= today().slice(0, 7);
+    const weekdays = Array.from({ length: 7 }, (_, i) => {
+        const name = document.createElement("span");
+        // 5 January 1970 was a Monday.
+        name.textContent = new Intl.DateTimeFormat(locale(), { weekday: "short", timeZone: "UTC" }).format((4 + i) * 86_400_000);
+        return name;
+    });
+    const buttons = Array.from({ length: days }, (_, i) => {
+        const date = dateOf(Math.round(first / 86_400_000) + i);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.day = date;
+        button.textContent = i + 1;
+        button.disabled = generationPending || !isPlayable(date);
+        button.classList.toggle("day-solved", solved.has(date));
+        button.setAttribute("aria-pressed", String(date === launch.daily));
+        if (date === today()) button.setAttribute("aria-current", "date");
+        button.setAttribute("aria-label", long.format(new Date(date)) + (solved.has(date) ? `, ${copy("daySolved")}` : ""));
+        if (!i) button.style.gridColumnStart = (new Date(first).getUTCDay() + 6) % 7 + 1;
+        return button;
+    });
+    $("daily-days").replaceChildren(...weekdays, ...buttons);
+    const count = streak(solved);
+    $("daily-streak").textContent = count > 1 ? pick([`${count} Tage in Folge gelöst`, `${count} days in a row`]) :
+        pick([`${solved.size} Tagesrätsel gelöst`,
+            `${solved.size} daily ${solved.size === 1 ? "puzzle" : "puzzles"} solved`]);
+}
+
+function openLaunch(next) {
+    if (generationPending || restoring) return;
+    launch = next;
+    $("launch-feedback").textContent = "";
+    $("launch-loading").hidden = $("launch-cancel").hidden = true;
+    $("launch-start").disabled = $("launch-tutorial").disabled = false;
+    renderLaunch();
+    if (!launchDialog.open) launchDialog.showModal();
+    updatePlayClock({ save: true });
+}
+
+function openDaily(date = today()) {
+    calendarMonth = date.slice(0, 7);
+    openLaunch({ link: dailyPuzzle(date), daily: date });
+}
+
+$("daily-puzzle").addEventListener("click", () => openDaily());
+$("daily-days").addEventListener("click", (event) => {
+    const day = event.target.closest("[data-day]")?.dataset.day;
+    if (!day) return;
+    openDaily(day);
+    $("daily-days").querySelector(`[data-day="${day}"]`).focus();
 });
+for (const [id, step] of [["daily-previous", -1], ["daily-next", 1]]) {
+    $(id).addEventListener("click", () => {
+        const [year, month] = calendarMonth.split("-").map(Number);
+        calendarMonth = new Date(Date.UTC(year, month - 1 + step, 1)).toISOString().slice(0, 7);
+        renderCalendar();
+    });
+}
+$("launch-start").addEventListener("click", async () => {
+    const request = launch;
+    if (game.hidden) catalogScroll = window.scrollY;
+    request.started = true;
+    $("launch-start").disabled = $("launch-tutorial").disabled = true;
+    $("launch-loading").hidden = false;
+    $("launch-loading").textContent = copy(engineIsReady ? "generating" : "engineLoading");
+    engineIsReady = await startEngine();
+    // The dialog may be closed or show another day by now.
+    if (launch !== request || !launchDialog.open) return;
+    $("launch-loading").textContent = copy("generating");
+    if (engineIsReady) openShared(request.link);
+    else document.dispatchEvent(new CustomEvent("atelier:shared-failed", { detail: "" }));
+});
+$("launch-tutorial").addEventListener("click", () => startLesson(byId.get(launch.link[0])));
+$("launch-cancel").addEventListener("click", cancelGeneration);
+launchDialog.addEventListener("cancel", (event) => {
+    if (generationPending) {
+        event.preventDefault();
+        cancelGeneration();
+    }
+});
+launchDialog.addEventListener("close", () => {
+    launch = null;
+    updatePlayClock({ action: true });
+});
+launchDialog.querySelector(".dialog-close").addEventListener("click", () => launchDialog.close());
+document.addEventListener("atelier:shared-failed", ({ detail }) => {
+    if (launch) launch.started = false;
+    $("launch-loading").hidden = true;
+    $("launch-start").disabled = $("launch-tutorial").disabled = false;
+    $("launch-feedback").textContent = detail ? translate(detail) : copy("linkFailed");
+});
+
+function showMessage(title, text) {
+    $("message-title").textContent = title;
+    $("message-text").textContent = text;
+    $("message-cancel").hidden = true;
+    $("message-ok").textContent = "OK";
+    $("message-dialog").showModal();
+}
+
+async function sharePuzzle() {
+    const url = shareUrl(current.share);
+    const title = `${pick(current.puzzle.title)} · ${capitalized(current.difficulty)}`;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try {
+            await navigator.share({ title, url });
+            return;
+        } catch (error) {
+            if (error.name === "AbortError") return;
+        }
+    }
+    try {
+        await navigator.clipboard.writeText(url);
+        showMessage(copy("linkCopied"), `${copy("linkHelp")}\n\n${url}`);
+    } catch {
+        showMessage(copy("share"), `${copy("linkManual")}\n\n${url}`);
+    }
+}
+
+function openLinkedPuzzle() {
+    const request = readShareLink(location.hash, byId);
+    if (!request) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    if (request.invalid) showMessage(copy("sharedPuzzle"), copy("linkFailed"));
+    else openLaunch({ link: request.link });
+}
+window.addEventListener("hashchange", openLinkedPuzzle);
+
 $("home-link").addEventListener("click", (event) => {
     event.preventDefault();
     showCatalog();
@@ -875,11 +1112,7 @@ $("settings-toggle").addEventListener("click", async () => {
         engineIsReady = true;
         openSettings();
     } else {
-        $("message-title").textContent = copy("settings");
-        $("message-text").textContent = $("startup").querySelector("p").textContent;
-        $("message-cancel").hidden = true;
-        $("message-ok").textContent = "OK";
-        $("message-dialog").showModal();
+        showMessage(copy("settings"), $("startup").querySelector("p").textContent);
     }
 });
 for (const id of ["setup-loading-cancel", "resume-feedback-cancel"]) {
@@ -928,3 +1161,4 @@ document.addEventListener("keydown", (event) => {
 
 changeLanguage(locale());
 applyLocale();
+openLinkedPuzzle();
