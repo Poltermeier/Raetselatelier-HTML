@@ -1,6 +1,6 @@
 import puzzles from "./catalog-data.js?v=24";
 import { translateClue } from "./localized-clues.js?v=2";
-import { translateMessage } from "./game-messages.js?v=11";
+import { translateMessage } from "./game-messages.js?v=12";
 
 const preference = "simons-raetselatelier.language";
 export const homeText = {
@@ -116,7 +116,7 @@ export const categories = {
     numbers: ["Zahlen eintragen", "Enter numbers"],
     paths: ["Wege zeichnen", "Draw paths"],
     fill: ["Felder färben", "Fill cells"],
-    place: ["Teile legen", "Place pieces"],
+    place: ["Platzieren", "Placement"],
     slide: ["Schieben", "Move and swap"],
     words: ["Wörter", "Words"],
     deduce: ["Schlussfolgern", "Deduce"],
@@ -237,7 +237,6 @@ Keines der übrigen Teile kann das markierte Feld abdecken. Prüfe, welche benac
 Das markierte Feld lässt sich besonders selten abdecken. Welche freien Teile kannst du dort drehen oder spiegeln, ohne ein belegtes Feld zu berühren?|Few placements cover the highlighted cell. Which unused pieces could you rotate or flip into that space without overlapping another piece?
 Wähle einen möglichen letzten Rechenschritt. Prüfe rückwärts, welche Zwischenergebnisse er braucht und welche Ziffern dafür übrig bleiben.|Choose a possible final operation. Work backwards to see what intermediate values you need and which digits are still available.
 Halbiere oder drittle 24 gedanklich. Welche Teilrechnung könnte einen Faktor liefern? Prüfe auch, ob ein Bruch als Zwischenergebnis hilft.|Halve 24 or divide it by three. Which subexpression could give you a factor? Consider a fraction as an intermediate result.
-Das markierte H hat nur eine mögliche Verbindung. Prüfe, an welches freie Nachbarfeld noch ein zweites unverbundenes H grenzt.|The highlighted H has only one possible connection. Check which empty neighboring cell also touches a second unconnected H.
 Spiele den markierten Zug gedanklich durch. Wohin kann der Minotaurus bei seinen zwei Schritten gelangen?|Think through the highlighted move. Where can the Minotaur go in its two steps?
 Spiele den markierten Zug gedanklich durch. Welche Figur läuft gegen eine Mauer und welche bewegt sich weiter?|Think through the highlighted move. Which figure hits a wall and which keeps moving?
 Vergleiche beide Drehrichtungen für den markierten Block. Welche Zahl kannst du dadurch näher an ihren Platz bringen?|Compare both directions of rotation for the highlighted block. Which number could you move closer to its place?
@@ -255,7 +254,6 @@ Suche eine Zeile oder Spalte, aus der sich die gemeinsame Summe oder das gemeins
 Zähle die Felder gleich großer Gruppen. Welche Gruppen sind vollständig und welche müssen noch wachsen?|Count the cells in groups with the same number. Which groups are complete and which need to grow?
 Kombiniere die Ziffernsumme und die Reihenfolge mit den Rückmeldungen der Testcodes.|Combine the digit sum and order with the feedback from the trial codes.
 Beginne bei einer Zahl mit wenig Platz. Welche Rechtecke passen zwischen Rand, Grenzen und andere Zahlen?|Start with a number that has little room. Which rectangles fit between the edge, borders and other numbers?
-Suche ein H mit wenigen freien Nachbarfeldern. An welchem möglichen O gäbe es noch ein zweites H?|Find an H with few empty neighbors. Which possible O also touches a second H?
 Beginne bei Zahlenfeldern mit null offenen Angriffen. Welche Richtungen sind für die übrigen Figuren ausgeschlossen?|Start with numbered squares that need no more attacks. Which directions does that rule out for the remaining pieces?
 Vergleiche die Lage einer Zahl mit ihrem Zielfeld. Welcher Drehblock bringt sie näher ans Ziel?|Compare a number's position with its target. Which block could rotate it closer?
 Verfolge mehrere mögliche Sprünge. Welche Zielfelder öffnen einen kürzeren Weg zum Ausgang?|Trace several legal jumps. Which landing squares open a shorter route to the exit?
@@ -469,8 +467,6 @@ Gewicht (g)|Weight (g)
 Fülle zuerst die offenen Felder aus.|Fill the empty fields first.
 Gib zwei ganze Zahlen zwischen −99 und 99 ein.|Enter two integers from −99 to 99.
 Klicken: Zelt setzen / entfernen. Notizen: Wiese durchstreichen.|Click to place or remove a tent. Use Notes to cross out grass.
-Wähle zuerst ein leeres Feld als O.|First select an empty cell for O.
-Wähle ein freies H direkt neben dem ausgewählten O.|Select an unused H beside the selected O.
 Die Mauer passt hier nicht. Beide Seiten brauchen einen offenen Weg.|That wall cannot be placed here. Both sides need a path.
 Spielregeln geprüft|Rules verified
 Ohne Raten geprüft|Solvable without guessing

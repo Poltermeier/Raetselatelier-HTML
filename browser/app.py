@@ -363,6 +363,8 @@ class BrowserApp(gui.App):
             zoom = min(1.05, width_zoom)
         elif self.puzzle.type_id in {"handwerklich-begabt", "labyrinth", "suchsel"}:
             zoom = min(1.55, width_zoom)
+        elif self.puzzle.type_id == "binaersystem":
+            zoom = max(.6, min(1.7, width_zoom, (height - 8) / max(1, y2 - y1)))
         elif self.puzzle.type_id in {"wortgeflecht", "wortspur"}:
             zoom = min(1.15, width_zoom)
         elif self.puzzle.type_id == "stromnetz":

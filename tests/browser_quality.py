@@ -213,6 +213,42 @@ def toolbar_icons(page):
         assert abs(x) <= 1.5 and abs(y) <= 1.5, (selector, x, y)
 
 
+def two_state_boards(page):
+    """Click both boards, wait before reporting a last symbol, and solve one by keyboard."""
+    for kind, first, symbols in (("binaersystem", 0, "01"), ("kaesekaestchen", 1, "OX")):
+        choose(page, kind, seed="5", level="Mittel")
+        game_ready(page, kind)
+        puzzle = generate(kind, 5, "mittel")
+        board = page.locator(".tk-role-board")
+        error, success = page.locator(".tk-role-error"), page.locator(".tk-role-success")
+
+        def click(key, times):
+            surface = board.locator(".tk-canvas-surface")
+            for _ in range(times):
+                x, y = rect_center(canvas_items(board, f"two-state-cell:{key}")[0], surface.bounding_box())
+                page.mouse.click(x, y)
+
+        clicks = lambda value: 1 if value == first else 2
+        if kind == "binaersystem":
+            assert board.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        # Finish on a cell that needs a second click.
+        cells = sorted(puzzle.editable, key=lambda key: clicks(puzzle.solution[key]))
+        for key in cells[:-1]:
+            click(key, clicks(puzzle.solution[key]))
+        status = page.locator(".tk-role-status")
+        expect(status).to_contain_text(f"{len(cells)-1} von {len(cells)}")
+        if puzzle.analysis["unique"]:
+            click(cells[-1], 1)
+            expect(status).to_contain_text("Letzte Eingabe")
+            page.wait_for_timeout(500)
+            expect(page.locator("#game-page")).not_to_contain_text("noch 1 Fehler vorhanden")
+            click(cells[-1], 1)
+        else:
+            click(cells[-1], 2)
+        expect(success).to_be_visible()
+    print("Browser: Binärsystem und Käsekästchen per Klick gelöst", flush=True)
+
+
 def catalog_tools(page, url):
     """Search, filters, several saved games, number keys, assumption, share link and daily puzzle."""
     cards = page.locator(".puzzle-card")
@@ -227,7 +263,10 @@ def catalog_tools(page, url):
     search.fill("")
     expect(page.locator("#puzzle-categories button")).to_have_count(10)
     page.locator('[data-category="long"]').tap()
-    expect(cards).to_have_count(14)
+    expect(cards).to_have_count(15)
+    page.locator('[data-category="versus"]').tap()
+    expect(cards.filter(has_text="Reversi")).to_have_count(1)
+    expect(cards.filter(has_text=re.compile("Farbfolge|Symbolduell"))).to_have_count(0)
     page.locator('[data-category="all"]').tap()
     size = page.viewport_size
     for width in (320, 360, 700, 900, 1100, 1440):
@@ -1345,6 +1384,7 @@ def main():
                 finally:
                     context.close()
                 toolbar_icons(page)
+                two_state_boards(page)
                 pentomino_desktop(page)
                 page.set_viewport_size({"width": 390, "height": 850})
                 cancellation(page)

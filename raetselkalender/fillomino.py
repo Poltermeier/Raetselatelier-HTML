@@ -2,9 +2,26 @@
 from functools import lru_cache
 import random
 
-from .placement_puzzles import adjacency, bits
+from .placement_puzzles import ORTHOGONAL
 from .puzzle import LogicalProofMissing, Puzzle
 from .solver import Model
+
+
+def bits(mask):
+    while mask:
+        bit = mask & -mask
+        yield bit.bit_length()-1
+        mask ^= bit
+
+
+@lru_cache(maxsize=8)
+def adjacency(size):
+    rows = []
+    for cell in range(size*size):
+        r, c = divmod(cell, size)
+        rows.append(tuple((r+dr)*size+c+dc for dr, dc in ORTHOGONAL
+                          if 0 <= r+dr < size and 0 <= c+dc < size))
+    return tuple(rows)
 
 
 @lru_cache(maxsize=4)

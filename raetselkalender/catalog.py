@@ -42,7 +42,7 @@ from .classic_puzzles import VERSIONED_GRIDS, arithmetic_chaos, divisions, magic
 from .new_puzzles import distance, sum_product, twiddle
 from .friedman import friedman
 from .fillomino import fillomino
-from .placement_puzzles import chess_placement, harakiri, water
+from .placement_puzzles import chess_placement, harakiri
 from .spatial_puzzles import SPATIAL_TITLES, aquarium, battleships, galaxies
 from .network_puzzles import NETWORK_TITLES, TOPOLOGY_FAMILIES, power_grid, topology
 from .switch_matrix import switch_matrix
@@ -104,7 +104,6 @@ CATALOG = [
     PuzzleType("schaltmatrix", "Schaltmatrix", switch_matrix),
     PuzzleType("distance", "Distanz", distance),
     PuzzleType("fillomino", "Fillomino", fillomino),
-    PuzzleType("h2o", "H₂O", water),
     PuzzleType("harakiri", "Harakiri", harakiri),
     PuzzleType("schachaufstellung", "Schachaufstellung", chess_placement),
     PuzzleType("friedman-zahlen", "Friedman Zahlen", friedman),
@@ -198,7 +197,6 @@ CATALOG = [
 ]
 BY_ID = {p.id: p for p in CATALOG}
 BY_ID["distanz"] = BY_ID["distance"]
-BY_ID["h20"] = BY_ID["h2o"]
 BY_ID["karakiri"] = BY_ID["harakiri"]
 BY_ID["wordle"] = BY_ID["wortspur"]
 BY_ID["spelling-bee"] = BY_ID["buchstabenwerkstatt"]

@@ -3,11 +3,12 @@ import tkinter as tk
 
 INK = "#233a32"
 ACCENT = "#27644c"
+LAST_SYMBOL_MS = 1500
 
 
 class ClickBoardUI:
     def is_click_board(self):
-        return bool(self.puzzle and (self.puzzle.type_id in ("kistenguck", "pontifex-hashikake", "camping", "nonogramm", 'kaesekaestchen', 'osternest-sudoku')
+        return bool(self.puzzle and (self.puzzle.type_id in ("kistenguck", "pontifex-hashikake", "camping", "nonogramm", 'binaersystem', 'kaesekaestchen', 'osternest-sudoku')
             or self.puzzle.view['kind'] in ('routes','matrix','cats','mines','binary-symbols','treasure','picture-nonogram')))
 
     def register_click_value(self, key):
@@ -33,14 +34,16 @@ class ClickBoardUI:
             self.paint_camping()
         elif self.puzzle.type_id == "nonogramm" or self.puzzle.view["kind"] == "picture-nonogram":
             self.paint_nonogram()
-        elif self.puzzle.type_id == 'kaesekaestchen':
-            self.paint_cheese()
+        elif self.is_two_state_board():
+            self.paint_two_state()
         elif self.puzzle.type_id == 'osternest-sudoku':
             self.paint_nest()
         else:
             self.paint_hashi()
 
     def on_click_board_change(self):
+        self.cancel_validation()
+        cycled, self.cycled_key = self.cycled_key, None
         values, invalid = {}, []
         for key, var in self.vars.items():
             try:
@@ -61,10 +64,13 @@ class ClickBoardUI:
             self.dismiss_error(reset=True)
             self.status.configure(text="Ungültiger Wert im Diagramm.", foreground="#9a3c30")
             return
-        if self.puzzle.type_id == 'kaesekaestchen':
+        if self.is_two_state_board():
             count = sum(bool(var.get()) for var in self.vars.values())
             ready = count == len(self.vars)
-            progress = f'{count} von {len(self.vars)} Kästchen ausgefüllt · klicken für X oder O.'
+            progress = (self.discovery_text(f"{count} von {len(self.vars)} Feldern ausgefüllt · klicken für 0 oder 1.",
+                                            f"{count} of {len(self.vars)} cells filled · click for 0 or 1.")
+                        if self.puzzle.type_id == "binaersystem" else
+                        f'{count} von {len(self.vars)} Kästchen ausgefüllt · klicken für X oder O.')
         elif self.puzzle.type_id == "nonogramm":
             count = sum(values.values())
             target = sum(sum(hint) for hint in self.puzzle.view['row_hints'])
@@ -90,8 +96,18 @@ class ClickBoardUI:
         state, wrong = self.puzzle.check(values)
         if state == "correct":
             self.show_success()
+        elif cycled is not None and wrong == [cycled]:
+            self.wait_for_last_symbol()
         else:
             self.show_error_count(len(wrong))
+
+    def wait_for_last_symbol(self):
+        """The only mistake is the cell just clicked, so another click may follow."""
+        self.hide_success()
+        self.dismiss_error(reset=True)
+        self.error_count = None
+        self.status.configure(text="Letzte Eingabe vervollständigen …", foreground=INK)
+        self.validation_job = self.root.after(LAST_SYMBOL_MS, self.on_change)
 
     def toggle_click_solution(self):
         if not self.showing_solution:

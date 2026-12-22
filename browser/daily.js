@@ -4,7 +4,7 @@
 const types = `sudoku gleisbau wortgeflecht slitherlink nonogramm shikaku binaersystem kakuro-sudoku numberlink wortspur
     aquarium killer-sudoku camping pontifex-hashikake suguru minesweeper kropki-sudoku suchsel hitori mini-sudoku
     country-road battleships denk-denk spiral-galaxien hidato tatami fillomino windrose formen-sudoku abknicker
-    strassen ripple-effect kistenguck bienensudoku lichtstrahl katzensuche magisches-quadrat h2o crossie
+    strassen ripple-effect kistenguck bienensudoku lichtstrahl katzensuche magisches-quadrat schachaufstellung crossie
     osternest-sudoku balkenwaage`.split(/\s+/);
 export const firstDay = "2026-12-01";
 const storageKey = "simons-raetselatelier.daily";

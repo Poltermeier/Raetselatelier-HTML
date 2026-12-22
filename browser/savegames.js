@@ -56,7 +56,10 @@ export const savegames = {
     },
     load(known) {
         const saved = read("savegames");
-        index = (Array.isArray(saved) ? saved : []).filter((item) => known.has(item?.id)).slice(0, limit);
+        const entries = Array.isArray(saved) ? saved : [];
+        index = entries.filter((item) => known.has(item?.id)).slice(0, limit);
+        // Games of a type that has left the catalog cannot be opened again.
+        for (const { id } of entries.filter((item) => item?.id && !known.has(item.id))) forget(id);
         // Earlier versions kept a single game under another key.
         const single = read("checkpoint");
         const id = single && currentPuzzleId(single.id);

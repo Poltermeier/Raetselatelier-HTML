@@ -56,11 +56,6 @@ export const moveLessons = {
         [1,{1:"2"}, "Verbinde 1 und 3 über die obere Lücke.", "Connect 1 and 3 through the upper gap."],
         [4,{4:"5"}, "Schließe jetzt die Lücke zwischen 4 und 6.", "Now bridge 4 and 6."],
     ], "Jede Zahl hat Anschluss an die nächste. Auch ein diagonaler Schritt wäre erlaubt.", "Each number touches the next. Diagonal steps are allowed too."],
-    h2o: ["H · H/· ■ ·", [
-        [1,{1:"O"}, "Setze O auf das Feld, das beide H über eine Kante berührt.", "Place O where it shares an edge with both H atoms."],
-        [0,{0:"H✓"}, "Wähle links das erste H, das mit O eine Kante teilt.", "Connect the left H first."],
-        [2,{2:"H✓"}, "Wähle das zweite freie H.", "Choose the remaining H."],
-    ], "Jedes H ist genau einmal gebunden. Ein O braucht genau zwei H.", "Each H is used once. An O needs exactly two H atoms."],
     camping: ["🌳 · · 🌳/· · · ·", [
         [4,{4:"⛺"}, "Beide Zelte stehen unten. Setze das erste direkt unter den linken Baum.", "Both tents go below. Place the first under the left tree."],
         [7,{7:"⛺"}, "Setze das zweite am anderen Baum, ohne das erste Zelt zu berühren.", "Place the second beside the other tree without touching the first tent."],

@@ -274,6 +274,77 @@ class HistorySessions(unittest.TestCase):
                 self.assertIsNone(app.branch_state)
 
 
+class TwoStateSessions(unittest.TestCase):
+    def fill(self, name, wrong=0):
+        """Fill the board from the solution and leave the last cells with the other value."""
+        puzzle = load(name)
+        keys = list(puzzle.editable)
+        for index, key in enumerate(keys):
+            value = puzzle.solution[key] ^ (index >= len(keys)-wrong)
+            app.change_two_state(key, str(value))
+        return keys
+
+    def test_clicks_follow_the_same_order_and_keep_notes_apart(self):
+        for name, order in (("binaersystem", "01"), ("kaesekaestchen", "10")):
+            with self.subTest(name=name):
+                key = load(name).editable[0]
+                r, c = map(int, key.split(","))
+                left, top, step = app.two_state_geometry
+                seen = []
+                for _ in range(3):
+                    app.click_two_state(point(left+(c+.5)*step, top+(r+.5)*step))
+                    seen.append(app.vars[key].get())
+                self.assertEqual(seen, [*order, ""])
+                app.toggle_notes()
+                notes = []
+                for _ in range(4):
+                    app.change_two_state(key)
+                    notes.append(app.note_vars[key].get())
+                self.assertEqual(notes[-1], "")
+                self.assertEqual(len(set(notes)), 4)
+                self.assertEqual(app.vars[key].get(), "")
+
+    def test_a_single_mistake_in_the_last_cell_waits(self):
+        for name in ("binaersystem", "kaesekaestchen"):
+            with self.subTest(name=name):
+                last_key = self.fill(name, 1)[-1]
+                self.assertTrue(app.puzzle.analysis["unique"])
+                self.assertFalse(app.error_visible)
+                self.assertIsNotNone(app.validation_job)
+                tk._timers[app.validation_job]()
+                self.assertTrue(app.error_visible)
+                self.assertEqual(app.error_count, 1)
+                app.change_two_state(last_key, str(app.puzzle.solution[last_key]))
+                self.assertTrue(app.success_visible)
+                self.assertFalse(app.error_visible)
+
+    def test_other_mistakes_are_reported_at_once(self):
+        self.fill("binaersystem", 2)
+        self.assertTrue(app.error_visible)
+        self.assertEqual(app.error_count, 2)
+        keys = self.fill("binaersystem")
+        self.assertTrue(app.success_visible)
+        first, last_key = keys[0], keys[-1]
+        app.change_two_state(last_key, "")
+        app.change_two_state(first, str(1-app.puzzle.solution[first]))
+        app.change_two_state(last_key, str(app.puzzle.solution[last_key]))
+        self.assertTrue(app.error_visible)
+        self.assertEqual(app.error_count, 1)
+
+    def test_keyboard_and_undo_cancel_the_wait(self):
+        load("binaersystem")
+        key("<Right>")
+        cell = app.two_state_cursor
+        key("<KeyPress-1>")
+        self.assertEqual(app.vars[cell].get(), "1")
+        key("<BackSpace>")
+        self.assertEqual(app.vars[cell].get(), "")
+        self.fill("binaersystem", 1)
+        app.undo_last()
+        self.assertIsNone(app.validation_job)
+        self.assertFalse(app.error_visible)
+
+
 class PadSessions(unittest.TestCase):
     def test_direct_pad_counts_notes_and_delete(self):
         puzzle = load("sudoku")

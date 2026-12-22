@@ -35,7 +35,7 @@ SPECIAL_HINTS = {
     "schaltmatrix": "switch_hint", "rotate-rings": "rings_hint",
     "fillomino": "fillomino_hint", "kombinationsschloss": "lock_hint",
     "breite-plus-hoehe": "rectangle_hint", "shikaku": "rectangle_hint",
-    "h2o": "placement_hint", "twiddle": "twiddle_hint",
+    "twiddle": "twiddle_hint",
     "jump-puzzle": "jump_hint", "pfeil-labyrinth": "jump_hint", "schach-labyrinth": "jump_hint",
     "schachraetsel": "best_move_hint", "optimal-umgefuellt": "pour_hint",
     "gruppen": "group_hint", "ermittlungsakte": "next_case_tip",
@@ -68,7 +68,6 @@ HINT_ORIENTATION = {
     "kombinationsschloss": "Kombiniere die Ziffernsumme und die Reihenfolge mit den Rückmeldungen der Testcodes.",
     **dict.fromkeys(("breite-plus-hoehe", "shikaku"),
                    "Beginne bei einer Zahl mit wenig Platz. Welche Rechtecke passen zwischen Rand, Grenzen und andere Zahlen?"),
-    "h2o": "Suche ein H mit wenigen freien Nachbarfeldern. An welchem möglichen O gäbe es noch ein zweites H?",
     "schachaufstellung": "Beginne bei Zahlenfeldern mit null offenen Angriffen. Welche Richtungen sind für die übrigen Figuren ausgeschlossen?",
     "twiddle": "Vergleiche die Lage einer Zahl mit ihrem Zielfeld. Welcher Drehblock bringt sie näher ans Ziel?",
     **dict.fromkeys(("jump-puzzle", "pfeil-labyrinth", "schach-labyrinth"),
@@ -105,7 +104,7 @@ HINT_ORIENTATION = {
 }
 
 REVIEW_TYPES = (MODEL_HINTS - {"bild-nonogramm"}) | SPATIAL_TITLES.keys() | NETWORK_TITLES.keys() | {
-    "distance", "summe-produkt", "fillomino", "gleisbau", "h2o", "schachaufstellung",
+    "distance", "summe-produkt", "fillomino", "gleisbau", "schachaufstellung",
     "kombinationsschloss", "breite-plus-hoehe", "shikaku",
     "einsteinraetsel", "luegnerdorf", "zeitliniendetektiv", "balkenwaage",
     "zahlenaussage", "fehlende-zahl", "gemeinsamer-teiler",

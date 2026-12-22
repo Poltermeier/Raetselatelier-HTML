@@ -25,7 +25,7 @@ from raetselkalender.hearts import HeartsMatch
 from raetselkalender.mahjong import blockers, mahjong_move
 from raetselkalender.new_puzzles import rotate_block
 from raetselkalender.paired_maze import MAZE_TITLES, generate_maze
-from raetselkalender.placement_puzzles import valid_chess_placement, valid_water_placement
+from raetselkalender.placement_puzzles import valid_chess_placement
 
 
 FAST = {"wettlogik", "regelmutation", "widerspruchsmechanik", "unzuverlaessiger-solver", "zahlenfolge", "zahlenlabyrinth", "gemeinsamer-teiler", "fehlende-zahl",
@@ -70,8 +70,6 @@ def validate(puzzle):
         return board == v["target"]
     if kind == "friedman-zahlen":
         return puzzle.check_expression(puzzle.result)[0] == "correct"
-    if kind == "h2o":
-        return valid_water_placement(v["size"], v["hydrogen"], puzzle.solution)
     if kind == "schachaufstellung":
         return valid_chess_placement(v["size"], v["clues"], puzzle.solution)
     if kind == "freecell":

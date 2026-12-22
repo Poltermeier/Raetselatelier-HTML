@@ -91,6 +91,10 @@ class NotesUI:
         if self.puzzle and self.puzzle.view['kind']=='routes':
             self.status.configure(text='Notizen aktiv · Kanten oder Zwischenräume anklicken zum Durchstreichen.',foreground=ACCENT)
             return
+        if self.puzzle and self.puzzle.type_id == "binaersystem":
+            self.status.configure(text=self.discovery_text("Notizen aktiv · Klicke freie Felder für 0, 1 oder beide an.",
+                                                           "Notes on · Click empty cells for 0, 1 or both."), foreground=ACCENT)
+            return
         if self.puzzle and self.puzzle.type_id == 'kaesekaestchen':
             self.status.configure(text='Notizen aktiv · Freie Felder anklicken für X, O oder X,O. Erneut auf Notizen klicken beendet den Modus.', foreground=ACCENT)
             return

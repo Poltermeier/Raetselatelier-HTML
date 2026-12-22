@@ -2,15 +2,15 @@ import { currentPuzzleId, onesId } from "./puzzle-ids.js";
 import { renderSimulation, setSimulation } from "./decision-simulation.js?v=22";
 import { notepad } from "./notepad.js?v=23";
 import puzzles from "./catalog-data.js?v=24";
-import { preview } from "./previews.js?v=22";
+import { preview } from "./previews.js?v=23";
 import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=38";
 import { englishRules } from "./game-rules.js?v=41";
 import { cancelGeneration, openSettings, openShared, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=91";
 import { miniPuzzleFor } from "./tutorial-examples.js?v=38";
 import { renderSteps, stepsFor } from "./tutorial-steps.js?v=5";
 import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, typeProgress, updatePlayClock, useAssistance } from "./statistics.js?v=35";
-import { dailyPuzzle, dateOf, firstDay, isPlayable, recordDay, solvedDays, streak, today } from "./daily.js?v=1";
-import { savegames } from "./savegames.js?v=1";
+import { dailyPuzzle, dateOf, firstDay, isPlayable, recordDay, solvedDays, streak, today } from "./daily.js?v=2";
+import { savegames } from "./savegames.js?v=2";
 import { searchPuzzles } from "./search.js?v=1";
 import { readShareLink, shareUrl } from "./share.js?v=1";
 
@@ -153,7 +153,7 @@ function renderCatalog() {
         meta.className = "card-meta";
         const tags = document.createElement("span");
         tags.className = "card-tags";
-        tags.textContent = puzzle.tags.filter((tag) => tag !== "long").map((tag) => pick(categories[tag])).join(" · ");
+        tags.textContent = puzzle.tags.filter((tag, index) => tag !== "long" || index === 0).map((tag) => pick(categories[tag])).join(" · ");
         const time = document.createElement("span");
         time.className = "card-time";
         time.textContent = estimate(puzzle);

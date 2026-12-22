@@ -17,6 +17,7 @@ class FeedbackUI:
     def setup_feedback(self):
         self.validation_job = None
         self.input_key = None
+        self.cycled_key = None
         self.input_open = False
         self.input_idle_ms = 650
         self.confetti_job = None

@@ -18,7 +18,7 @@ from .workshop_games import shift_board
 RED, PALE_RED, BLUE = "#a62531", "#ffe6e7", "#17619b"
 MARK = "assist-error"
 TIP = "assist-tip"
-CELL_TAGS = ("box-cell", "camping-cell", "cheese-cell", "nest-cell", "mine-cell", "symbol-cell", "cell")
+CELL_TAGS = ("box-cell", "camping-cell", "two-state-cell", "nest-cell", "mine-cell", "symbol-cell", "cell")
 MODEL_ACTIVITIES = {"circuit", "pipes"}
 
 
@@ -219,11 +219,10 @@ class AssistanceUI:
             for edge in self.borders - self.solution_borders():
                 self.outline_assist(self.canvas.coords(self.border_items[edge]), line=True)
                 count += 1
-        elif mode in ("h2o", "schachaufstellung"):
+        elif mode == "schachaufstellung":
             for key, value in self.activity_state["placed"].items():
                 if p.solution.get(key) != value:
-                    cell = key if mode == "h2o" else value
-                    self.mark_hint_target("placement-cell", cell, hint=False)
+                    self.mark_hint_target("placement-cell", value, hint=False)
                     count += 1
         elif mode == "einsteinraetsel":
             wrong_pairs = self.wrong_einstein_marks()

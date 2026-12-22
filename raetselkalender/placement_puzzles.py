@@ -1,6 +1,5 @@
-"""Unique placements for Harakiri, H₂O and Schachaufstellung."""
+"""Unique placements for Harakiri and Schachaufstellung."""
 from functools import lru_cache
-from itertools import combinations
 import random
 
 from .puzzle import LogicalProofMissing, Puzzle
@@ -10,23 +9,6 @@ PIECES = ("D", "T", "L", "S", "K")
 PIECE_NAMES = {"K": "König", "D": "Dame", "T": "Turm", "L": "Läufer", "S": "Springer"}
 ORTHOGONAL = ((-1, 0), (1, 0), (0, -1), (0, 1))
 DIAGONAL = ((-1, -1), (-1, 1), (1, -1), (1, 1))
-
-
-def bits(mask):
-    while mask:
-        bit = mask & -mask
-        yield bit.bit_length()-1
-        mask ^= bit
-
-
-@lru_cache(maxsize=8)
-def adjacency(size):
-    rows = []
-    for cell in range(size*size):
-        r, c = divmod(cell, size)
-        rows.append(tuple((r+dr)*size+c+dc for dr, dc in ORTHOGONAL
-                          if 0 <= r+dr < size and 0 <= c+dc < size))
-    return tuple(rows)
 
 
 def harakiri(seed, difficulty):
@@ -56,82 +38,6 @@ def harakiri(seed, difficulty):
     puzzle = Puzzle("harakiri", "Harakiri", rules, model, solution, givens, {"kind": "harakiri"}, seed, difficulty)
     puzzle.certify()
     return puzzle
-
-
-def water_options(size, hydrogen):
-    neighbors = adjacency(size)
-    pool = set(hydrogen)
-    return [(center, a, b) for center in range(size*size) if center not in pool
-            for a, b in combinations(sorted(n for n in neighbors[center] if n in pool), 2)]
-
-
-def valid_water_placement(size, hydrogen, placed):
-    allowed = set(water_options(size, hydrogen))
-    remaining = set(hydrogen)
-    for center, pair in placed.items():
-        a, b = sorted(pair)
-        if (int(center), a, b) not in allowed or a not in remaining or b not in remaining:
-            return False
-        remaining.difference_update((a, b))
-    return not remaining
-
-
-def water_solutions(size, hydrogen, limit=2):
-    options = {cell: [] for cell in hydrogen}
-    for center, a, b in water_options(size, hydrogen):
-        h_mask = (1 << a) | (1 << b)
-        candidate = (center, a, b, h_mask)
-        options[a].append(candidate)
-        options[b].append(candidate)
-    found = []
-
-    def visit(remaining, oxygens, chosen):
-        if not remaining:
-            found.append(tuple(sorted(chosen)))
-            return
-        variants = min(([entry for entry in options[cell]
-                         if remaining & entry[3] == entry[3] and not oxygens & (1 << entry[0])]
-                        for cell in bits(remaining)), key=len)
-        for center, a, b, mask in variants:
-            visit(remaining ^ mask, oxygens | (1 << center), (*chosen, (center, a, b)))
-            if len(found) >= limit:
-                return
-
-    visit(sum(1 << cell for cell in hydrogen), 0, ())
-    return found
-
-
-def water(seed, difficulty):
-    rng = random.Random(seed)
-    size, amount = (5, 5) if difficulty == "mittel" else (6, 7)
-    triples = [(center, a, b) for center, near in enumerate(adjacency(size))
-               for a, b in combinations(sorted(near), 2)]
-    straight = {triple for triple in triples if 2*triple[0] == triple[1]+triple[2]}
-    for _ in range(900):
-        unused = set(range(size*size))
-        selected = []
-        for _ in range(amount):
-            possible = [(o, a, b) for o, a, b in triples if o in unused and a in unused and b in unused]
-            if not possible:
-                break
-            preferred = [triple for triple in possible if triple in straight] if rng.random() < .55 else []
-            o, a, b = rng.choice(preferred or possible)
-            selected.append((o, a, b))
-            unused.difference_update((o, a, b))
-        if len(selected) != amount:
-            continue
-        hydrogen = sorted(cell for _, a, b in selected for cell in (a, b))
-        solutions = water_solutions(size, hydrogen)
-        if len(solutions) == 1:
-            break
-    else:
-        raise LogicalProofMissing("Keine eindeutige H₂O-Anordnung gefunden.")
-    solution = {str(o): (a, b) for o, a, b in solutions[0]}
-    rules = ("Verbinde jedes H genau einmal. Wähle zunächst ein leeres Feld als O, dann zwei direkt benachbarte H. "
-             "Die Verbindungen verlaufen waagerecht oder senkrecht. Tippe erneut auf ein fertiges O, um das Molekül zu entfernen.")
-    return Puzzle("h2o", "H₂O", rules, Model({}, []), solution, {},
-                  dict(kind="activity", mode="h2o", size=size, hydrogen=hydrogen), seed, difficulty,
-                  analysis=dict(unique=True, solution_method="exact_molecule_cover"))
 
 
 @lru_cache(maxsize=4)

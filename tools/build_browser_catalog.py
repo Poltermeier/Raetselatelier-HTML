@@ -60,7 +60,7 @@ def build():
         rows[id_] = {
             "id": id_,
             "title": [titles[id_], title],
-            "tags": tags.split(",") + (["long"] if id_ in long_games else []),
+            "tags": list(dict.fromkeys(tags.split(",") + (["long"] if id_ in long_games else []))),
             "minutes": list(map(int, minutes.split("–"))),
             **dict(zip(("rules", "question", "correct", "other"), zip(lesson[::2], lesson[1::2]), strict=True)),
         }

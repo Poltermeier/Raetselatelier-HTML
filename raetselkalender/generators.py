@@ -149,7 +149,7 @@ def binary(seed: int, difficulty: str) -> Puzzle:
     solution = binary_grid(rng, rows, cols)
     givens = reduce_givens(model, solution, rng, 36 if difficulty == "mittel" else 30)
     return finish("binaersystem", "Binärsystem",
-        "Trage 0 oder 1 ein. Jede Zeile enthält sechs Nullen und sechs Einsen, "
+        "Klicke ein Feld an für 0, dann 1, dann wieder leer. Jede Zeile enthält sechs Nullen und sechs Einsen, "
         "jede Spalte drei Nullen und drei Einsen. "
         "Nie stehen drei gleiche Ziffern direkt hintereinander. Keine zwei Zeilen und "
         "keine zwei Spalten sind identisch.",

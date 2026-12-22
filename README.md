@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **132 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **131 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -21,7 +21,7 @@ Webport des Rätselkalender-Generators mit **132 spielbaren Rätsel- und Spielty
 - **Aquarium** · Fülle die einzelnen Becken bis zu einem waagerechten Wasserstand.
 - **Battleships** · Ordne die Schiffe im Raster an.
 - **Beziehungskiste** · Trage die Ziffern 1–9 je einmal in die Kreise ein.
-- **Binärsystem** · Setze Nullen und Einsen.
+- **Binärsystem** · Setze Nullen und Einsen per Klick.
 - **Breite Plus Höhe** · Unterteile das Raster in Rechtecke.
 - **Camping** · Ordne jedem Baum ein waagerecht oder senkrecht benachbartes Zelt zu.
 - **Country Road** · Zeichne eine einzige Schleife, die jede Region genau einmal besucht.
@@ -36,7 +36,6 @@ Webport des Rätselkalender-Generators mit **132 spielbaren Rätsel- und Spielty
 - **Harakiri** · Trage jede Zahl genau einmal pro Ring und pro Gerade durch den Mittelpunkt ein.
 - **Hidato** · Bilde eine durchgehende Zahlenkette.
 - **Hitori** · Schwärze Wiederholungen in Zeilen und Spalten.
-- **H₂O** · Wähle ein freies Feld als O und verbinde es mit zwei waagerecht oder senkrecht benachbarten H.
 - **Jump Puzzle** · Erreiche das Ziel mit den erlaubten Sprüngen und suche einen möglichst kurzen Weg.
 - **Katzensuche** · Platziere Katzen mithilfe der Zeilen-, Spalten- und Gebietshinweise.
 - **Kistenguck** · Platziere Kisten auf freien Feldern.

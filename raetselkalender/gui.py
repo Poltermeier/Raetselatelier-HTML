@@ -657,12 +657,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.canvas.unbind("<Button-1>")
         self.canvas.unbind("<Double-Button-1>")
         self.canvas.unbind("<Button-3>")
-        for key in ("r","R","m","M"):self.canvas.unbind(f"<KeyPress-{key}>")
+        for key in ("r","R","m","M","0","1","x","X","o","O"):self.canvas.unbind(f"<KeyPress-{key}>")
         self.canvas.unbind("<B1-Motion>")
         self.canvas.unbind("<ButtonRelease-1>")
         self.canvas.unbind("<Motion>")
         self.canvas.unbind("<Leave>")
-        for sequence in ("<Left>", "<Right>", "<Up>", "<Down>", "<KeyPress-space>", "<Return>"):
+        for sequence in ("<Left>", "<Right>", "<Up>", "<Down>", "<KeyPress-space>", "<Return>", "<BackSpace>", "<Delete>"):
             self.canvas.unbind(sequence)
         self.canvas.configure(cursor="")
         self.vars = {}
@@ -721,8 +721,8 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.render_camping()
         elif p.type_id == "kistenguck":
             self.render_boxes()
-        elif view['kind'] == 'cheese':
-            self.render_cheese()
+        elif self.is_two_state_board():
+            self.render_two_state()
         elif view['kind'] == 'nest':
             self.render_nest()
         elif view['kind'] in ('cats','matrix'):

@@ -226,7 +226,6 @@ Beginne die Kette am markierten Kreis.|Start the chain at the highlighted circle
 Vergleiche von dort zuerst die kürzeren Abstände zu noch freien Kreisen.|From there, compare the shorter distances to the empty circles first.
 Verschiebe die markierte Karte auf den markierten Zielstapel.|Move the highlighted card onto the highlighted foundation.
 Verwende das Zwischenergebnis zusammen mit den übrigen Zahlen.|Use the intermediate result with the remaining numbers.
-Die markierten H lassen sich nur über das markierte freie Feld verbinden.|The highlighted hydrogen atoms can only connect through the highlighted blank cell.
 Setze dort O.|Put O there.
 Weiße Zahlen dürfen sich dort nicht wiederholen, schwarze Felder dürfen sich nicht berühren.|Unshaded numbers cannot repeat there and shaded cells cannot share edges.
 Das markierte Zahlenfeld wird weiß gelassen.|Leave the highlighted number unshaded.
@@ -480,7 +479,6 @@ const templates = `
 {n} von {total} Teilen gelegt.|{n} of {total} pieces placed.
 {n} von {total} Katzen gesetzt.|{n} of {total} cats placed.
 {n} von {total} Zuordnungen gesetzt.|{n} of {total} matches entered.
-{n} von {total} Molekülen verbunden.|{n} of {total} molecules connected.
 {n} von {total} Kästchen ausgefüllt|{n} of {total} cells filled
 {n} von {total} Eigenschaften einem Haus zugeordnet.|{n} of {total} attributes matched to a house.
 {n} von {total} Karten auf den Zielstapeln.|{n} of {total} cards on the foundations.
