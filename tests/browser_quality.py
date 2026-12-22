@@ -1,5 +1,6 @@
 """Playwright smoke tests and layout regressions for the shipped browser runtime."""
 import argparse
+from base64 import b64encode
 import json
 import math
 from functools import partial
@@ -183,6 +184,33 @@ def track_and_lattice(page):
     expect(page.locator("#stats-types")).to_contain_text("2 /")
     page.locator("#statistics-close").click()
     print("Browser: Gleisbau und Wortgeflecht gelöst", flush=True)
+
+
+def toolbar_icons(page):
+    """Measure the drawn pixels. The icons are pseudo-elements without their own boxes."""
+    page.set_viewport_size({"width": 360, "height": 850})
+    choose(page, "sudoku", level="Mittel")
+    game_ready(page, "sudoku")
+    for selector in ("#game-tool-undo button", "#game-tool-redo button", "#game-tool-notes button",
+                     ".game-menu:has(#game-help) > summary", ".game-menu:has(#game-more) > summary"):
+        image = b64encode(page.locator(selector).screenshot(animations="disabled")).decode()
+        x, y = page.evaluate("""async data => {
+            const image = new Image();
+            image.src = "data:image/png;base64," + data;
+            await image.decode();
+            const canvas = new OffscreenCanvas(image.width, image.height), draw = canvas.getContext("2d");
+            draw.drawImage(image, 0, 0);
+            const pixels = draw.getImageData(0, 0, image.width, image.height).data;
+            const at = (x, y) => pixels[4 * (y * image.width + x)];
+            const base = at(8, 8), xs = [], ys = [];
+            // Leave out the button border.
+            for (let y = 5; y < image.height - 5; y++) for (let x = 5; x < image.width - 5; x++)
+                if (Math.abs(at(x, y) - base) > 30) { xs.push(x); ys.push(y); }
+            const offset = (values, size) => (Math.min(...values) + Math.max(...values) + 1 - size) / 2;
+            return [offset(xs, image.width), offset(ys, image.height)];
+        }""", image)
+        print(f"Symbol {selector}: {x:+.1f} / {y:+.1f} px", flush=True)
+        assert abs(x) <= 1.5 and abs(y) <= 1.5, (selector, x, y)
 
 
 def catalog_tools(page, url):
@@ -1300,6 +1328,7 @@ def main():
                     catalog_tools(fresh, url)
                 finally:
                     context.close()
+                toolbar_icons(page)
                 pentomino_desktop(page)
                 page.set_viewport_size({"width": 390, "height": 850})
                 cancellation(page)
