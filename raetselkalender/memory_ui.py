@@ -15,8 +15,8 @@ RULES = {
         "Beim ersten falschen Feld endet die Runde. Mit der Stufe kommen Zahlen dazu und die Zeit wird kürzer."),
     "memory": (
         "Nach dem Start siehst du alle Karten für kurze Zeit. Danach drehst du immer zwei Karten um. Gleiche Symbole "
-        "bleiben offen, verschiedene werden wieder verdeckt. Die Partie endet, wenn alle Paare offen liegen. Mit der "
-        "Stufe kommen Karten dazu und die Zeit wird kürzer."),
+        "bleiben offen, verschiedene werden wieder verdeckt. Die Partie endet, wenn alle Paare offen liegen. "
+        "Höhere Stufen haben mehr Karten und zeigen sie etwas länger."),
     "was-fehlt": (
         "Merke dir nach dem Start die Symbole. Danach siehst du sie ohne eines oder zwei davon wieder. Wähle unten "
         "aus, was fehlt. Auf Leicht bleibt die Reihenfolge gleich, ab Mittel ist sie gemischt. Ab Schwer fehlen zwei "
@@ -200,7 +200,8 @@ class MemoryUI:
         middle = (TOP+bottom)/2
         if self.puzzle.type_id == "was-fehlt":
             # Only the upper cards are on the board before the start.
-            middle = TOP-3 + 32*((len(game.shown)+4)//5)
+            columns, size = self.missing_symbol_grid(game)
+            middle = TOP-3 + (size+6)*(-(-len(game.shown)//columns))/2
         self.canvas.coords("memory-start", WIDTH/2, middle)
         self.canvas.itemconfigure("memory-start", state="normal" if game.stage == "ready" else "hidden")
         self.canvas.coords("memory-again", WIDTH/2, bottom+34)
@@ -240,7 +241,7 @@ class MemoryUI:
     def paint_memory_pairs(self, game):
         columns = game.columns
         rows = len(game.cards)//columns
-        size = {3: 74, 4: 68, 5: 58}[columns]
+        size = {4: 68, 5: 68, 6: 58}[rows]
         for card, symbol in enumerate(game.cards):
             row, column = divmod(card, columns)
             matched = card in game.matched
@@ -259,9 +260,14 @@ class MemoryUI:
                            f"{found} of {pairs} pairs · Tries: {game.tries}")
         return message, TOP+rows*(size+6)-6
 
+    @staticmethod
+    def missing_symbol_grid(game):
+        """Columns and tile size. Many symbols need smaller tiles to stay on one phone screen."""
+        return (6, 48) if len(game.shown) > 10 else (5, 58)
+
     def paint_missing_symbols(self, game):
-        size, columns = 58, 5
-        rows = (len(game.shown)+columns-1)//columns
+        columns, size = self.missing_symbol_grid(game)
+        rows = -(-len(game.shown)//columns)
         asked = game.position_symbol
         revealed = game.stage in ("ready", "show") or game.finished
         placing = asked is not None
@@ -274,9 +280,11 @@ class MemoryUI:
                 fill = RIGHT
             if game.finished and len(game.found) == game.missing_count and slot == game.wrong:
                 fill = WRONG
-            self.memory_tile(("slot", slot), column, row, size, fill=fill, symbol=None if hidden else symbol,
+            self.memory_tile(("slot", slot), column, row, size, columns=columns, fill=fill, symbol=None if hidden else symbol,
                              active=placing and slot not in game.placed)
         top = TOP+rows*(size+6)+30
+        # The choices always fit in rows of five.
+        size, columns = 58, 5
         option_rows = len(game.options)//columns
         bottom = top+option_rows*(size+6)-6
         if placing:

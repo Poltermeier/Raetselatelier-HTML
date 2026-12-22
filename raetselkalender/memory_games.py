@@ -18,8 +18,8 @@ class Level(NamedTuple):
 
 LEVELS = {
     "affentest": {"leicht": Level(5, 6), "mittel": Level(7, 5), "schwer": Level(8, 4.5), "experte": Level(10, 4)},
-    "memory": {"leicht": Level(12, 8), "mittel": Level(16, 7), "schwer": Level(20, 6), "experte": Level(30, 5)},
-    "was-fehlt": {"leicht": Level(5, 6), "mittel": Level(7, 5.5), "schwer": Level(9, 5), "experte": Level(10, 4.5)},
+    "memory": {"leicht": Level(12, 6), "mittel": Level(16, 7.5), "schwer": Level(20, 9), "experte": Level(24, 10)},
+    "was-fehlt": {"leicht": Level(7, 6), "mittel": Level(11, 8), "schwer": Level(14, 9.5), "experte": Level(18, 11)},
 }
 
 
@@ -79,7 +79,7 @@ class MemoryPairs(MemoryGame):
     def deal(self, rng, difficulty):
         self.cards = rng.sample(range(SYMBOL_COUNT), self.level.count//2) * 2
         rng.shuffle(self.cards)
-        self.columns = {12: 3, 16: 4, 20: 4, 30: 5}[self.level.count]
+        self.columns = 3 if self.level.count == 12 else 4
         self.open = []
         self.matched = set()
         self.tries = 0

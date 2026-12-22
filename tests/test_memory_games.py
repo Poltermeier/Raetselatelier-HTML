@@ -11,14 +11,18 @@ def started(kind, seed, level):
 
 
 class MemoryGameTests(unittest.TestCase):
-    def test_levels_add_content_and_shorten_the_display(self):
+    def test_levels_add_content_and_leave_less_time_for_each_item(self):
         for kind, levels in LEVELS.items():
             counts = [level.count for level in levels.values()]
             seconds = [level.seconds for level in levels.values()]
             with self.subTest(kind=kind):
                 self.assertEqual(list(levels), ["leicht", "mittel", "schwer", "experte"])
                 self.assertEqual(counts, sorted(set(counts)))
-                self.assertEqual(seconds, sorted(set(seconds), reverse=True))
+                self.assertEqual(seconds, sorted(set(seconds), reverse=kind == "affentest"))
+                each = [level.seconds/level.count for level in levels.values()]
+                self.assertEqual(each, sorted(set(each), reverse=True))
+        self.assertEqual(LEVELS["memory"]["experte"].count, 24)
+        self.assertEqual([level.count for level in LEVELS["was-fehlt"].values()], [7, 11, 14, 18])
 
     def test_seed_repeats_a_round(self):
         for kind, cls in GAMES.items():
