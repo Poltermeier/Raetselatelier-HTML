@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=27";
+import puzzles from "./catalog-data.js?v=28";
 import { translateClue } from "./localized-clues.js?v=2";
 import { translateMessage } from "./game-messages.js?v=12";
 
@@ -119,6 +119,7 @@ export const categories = {
     slide: ["Schieben", "Move and swap"],
     words: ["Wörter", "Words"],
     deduce: ["Schlussfolgern", "Deduce"],
+    memory: ["Merken", "Memorize"],
     versus: ["Gegner", "Play a game"],
     long: ["Längere Denkspiele", "Longer games"],
 };

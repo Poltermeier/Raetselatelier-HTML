@@ -4,7 +4,7 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 
 ## Funktionen
 
-- Suche mit gängigen Zweitnamen und Toleranz für Tippfehler, sieben Kategorien nach Spieltätigkeit, einem Filter für längere Denkspiele, Spielzeitfilter und Vorschaubilder. Gelöste Typen tragen einen Haken. **Noch nie gespielt** blendet bekannte Typen aus. Das Zufallsrätsel kommt aus der aktuellen Auswahl.
+- Suche mit gängigen Zweitnamen und Toleranz für Tippfehler, acht Kategorien nach Spieltätigkeit, einem Filter für längere Denkspiele, Spielzeitfilter und Vorschaubilder. Gelöste Typen tragen einen Haken. **Noch nie gespielt** blendet bekannte Typen aus. Das Zufallsrätsel kommt aus der aktuellen Auswahl.
 - Das **Rätsel des Tages** ist für alle gleich. Ein Kalender zeigt die gelösten Tage. **Mehr → Rätsel teilen** erzeugt einen Link, der genau dieses Rätsel öffnet.
 - Unter **Weiterspielen** liegen bis zu zehn Spielstände, je Rätseltyp einer. Die Startseite zeigt außerdem Favoriten und Katalogeinträge in alphabetischer Reihenfolge. Favoriten, Spielstatistik und unterstützte Spielstände bleiben lokal im Browser gespeichert. Laufende Botpartien, zeitbasierte Spiele, die beiden längeren Labyrinthe und FreeCell lassen sich im selben Tab fortsetzen.
 - Am Spielfeld stehen je nach Rätsel Notizen, Rückgängig, Wiederholen und zweistufige Tipps zur Verfügung. Bei Logikrätseln wie Sudoku oder Slitherlink merkt sich **Mehr → Annahme testen** einen Zwischenstand, zu dem du zurückkehren kannst. Zahlenraster haben Zifferntasten mit den noch fehlenden Ziffern. Linien und Brücken lassen sich auch mit Pfeiltasten und Leertaste zeichnen. **Titel und Regeln** lassen sich für mehr Spielfeldfläche aus- und wieder einblenden. Das Atelier merkt sich die Wahl je Rätseltyp. Auf kleinen Bildschirmen lässt sich die Werkzeugleiste unter **Mehr** fixieren. Die Anzeige falscher Eingaben ist für geeignete eindeutige Rätsel verfügbar. Auf breiten Spielfeldern weist ein Hinweis auf seitlich verbleibende Felder hin, sobald der sichtbare Bereich bearbeitet ist.
@@ -153,17 +153,21 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 
 - **FreeCell** · Lege Karten nach Farbe auf die Ablagen, vom Ass aufwärts.
 
+### Merken
+
+- **Affentest** · Merke dir verdeckte Zahlen und tippe sie der Reihe nach an.
+- **Farbfolge** · Wiederhole eine Folge mit 20 Signalen, um zu gewinnen. Danach kannst du weiterspielen.
+- **Farbfolge Extrem** · Gewinne mit 20 Signalen auf dem 3 × 3 Feld und spiele auf Wunsch weiter.
+- **Memory** · Alle Karten sind kurz zu sehen, danach findest du die Paare.
+- **Was fehlt?** · Erkenne, welche Symbole beim zweiten Mal nicht mehr dabei sind.
+
 ### Längere Denkspiele
 
 - **Abalone** · Schiebe sechs Kugeln der Engine vom Brett.
-- **Affentest** · Merke dir verdeckte Zahlen und tippe sie der Reihe nach an.
 - **Das Zeitparadoxon** · Koordiniere drei oder vier Zeitschleifen, um Türen zu öffnen und mit dem Schlüssel zu entkommen.
-- **Farbfolge** · Wiederhole eine Folge mit 20 Signalen, um zu gewinnen. Danach kannst du weiterspielen.
-- **Farbfolge Extrem** · Gewinne mit 20 Signalen auf dem 3 × 3 Feld und spiele auf Wunsch weiter.
 - **Game of the Amazons** · Ziehe eine Amazone wie eine Schachdame und blockiere anschließend ein erreichbares Feld mit einem Pfeil.
 - **Hearts** · Gib zu Beginn gegebenenfalls drei Karten weiter.
 - **Hex** · Verbinde die beiden blauen Kanten mit einer durchgehenden Kette eigener Steine auf angrenzenden Sechsecken.
-- **Memory** · Alle Karten sind kurz zu sehen, danach findest du die Paare.
 - **Minotaurus-Labyrinth** · Erreiche den Ausgang, ohne gefangen zu werden.
 - **Quoridor** · Erreiche die andere Brettkante.
 - **Reversi** · Lege einen Stein, der gegnerische Steine zwischen zwei eigenen einschließt, und drehe diese um.
@@ -172,7 +176,6 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 - **Symbolduell** · Tippe das einzige Symbol an, das auf beiden Karten vorkommt.
 - **Vier gewinnt** · Wirf einen Stein in eine Spalte.
 - **Vier gewinnt - entfernen** · Wirf einen Stein ein oder entferne deinen eigenen untersten Stein einer Spalte.
-- **Was fehlt?** · Erkenne, welche Symbole beim zweiten Mal nicht mehr dabei sind.
 
 ## Lokal starten
 
