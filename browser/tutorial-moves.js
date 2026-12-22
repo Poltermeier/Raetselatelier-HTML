@@ -236,6 +236,21 @@ export const moveLessons = {
         [0,{0:"⚓✓"}, "Die Zeilen sind zwei Karten. Tippe oben auf das gemeinsame Symbol.", "Each row is a card. Tap the shared symbol in the top row."],
         [4,{4:"⚓✓"}, "Bestätige den Zwilling auf der unteren Karte.", "Find its twin on the lower card."],
     ], "Nur der Anker kommt zweimal vor. Im Spiel reicht ein Treffer auf einer der Karten.", "Only the anchor occurs twice. In play one tap on either card suffices."],
+    affentest: ["3 · 1/· 2 ·", [
+        [2,{0:"▨",2:"1✓",4:"▨"}, "Merke dir alle drei Zahlen. Tippe dann die 1 an, die anderen werden verdeckt.", "Remember all three numbers. Then tap the 1 and the others are covered."],
+        [4,{4:"2✓"}, "Wo war die 2?", "Where was the 2?"],
+        [0,{0:"3✓"}, "Jetzt fehlt noch die 3.", "Only the 3 is left."],
+    ], "1, 2, 3 in der richtigen Reihenfolge. Im Spiel verschwinden die Zahlen nach ein paar Sekunden von selbst.", "1, 2, 3 in the right order. In play the numbers disappear on their own after a few seconds."],
+    memory: ["▨ ▨/▨ ▨", [
+        [0,{0:"⚓"}, "Kurz zu sehen waren oben ⚓ und ★, unten ★ und ⚓. Decke zuerst den Anker oben links auf.", "You briefly saw ⚓ and ★ on top, ★ and ⚓ below. Turn over the anchor at the top left first."],
+        [3,{0:"⚓✓",3:"⚓✓"}, "Wo liegt der zweite Anker?", "Where is the second anchor?"],
+        [1,{1:"★"}, "Das Paar bleibt offen. Decke jetzt den Stern oben auf.", "The pair stays open. Now turn over the top star."],
+        [2,{1:"★✓",2:"★✓"}, "Schließe das letzte Paar.", "Complete the last pair."],
+    ], "Alle Paare liegen offen. Zwei verschiedene Symbole wären wieder verdeckt worden.", "All pairs are open. Two different symbols would have been covered again."],
+    "was-fehlt": ["⚓ ★ ♥/▨ ▨ ▨", [
+        [0,{0:"♥",1:"⚓",2:"·",3:"◆",4:"★",5:"●"}, "Merke dir ⚓ ★ ♥. Tippe auf den Anker, dann verschwindet ein Symbol und die übrigen werden gemischt.", "Remember ⚓ ★ ♥. Tap the anchor. One symbol disappears and the others are shuffled."],
+        [4,{4:"★✓"}, "Oben sind noch ♥ und ⚓. Welches Symbol unten hat gefehlt?", "The top row now has ♥ and ⚓. Which symbol below was missing?"],
+    ], "Der Stern fehlte. Raute und Kreis waren am Anfang gar nicht dabei.", "The star was missing. The diamond and circle were never there."],
     farbfolge: ["🔴 🔵/🟡 🟢", [
         [0,{}, "Merke dir 🔴 → 🟢 → 🔵. Tippe die erste Farbe, dann verschwindet die Vorlage.", "Remember 🔴 → 🟢 → 🔵. Tap the first color to hide the sequence."],
         [3,{}, "Welche Farbe kam als zweite?", "Which color was second?"],

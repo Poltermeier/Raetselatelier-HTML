@@ -1,14 +1,14 @@
 import { currentPuzzleId, onesId } from "./puzzle-ids.js";
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=24";
-import { notepad } from "./notepad.js?v=25";
-import puzzles from "./catalog-data.js?v=26";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=25";
+import { notepad } from "./notepad.js?v=26";
+import puzzles from "./catalog-data.js?v=27";
 import { preview } from "./previews.js?v=23";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=40";
-import { englishRules } from "./game-rules.js?v=43";
-import { cancelGeneration, openSettings, openShared, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=93";
-import { miniPuzzleFor } from "./tutorial-examples.js?v=40";
-import { renderSteps, stepsFor } from "./tutorial-steps.js?v=7";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, typeProgress, updatePlayClock, useAssistance } from "./statistics.js?v=37";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=41";
+import { englishRules } from "./game-rules.js?v=44";
+import { cancelGeneration, openSettings, openShared, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=94";
+import { miniPuzzleFor } from "./tutorial-examples.js?v=41";
+import { renderSteps, stepsFor } from "./tutorial-steps.js?v=8";
+import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, typeProgress, updatePlayClock, useAssistance } from "./statistics.js?v=38";
 import { dailyPuzzle, dateOf, firstDay, isPlayable, recordDay, solvedDays, streak, today } from "./daily.js?v=2";
 import { savegames } from "./savegames.js?v=2";
 import { searchPuzzles } from "./search.js?v=1";
@@ -635,7 +635,7 @@ function updateGameDetails() {
     }
     $("game-rules-text").textContent = locale() === "en" ? englishRules(puzzle, rules) : rules || puzzle.rules[0];
     $("game-share").hidden = !current.share;
-    const history = !["chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "hearts"].includes(kind);
+    const history = !["chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "memory-game", "hearts"].includes(kind);
     $("game-tool-undo").hidden = $("game-tool-redo").hidden = !history;
     updateBranchButtons();
     // Keep unavailable actions out of menus while leaving their native commands intact.

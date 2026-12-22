@@ -430,6 +430,20 @@ class BrowserApp(gui.App):
         if finished:
             self.finish_notepad()
 
+    def render_memory_game(self):
+        super().render_memory_game()
+        tk.send("role", self.memory_start.id, "memory-start")
+
+    def show_memory_round(self):
+        # The display time is short, so the whole board has to be on the screen.
+        tk.send("reveal", self.canvas.id)
+        super().show_memory_round()
+
+    def paint_memory_game(self):
+        super().paint_memory_game()
+        if self.memory_game.finished:
+            self.finish_notepad()
+
     def record_history(self):
         state = self.history_state
         super().record_history()
@@ -626,7 +640,7 @@ class BrowserApp(gui.App):
         p = self.puzzle
         if not getattr(self, "statistics_key", None) or self.statistics_complete or self.showing_solution or self.busy:
             return
-        if p.view["kind"] in {"chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game"}:
+        if p.view["kind"] in {"chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "memory-game"}:
             return
         if p.view.get("mode") in {"hearts", "freecell"}:
             return

@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **131 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **134 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -155,12 +155,14 @@ Webport des Rätselkalender-Generators mit **131 spielbaren Rätsel- und Spielty
 
 ### Längere Denkspiele
 
+- **Affentest** · Merke dir verdeckte Zahlen und tippe sie der Reihe nach an.
 - **Das Zeitparadoxon** · Koordiniere drei oder vier Zeitschleifen, um Türen zu öffnen und mit dem Schlüssel zu entkommen.
 - **Farbfolge** · Wiederhole eine Folge mit 20 Signalen, um zu gewinnen. Danach kannst du weiterspielen.
 - **Farbfolge Extrem** · Gewinne mit 20 Signalen auf dem 3 × 3 Feld und spiele auf Wunsch weiter.
 - **Game of the Amazons** · Ziehe eine Amazone wie eine Schachdame und blockiere anschließend ein erreichbares Feld mit einem Pfeil.
 - **Hearts** · Gib zu Beginn gegebenenfalls drei Karten weiter.
 - **Hex** · Verbinde die beiden blauen Kanten mit einer durchgehenden Kette eigener Steine auf angrenzenden Sechsecken.
+- **Memory** · Alle Karten sind kurz zu sehen, danach findest du die Paare.
 - **Minotaurus-Labyrinth** · Erreiche den Ausgang, ohne gefangen zu werden.
 - **Quoridor** · Erreiche die andere Brettkante.
 - **Reversi** · Lege einen Stein, der gegnerische Steine zwischen zwei eigenen einschließt, und drehe diese um.
@@ -169,6 +171,7 @@ Webport des Rätselkalender-Generators mit **131 spielbaren Rätsel- und Spielty
 - **Symbolduell** · Tippe das einzige Symbol an, das auf beiden Karten vorkommt.
 - **Vier gewinnt** · Wirf einen Stein in eine Spalte.
 - **Vier gewinnt - entfernen** · Wirf einen Stein ein oder entferne deinen eigenen untersten Stein einer Spalte.
+- **Was fehlt?** · Erkenne, welche Symbole beim zweiten Mal nicht mehr dabei sind.
 
 ## Lokal starten
 

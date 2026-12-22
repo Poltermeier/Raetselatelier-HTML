@@ -551,6 +551,7 @@ button.dialog-close { flex: none; width: 39px; min-height: 39px; padding: 0; fon
     #game-details-toggle { min-width: 40px; }
     #game-details-toggle span:last-child { display: none; }
     #atelier .tk-role-board:has(.tk-role-symbol-tile) { --board-height: clamp(400px, calc(220vw - 65px), 820px); }
+    #atelier .tk-role-board:has(.tk-role-memory-start) { --board-height: clamp(440px, calc(122vw + 8px), 560px); }
     #atelier .tk-role-board:has(.tk-role-sequence-pad) { --board-height: clamp(375px, calc(134vw - 34px), 620px); }
     #atelier .tk-role-board:has(.maze-direction-dual) { --board-height: clamp(370px, 84svh, 640px); }
 }

@@ -80,6 +80,8 @@ async def capture(page, type_id, output, language):
     await page.locator(f'#game-page[data-puzzle="{type_id}"]').wait_for(state="visible", timeout=32000)
     board = page.locator(".tk-role-board")
     await board.locator(".tk-canvas-content[style]").wait_for(timeout=7000)
+    if type_id in ("affentest", "memory", "was-fehlt"):
+        await board.locator("button").first.click()
     if type_id in SOLVED:
         await page.locator("#game-help").evaluate("(panel) => { panel.parentElement.open = true; }")
         await page.locator(".tk-role-game-solution button").click()

@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from raetselkalender.catalog import BY_ID, CATALOG
+from raetselkalender.memory_games import MEMORY_TITLES
 from raetselkalender.paired_maze import MAZE_TITLES
 from raetselkalender.popout_ui import FOUR_TITLES
 from raetselkalender.sequence_ui import SEQUENCE_TITLES
@@ -15,7 +16,8 @@ from raetselkalender.strategy_games import TITLES as STRATEGY_TITLES
 
 # Other common names, including the English and Japanese ones. The search also matches these.
 ALIASES = {
-    "abknicker": "Masyu Perlen Rundweg", "amazons": "Game of Amazonas Amazonenspiel",
+    "abknicker": "Masyu Perlen Rundweg", "affentest": "Chip Test Schimpanse Gedächtnis memory",
+    "amazons": "Game of Amazonas Amazonenspiel",
     "aquarium": "Wasser Becken", "battleships": "Schiffe versenken Flotte Solitaire Battleship",
     "bild-nonogramm": "Picross Hanjie Griddler Logimage", "binaersystem": "Binairo Takuzu Binoxxo Tohu wa Vohu",
     "buchstabenwerkstatt": "Buchstabenbiene", "camping": "Zeltlager Zelte und Bäume Tents",
@@ -28,6 +30,7 @@ ALIASES = {
     "kaesekaestchen": "Käse", "kakuro-sudoku": "Kreuzsummen", "killer-sudoku": "Summen Sudoku Sumdoku",
     "kryptogramm": "Geheimschrift Verschlüsselung", "leo-laternenmann": "Lampen Laternen",
     "luegnerdorf": "Ritter und Knappen Knights Knaves", "mahjong": "Shanghai",
+    "memory": "Paare finden Gedächtnis Pairs Concentration",
     "minesweeper": "Minensucher Minenräumer Minen Mines", "nonogramm": "Picross Hanjie Griddler",
     "numberlink": "Flow Free Arukone", "pentomino-puzzle": "Tetris Katamino", "pipes": "Rohre Wasserleitung Net",
     "pontifex-hashikake": "Brücken Bridges Hashi Inseln", "reversi": "Othello", "row-shift": "Schiebepuzzle",
@@ -37,6 +40,7 @@ ALIASES = {
     "superhirn": "Codeknacker", "symbol-duel": "Dobble Spot it", "tatami": "Matten",
     "twiddle": "Drehpuzzle", "vier-gewinnt": "Connect Four 4 gewinnt", "vier-gewinnt-klassisch": "Connect Four 4 gewinnt",
     "vier-zahlen-ein-ziel": "24 Spiel Countdown", "water-sort": "Farben sortieren Reagenzgläser",
+    "was-fehlt": "Kim-Spiel Gedächtnis memory",
     "wortgeflecht": "Waffle Waffel Buchstaben tauschen", "wortleiter": "Doublets", "wortspur": "Wörtle Wortraten",
     "zahlenaussage": "Zahlenaussagelogik",
 }
@@ -46,6 +50,7 @@ def build():
     long_games = {
         "hearts": "Hearts", "schach": "Schach", "symbol-duel": "Symbolduell",
         **FOUR_TITLES, **SEQUENCE_TITLES, **MAZE_TITLES, **STRATEGY_TITLES,
+        **{key: names[0] for key, names in MEMORY_TITLES.items()},
     }
     titles = {puzzle.id: puzzle.title for puzzle in CATALOG if puzzle.generator is not None}
     titles.update(long_games)

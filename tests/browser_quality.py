@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from tools.quality import GENERATORS, ROOT, inventory
+from raetselkalender.memory_games import GAMES as MEMORY_GAMES
 from raetselkalender.catalog import generate
 from raetselkalender.planning import ARROWS, COMMANDS, LADDER, ROBOT, TIME, onward, word_graph
 from raetselkalender.planning_ui import LABELS
@@ -249,6 +250,89 @@ def two_state_boards(page):
     print("Browser: Binärsystem und Käsekästchen per Klick gelöst", flush=True)
 
 
+def memory_games(page):
+    """Play the memory games by tapping: every ending, plus one round by keyboard."""
+    board, status = page.locator(".tk-role-board"), page.locator(".tk-role-status")
+    success = page.locator(".tk-role-success")
+
+    def tap(area, value):
+        x, y = rect_center(canvas_items(board, f"memory-tile:{area}:{value}")[0],
+                           board.locator(".tk-canvas-surface").bounding_box())
+        page.mouse.click(x, y)
+
+    def start(kind, level):
+        choose(page, kind, seed="5", level=level.capitalize())
+        game_ready(page, kind)
+        expect(status).to_contain_text("sichtbar")
+        board.get_by_role("button", name="Runde starten").click()
+        game = MEMORY_GAMES[kind](5, kind, level)
+        expect(status).to_contain_text("Merke dir")
+        page.wait_for_timeout(200)
+        lowest = max(item[3] for item in canvas_items(board, "memory-board") if len(item) == 4)
+        box = board.locator(".tk-canvas-surface").bounding_box()
+        assert box["y"] >= -1 and box["y"] + lowest <= page.viewport_size["height"], (kind, box, lowest)
+        assert board.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        return game
+
+    def covered(text, game):
+        expect(status).to_contain_text(text, timeout=1000*game.level.seconds + 4000)
+
+    for level in ("leicht", "experte"):
+        game = start("affentest", level)
+        if level == "experte":
+            covered("Tippe die 1", game)
+        for cell in game.cells:
+            tap("cell", cell)
+        expect(success).to_be_visible()
+
+    game = start("affentest", "mittel")
+    covered("Tippe die 1", game)
+    tap("cell", game.cells[1])
+    expect(status).to_contain_text("Das war die 2. Gesucht war die 1.")
+    expect(success).to_be_hidden()
+    board.get_by_role("button", name="Neue Runde").click()
+    expect(status).to_contain_text("sichtbar")
+
+    game = start("memory", "leicht")
+    covered("0 von 6", game)
+    places = [[i for i, card in enumerate(game.cards) if card == symbol] for symbol in dict.fromkeys(game.cards)]
+    tap("card", places[0][0])
+    tap("card", places[1][0])
+    expect(status).to_contain_text("Versuche: 1")
+    assert canvas_items(board, "memory-symbol")
+    page.wait_for_timeout(1400)
+    assert not canvas_items(board, "memory-symbol")
+    for pair in places:
+        for card in pair:
+            tap("card", card)
+    expect(success).to_contain_text("Alle 6 Paare mit 7 Versuchen gefunden!")
+
+    for level in ("mittel", "schwer", "experte"):
+        game = start("was-fehlt", level)
+        covered("fehl", game)
+        for symbol in game.missing:
+            tap("option", symbol)
+        if level == "experte":
+            for symbol in game.missing:
+                expect(status).to_contain_text("Wo stand dieses Symbol")
+                tap("slot", game.shown.index(symbol))
+        expect(success).to_be_visible()
+
+    game = start("was-fehlt", "leicht")
+    covered("fehlt", game)
+    wrong = next(symbol for symbol in game.options if symbol not in game.missing)
+    if page.evaluate("matchMedia('(pointer: fine)').matches"):
+        board.focus()
+        for _ in range(1 + game.options.index(wrong)):
+            page.keyboard.press("ArrowRight")
+        page.keyboard.press("Enter")
+    else:
+        tap("option", wrong)
+    expect(status).to_contain_text("war am Anfang nicht dabei")
+    expect(success).to_be_hidden()
+    print("Browser: Affentest, Memory und Was fehlt? gespielt", flush=True)
+
+
 def catalog_tools(page, url):
     """Search, filters, several saved games, number keys, assumption, share link and daily puzzle."""
     cards = page.locator(".puzzle-card")
@@ -263,7 +347,7 @@ def catalog_tools(page, url):
     search.fill("")
     expect(page.locator("#puzzle-categories button")).to_have_count(9)
     page.locator('[data-category="long"]').tap()
-    expect(cards).to_have_count(15)
+    expect(cards).to_have_count(18)
     page.locator('[data-category="versus"]').tap()
     expect(cards.filter(has_text="Reversi")).to_have_count(1)
     expect(cards.filter(has_text=re.compile("Farbfolge|Symbolduell|Best move"))).to_have_count(0)
@@ -1380,11 +1464,13 @@ def main():
                 try:
                     fresh = context.new_page()
                     fresh.goto(url)
+                    memory_games(fresh)
                     catalog_tools(fresh, url)
                 finally:
                     context.close()
                 toolbar_icons(page)
                 two_state_boards(page)
+                memory_games(page)
                 pentomino_desktop(page)
                 page.set_viewport_size({"width": 390, "height": 850})
                 cancellation(page)

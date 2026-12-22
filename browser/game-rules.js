@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=40";
+import { translate } from "./language.js?v=41";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -125,6 +125,9 @@ schach|Play a regular game of chess against Stockfish. Pick your side and the en
 vier-gewinnt-klassisch|Connect four of your discs horizontally, vertically or diagonally. A coin toss decides who starts. Tap a column or an empty cell to drop a disc to the lowest free space. You play orange and the engine plays blue.
 vier-gewinnt|Connect four of your discs horizontally, vertically or diagonally. A coin toss decides who starts. Tap a column or an empty cell to drop a disc, or tap one of your own bottom discs to remove it. If both sides connect four on the same turn, the player who made the move wins. The third occurrence of the same position with the same side to move is a draw.
 symbol-duel|Find the one symbol present on both cards. Tap it on either card to get the next card. Symbols can change size and rotation. Each wrong click adds three penalty seconds. Complete the deck to see your total time.
+affentest|Start the round and remember where the numbers are. They are covered after a short time. Then tap the tiles in the order 1, 2, 3 and so on. If you are ready sooner, tap the 1 early. The first wrong tile ends the round. Higher levels add numbers and shorten the time.
+memory|After the start you see all cards for a short time. Then turn over two cards at a time. Matching symbols stay open, different ones are covered again. The game ends when all pairs are open. Higher levels add cards and shorten the time.
+was-fehlt|Remember the symbols after the start. Then they return without one or two of them. Pick what is missing below. On Easy the order stays the same, from Medium on it is shuffled. From Hard on, two symbols are missing. On Expert you finally show where both stood at the start. One mistake ends the round.
 farbfolge|Remember the order in which the pads light up. Once the sequence finishes, tap the same pads in order. Every successful round adds a pad. The score counts completed sequences. Repeating a sequence of 20 correctly wins the game. If you keep playing, the next full sequence plays once at a slower speed. A wrong pad ends a normal game. In practice, you can replay each sequence.
 farbfolge-extrem|Remember the sequence of lit squares on the 3 × 3 grid. Once it finishes, tap the same squares in order. Every successful round adds a square. The score counts completed sequences. Repeating a sequence of 20 correctly wins the game. If you keep playing, the next full sequence plays once at a slower speed. A wrong square ends a normal game. In practice, you can replay each sequence.
 minotaurus-labyrinth|Reach the green exit (Z) and escape the Minotaur. After you move or wait, it pursues you up to two squares. For each step it tries the horizontal direction first, then the vertical one. Walls block both figures. You must still survive the pursuit after reaching the exit.

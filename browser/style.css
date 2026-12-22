@@ -318,6 +318,7 @@ dialog::backdrop { background: #233a3252; }
   .tk-role-board-holder, .tk-role-board { flex: none !important; min-height: 0; }
   .tk-role-board { height: clamp(230px, 68svh, 560px); }
   .tk-role-board:has(.tk-role-symbol-tile) { height: clamp(400px, calc(220vw - 65px), 820px); }
+  .tk-role-board:has(.tk-role-memory-start) { height: clamp(440px, calc(122vw + 8px), 560px); }
   .tk-role-board:has(.tk-role-sequence-pad) { height: clamp(375px, calc(134vw - 34px), 620px); }
   .tk-role-board:has(.maze-direction-dual) { height: clamp(370px, 84svh, 640px); }
 }
