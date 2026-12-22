@@ -21,9 +21,12 @@ GRADED_TYPES = frozenset({
 })
 
 
-# Fewest and most digits per level. Kropki dots reveal so much that the length of the
+# Fewest and most digits per level. Dots and cage sums reveal so much that the length of the
 # proof alone leaves almost no digits from Mittel on. Schwer still needs at least six rounds.
-KROPKI_GIVENS = {"leicht": (22, 28), "mittel": (15, 18), "schwer": (7, 9), "experte": (0, 3)}
+GIVENS_PER_LEVEL = {
+    "kropki-sudoku": {"leicht": (22, 28), "mittel": (15, 18), "schwer": (7, 9), "experte": (0, 3)},
+    "killer-sudoku": {"leicht": (18, 24), "mittel": (12, 14), "schwer": (6, 8), "experte": (0, 3)},
+}
 
 
 def grade(prop, domains, givens, deadline):
