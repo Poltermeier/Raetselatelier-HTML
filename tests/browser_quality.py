@@ -470,7 +470,13 @@ def catalog_tools(page, url):
     page.locator('[data-resume="mini-sudoku"]').tap()
     game_ready(page, "mini-sudoku")
     expect(cell).to_have_value(value)
-    # On a small screen the known rules stay closed and the board starts in the upper third.
+    # Closed rules stay closed when the puzzle opens again, and the board starts in the upper third.
+    expect(page.locator("#game-rules-text")).to_be_visible()
+    page.locator("#game-details-toggle").tap()
+    page.locator("#back-to-catalog").tap()
+    page.locator('[data-resume="mini-sudoku"]').tap()
+    game_ready(page, "mini-sudoku")
+    expect(page.locator("#game-rules-text")).to_be_hidden()
     assert page.locator(".tk-role-board").bounding_box()["y"] < 260
 
     page.goto(url + link)
