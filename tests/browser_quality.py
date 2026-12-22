@@ -1485,6 +1485,8 @@ def main():
                         fresh = context.new_page()
                         fresh.goto(url)
                         track_and_lattice(fresh)
+                        memory_games(fresh)
+                        abalone_game(fresh)
                     finally:
                         context.close()
                 context = browser.new_context(viewport={"width": 360, "height": 850}, has_touch=True, is_mobile=True,
@@ -1492,14 +1494,11 @@ def main():
                 try:
                     fresh = context.new_page()
                     fresh.goto(url)
-                    memory_games(fresh)
-                    abalone_game(fresh)
                     catalog_tools(fresh, url)
                 finally:
                     context.close()
                 toolbar_icons(page)
                 two_state_boards(page)
-                memory_games(page)
                 pentomino_desktop(page)
                 page.set_viewport_size({"width": 390, "height": 850})
                 cancellation(page)
