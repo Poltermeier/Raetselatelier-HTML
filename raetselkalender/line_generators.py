@@ -253,8 +253,8 @@ def light_rays(seed,difficulty):
             'Ziehe von jedem Zahlenfeld gerade Linien in bis zu vier waagerechten oder senkrechten Richtungen. '
             'Die Zahl zählt die leeren Felder aller Strahlen dieses Zahlenfelds zusammen; das Zahlenfeld selbst '
             'zählt nicht mit. Strahlen biegen nicht ab und enden vor anderen Zahlenfeldern. Sie dürfen sich nicht '
-            'kreuzen oder überlappen. Jedes leere Feld wird genau einmal benutzt. Klicken oder Ziehen zeichnet '
-            'Verbindungen; Notizen streicht Kanten durch.',model,solution,{},
+            'kreuzen oder überlappen. Jedes leere Feld wird genau einmal benutzt. Ziehe einen Strahl aus seiner Zahl '
+            'heraus. Zurückziehen oder ein Tipp auf den Strahl kürzt ihn. Notizen streicht Kanten durch.',model,solution,{},
             dict(kind='routes',mode='lichtstrahl',rows=n,cols=n,edges=edges,labels=labels,patterns=patterns),seed,difficulty)
         p.certify();return p
     raise ValueError('Kein eindeutig logisch lösbares Lichtstrahl-Rätsel gefunden')

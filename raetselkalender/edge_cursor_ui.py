@@ -1,6 +1,8 @@
 """Keyboard drawing for boards made of links: arrows move, Space lifts and lowers the pen."""
 import math
 
+from .line_generators import RAY_DIRECTIONS
+
 DIRECTIONS = {"<Left>": (0, -1), "<Right>": (0, 1), "<Up>": (-1, 0), "<Down>": (1, 0)}
 TAG = "edge-cursor"
 BLUE = "#17619b"
@@ -74,8 +76,11 @@ class EdgeCursorUI:
             # Bridges have a count, so the cursor stays and the same arrow continues.
             self.change_hashi(key)
         else:
-            self.edge_cursor = target
-            self.toggle_edge_link(key, target)
+            node, self.edge_cursor = self.edge_cursor, target
+            if self.is_rays() and not self.note_mode:
+                self.step_ray(node, RAY_DIRECTIONS.index((dr, dc)), target)
+            else:
+                self.toggle_edge_link(key, target)
         self.draw_edge_cursor()
         return "break"
 
@@ -106,7 +111,7 @@ class EdgeCursorUI:
             variable = self.note_vars[f"cell:{self.edge_cursor}"]
             variable.set("" if variable.get() else "x")
         else:
-            self.cycle_track(self.edge_cursor)
+            self.tap_track(self.edge_cursor)
             self.on_change()
         self.draw_edge_cursor()
         return "break"

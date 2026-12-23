@@ -41,7 +41,11 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 
 ### Gleisbau
 
-[track_puzzle.py](raetselkalender/track_puzzle.py) modelliert jede Verbindung zweier Felder als Kante und jedes Feld als besucht oder leer. Vier Regelgruppen gelten nacheinander: Randzahlen, Anschlüsse je Feld, Verbot von Schleifen und abgetrennten Stücken, Erreichbarkeit. Mittel (6 × 6) ist ohne die Erreichbarkeit lösbar. Schwer (8 × 8) wird nur veröffentlicht, wenn sie nötig ist. Jede Aufgabe ist eindeutig und vollständig herleitbar. [track_ui.py](raetselkalender/track_ui.py) zeichnet auf dem gemeinsamen Linienfeld.
+[track_puzzle.py](raetselkalender/track_puzzle.py) modelliert jede Verbindung zweier Felder als Kante und jedes Feld als besucht oder leer. Vier Regelgruppen gelten nacheinander: Randzahlen, Anschlüsse je Feld, Verbot von Schleifen und abgetrennten Stücken, Erreichbarkeit. Mittel (6 × 6) ist ohne die Erreichbarkeit lösbar. Schwer (8 × 8) wird nur veröffentlicht, wenn sie nötig ist. Jede Aufgabe ist eindeutig und vollständig herleitbar. [track_ui.py](raetselkalender/track_ui.py) zeichnet auf dem gemeinsamen Linienfeld. Ein Zug merkt sich seinen Weg als Feldliste und wird bei jeder Bewegung neu über den Stand vor dem Zug gelegt. Älteres Gleis weicht dabei, sodass keine Verzweigung entsteht.
+
+### Lichtstrahl
+
+[ray_ui.py](raetselkalender/ray_ui.py) beschreibt jeden Strahl durch Zahl, Richtung und Länge und leitet daraus die gespeicherten Kanten ab. Geknickte Linien und Verbindungen zwischen Zahlen sind so nicht möglich. Kanten aus älteren Spielständen, die zu keinem geraden Strahl gehören, verschwinden mit der nächsten Eingabe.
 
 ### Wortgeflecht
 

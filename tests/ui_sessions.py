@@ -86,16 +86,56 @@ class TrackSessions(unittest.TestCase):
         drag(*self.path())
         self.assertTrue(app.success_visible)
 
-    def test_tap_cycles_every_shape_and_returns(self):
+    def laid(self):
+        ends = app.track_ends
+        return {frozenset(ends[key]) for key, var in app.vars.items() if var.get()}
+
+    def links(self, *nodes):
+        return {frozenset(pair) for pair in zip(nodes, nodes[1:])}
+
+    def test_tap_removes_track_and_crosses_empty_cells(self):
         load("gleisbau", 2)
         self.assertFalse(app.puzzle.givens)
-        shapes = []
-        for _ in range(7):
-            shapes.append(tuple(key for key in app.track_incident["2,2"] if app.vars[key].get()))
-            drag("2,2")
-        self.assertEqual(len(set(shapes)), 7)
-        self.assertEqual({len(shape) for shape in shapes}, {0, 2})
-        self.assertFalse(any(var.get() for var in app.vars.values()))
+        drag("2,2")
+        self.assertEqual(app.note_vars["cell:2,2"].get(), "x")
+        drag(app.puzzle.view["goal"])
+        self.assertEqual(app.note_vars[f"cell:{app.puzzle.view['goal']}"].get(), "")
+        drag("2,1", "2,2", "2,3", "2,4")
+        self.assertEqual(app.note_vars["cell:2,2"].get(), "")
+        drag("2,2")
+        self.assertEqual(self.laid(), self.links("2,3", "2,4"))
+        app.undo_last()
+        self.assertEqual(self.laid(), self.links("2,1", "2,2", "2,3", "2,4"))
+
+    def test_dragging_back_takes_track_up(self):
+        load("gleisbau", 2)
+        drag("2,1", "2,2", "2,3", "3,3", "2,3", "2,2")
+        self.assertEqual(self.laid(), self.links("2,1", "2,2"))
+        drag("2,2", "2,3", "2,4")
+        self.assertEqual(self.laid(), self.links("2,1", "2,2", "2,3", "2,4"))
+        drag("2,4", "2,3", "2,2")
+        self.assertEqual(self.laid(), self.links("2,1", "2,2"))
+
+    def test_new_track_replaces_old_track_without_branches(self):
+        load("gleisbau", 2)
+        drag("2,0", "2,1", "2,2", "2,3")
+        drag("2,2", "3,2", "4,2")
+        self.assertEqual(self.laid(), self.links("2,0", "2,1", "2,2", "3,2", "4,2"))
+        drag("3,1", "3,2", "3,3")
+        degree = [sum(bool(app.track_values()[key]) for key in keys) for keys in app.track_incident.values()]
+        self.assertLessEqual(max(degree), 2)
+
+    def test_shaky_finger_stays_on_the_track(self):
+        load("gleisbau", 2)
+        left, top, step = app.route_geometry
+        zoom = getattr(app.canvas, "zoom", 1)
+        places = [(2.5+.42*(-1)**i*(i % 3 > 0), 1.5+i*.25) for i in range(13)]
+        events = [SimpleNamespace(x=(left+x*step)*zoom, y=(top+y*step)*zoom, widget=app.canvas) for y, x in places]
+        app.start_route_drag(events[0])
+        for event in events[1:]:
+            app.drag_route(event)
+        app.finish_route_drag(events[-1])
+        self.assertEqual(self.laid(), self.links("2,1", "2,2", "2,3", "2,4"))
 
     def test_notes_mark_whole_cells(self):
         load("gleisbau")
@@ -139,9 +179,111 @@ class TrackSessions(unittest.TestCase):
             self.assertTrue(app.success_visible)
 
 
+class RaySessions(unittest.TestCase):
+    def rays(self):
+        return {ray: length for ray, length in app.ray_state()[0].items() if length}
+
+    def ray(self, minimum=2, spare=0):
+        """A ray from the solution, with its cells."""
+        view, solution = app.puzzle.view, app.puzzle.solution
+        for origin, patterns in view["patterns"].items():
+            for i, length in enumerate(patterns[solution[origin]]):
+                cells = app.ray_lines[origin, i]
+                if length >= minimum and len(cells) >= length+spare:
+                    return origin, i, length, cells
+        raise AssertionError("no such ray")
+
+    def test_pulling_every_ray_solves_the_puzzle(self):
+        for seed in range(4):
+            with self.subTest(seed=seed):
+                puzzle = load("lichtstrahl", seed)
+                count = 0
+                for origin, patterns in puzzle.view["patterns"].items():
+                    for i, length in enumerate(patterns[puzzle.solution[origin]]):
+                        if length:
+                            self.assertFalse(app.success_visible)
+                            # One jump, as from a fast finger.
+                            drag(origin, app.ray_lines[origin, i][length-1])
+                            count += 1
+                self.assertTrue(app.success_visible)
+                self.assertEqual(len(app.undo_stack), count)
+
+    def test_rays_stay_straight_and_never_join_numbers(self):
+        puzzle = load("lichtstrahl")
+        labels = puzzle.view["labels"]
+        nodes = [f"{r},{c}" for r in range(8) for c in range(8)]
+        for a in nodes:
+            for b in (nodes[(nodes.index(a)*7+11) % 64], nodes[(nodes.index(a)*5+3) % 64]):
+                drag(a, b)
+                lit = {key for ray, length in self.rays().items() for key in app.ray_links[ray][:length]}
+                self.assertEqual(lit, {key for key, var in app.vars.items() if var.get()})
+                for origin, number in labels.items():
+                    self.assertLessEqual(app.ray_total(app.ray_state()[0], origin), int(number))
+        for key, a, b in puzzle.view["edges"]:
+            if a in labels and b in labels:
+                self.assertFalse(app.vars[key].get())
+
+    def test_shorten_by_dragging_back_and_by_tapping(self):
+        load("lichtstrahl")
+        origin, i, length, cells = self.ray()
+        drag(origin, cells[length-1], cells[0])
+        self.assertEqual(self.rays(), {(origin, i): 1})
+        drag(cells[0], cells[length-1])
+        self.assertEqual(self.rays(), {(origin, i): length})
+        drag(cells[length-1], origin)
+        self.assertEqual(self.rays(), {})
+        drag(cells[length-1], origin)
+        self.assertEqual(self.rays(), {(origin, i): length})
+        drag(cells[1])
+        self.assertEqual(self.rays(), {(origin, i): 1})
+        app.undo_last()
+        self.assertEqual(self.rays(), {(origin, i): length})
+
+    def test_tap_on_number_and_cell(self):
+        load("lichtstrahl")
+        origin, i, length, cells = self.ray()
+        drag(origin)
+        self.assertEqual(app.ray_selected, origin)
+        drag(cells[length-1])
+        self.assertEqual(self.rays(), {(origin, i): length})
+
+    def test_keyboard_pen_draws_only_rays(self):
+        load("lichtstrahl")
+        origin, i, length, cells = self.ray()
+        app.step_ray(origin, i, cells[0])
+        app.step_ray(cells[0], i, cells[1])
+        self.assertEqual(self.rays(), {(origin, i): 2})
+        app.step_ray(cells[1], (i+2) % 4, cells[0])
+        self.assertEqual(self.rays(), {(origin, i): 1})
+        app.step_ray(cells[0], (i+1) % 4, "0,0")
+        self.assertEqual(self.rays(), {(origin, i): 1})
+
+    def test_old_bent_lines_disappear_with_the_next_ray(self):
+        puzzle = load("lichtstrahl")
+        origin, i, length, cells = self.ray()
+        for key, _, _ in puzzle.view["edges"][:20]:
+            app.vars[key].set("1")
+        app.paint_routes()
+        drag(origin, cells[length-1])
+        lit = {key for ray, size in self.rays().items() for key in app.ray_links[ray][:size]}
+        self.assertEqual(lit, {key for key, var in app.vars.items() if var.get()})
+
+    def test_notes_still_cross_links(self):
+        load("lichtstrahl")
+        app.toggle_notes()
+        key = app.puzzle.view["edges"][0][0]
+        x1, y1, x2, y2 = app.route_segments[key]
+        zoom = getattr(app.canvas, "zoom", 1)
+        event = SimpleNamespace(x=(x1+x2)/2*zoom, y=(y1+y2)/2*zoom, widget=app.canvas)
+        app.start_route_drag(event)
+        app.finish_route_drag(event)
+        self.assertEqual(app.note_vars[key].get(), "x")
+        app.toggle_notes()
+
+
 class CursorSessions(unittest.TestCase):
     def test_every_board_with_links(self):
-        for kind in ("slitherlink", "numberlink", "country-road", "kontakt", "abknicker", "lichtstrahl"):
+        for kind in ("slitherlink", "numberlink", "country-road", "kontakt", "abknicker"):
             with self.subTest(kind=kind):
                 load(kind)
                 key("<Right>")

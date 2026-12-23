@@ -20,6 +20,7 @@ from raetselkalender.planning import ARROWS, COMMANDS, LADDER, ROBOT, TIME, onwa
 from raetselkalender.planning_ui import LABELS
 from raetselkalender.checkpoint import pack_checkpoint
 from raetselkalender.classic_puzzles import PROFESSIONS, SYMBOLS
+from raetselkalender.line_generators import ray_cells
 from raetselkalender.long_word_puzzles import neighbors_of
 from raetselkalender.pentomino import normalize_shape, transform_shape
 from raetselkalender.rotate_rings import turn as turn_ring
@@ -86,6 +87,45 @@ def open_notepad(page):
     page.locator("#game-notepad").click()
 
 
+def grid_centers(page, size):
+    """Screen position of each cell of a square board drawn on the canvas."""
+    page.locator(".tk-role-board").scroll_into_view_if_needed()
+    left, top, right, bottom = page.locator(".tk-role-board").evaluate("""el => {
+        const origin = el.querySelector(".tk-canvas-surface").getBoundingClientRect();
+        const squares = qaWidget(el).items.filter(item => item[1] === "rectangle").map(item => item[2].flat())
+            .filter(([a, b, c, d]) => Math.abs((c - a) - (d - b)) < .01);
+        const xs = squares.flatMap(([a, , c]) => [a, c]), ys = squares.flatMap(([, b, , d]) => [b, d]);
+        return [origin.left + Math.min(...xs), origin.top + Math.min(...ys),
+                origin.left + Math.max(...xs), origin.top + Math.max(...ys)];
+    }""")
+
+    def center(node):
+        row, col = map(int, node.split(","))
+        return left + (col+.5)*(right-left)/size, top + (row+.5)*(bottom-top)/size
+    return center
+
+
+def pull(page, places, steps=3):
+    """Drag through the places, with real touch events on a phone."""
+    if page.viewport_size["width"] >= 700:
+        page.mouse.move(*places[0])
+        page.mouse.down()
+        for place in places[1:]:
+            page.mouse.move(*place, steps=steps)
+        page.mouse.up()
+        return
+    session = page.context.new_cdp_session(page)
+
+    def send(kind, *points):
+        session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y} for x, y in points]})
+    send("touchStart", places[0])
+    for (x, y), (xx, yy) in zip(places, places[1:]):
+        for i in range(1, steps+1):
+            send("touchMove", (x+(xx-x)*i/steps, y+(yy-y)*i/steps))
+    send("touchEnd")
+    session.detach()
+
+
 def draw_track(page, puzzle):
     """Drag along the whole track of a Gleisbau puzzle."""
     view = puzzle.view
@@ -97,26 +137,39 @@ def draw_track(page, puzzle):
     path = [view["start"]]
     while path[-1] != view["goal"]:
         path.append(next(node for node in links[path[-1]] if node not in path[-2:]))
-    page.locator(".tk-role-board").scroll_into_view_if_needed()
-    left, top, right, bottom = page.locator(".tk-role-board").evaluate("""el => {
-        const origin = el.querySelector(".tk-canvas-surface").getBoundingClientRect();
-        const squares = qaWidget(el).items.filter(item => item[1] === "rectangle").map(item => item[2].flat())
-            .filter(([a, b, c, d]) => Math.abs((c - a) - (d - b)) < .01);
-        const xs = squares.flatMap(([a, , c]) => [a, c]), ys = squares.flatMap(([, b, , d]) => [b, d]);
-        return [origin.left + Math.min(...xs), origin.top + Math.min(...ys),
-                origin.left + Math.max(...xs), origin.top + Math.max(...ys)];
-    }""")
-    size = view["rows"]
+    pull(page, list(map(grid_centers(page, view["rows"]), path)))
 
-    def center(node):
-        row, col = map(int, node.split(","))
-        return left + (col+.5)*(right-left)/size, top + (row+.5)*(bottom-top)/size
 
-    page.mouse.move(*center(path[0]))
-    page.mouse.down()
-    for node in path[1:]:
-        page.mouse.move(*center(node), steps=3)
-    page.mouse.up()
+def straight_rays(page):
+    """Pull every ray of Lichtstrahl out of its number, with a saved game in between."""
+    puzzle = generate("lichtstrahl", 42, "mittel")
+    choose(page, "lichtstrahl", level="Mittel")
+    game_ready(page, "lichtstrahl")
+    status = page.locator(".tk-role-status")
+    rays = [(origin, ray[length-1], length) for origin, patterns in puzzle.view["patterns"].items()
+            for ray, length in zip(ray_cells(origin, puzzle.view["labels"], 8), patterns[puzzle.solution[origin]]) if length]
+    center = grid_centers(page, 8)
+    free = 64-len(puzzle.view["labels"])
+    origin, end, length = next(ray for ray in rays if ray[2] > 1)
+    pull(page, [center(origin), center(end)])
+    expect(status).to_contain_text(f"{length} von {free} ")
+    pull(page, [center(end), center(origin)])
+    expect(status).to_contain_text(f"0 von {free} ")
+    half = len(rays)//2
+    for origin, end, _ in rays[:half]:
+        pull(page, [center(origin), center(end)])
+    lit = sum(length for *_, length in rays[:half])
+    expect(status).to_contain_text(f"{lit} von {free} ")
+    page.reload()
+    page.locator('[data-resume="lichtstrahl"]').click()
+    game_ready(page, "lichtstrahl")
+    expect(status).to_contain_text(f"{lit} von {free} ")
+    center = grid_centers(page, 8)
+    for origin, end, _ in rays[half:]:
+        pull(page, [center(origin), center(end)])
+    expect(page.locator(".tk-role-success")).to_be_visible()
+    page.locator("#back-to-catalog").click()
+    print("Browser: Lichtstrahl mit geraden Strahlen gelöst", flush=True)
 
 
 def track_and_lattice(page):
@@ -1534,6 +1587,7 @@ def main():
                         fresh.goto(url)
                         track_and_lattice(fresh)
                         memory_games(fresh)
+                        straight_rays(fresh)
                         abalone_game(fresh)
                         remembered_rules(fresh)
                     finally:

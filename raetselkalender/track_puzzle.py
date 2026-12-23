@@ -189,8 +189,8 @@ def track(seed, difficulty):
             "gleisbau", TITLE,
             "Verlege ein durchgehendes Gleis von der Einfahrt links bis zur Ausfahrt unten. Es kreuzt und verzweigt "
             "sich nicht. Die Zahlen am Rand nennen, wie viele Felder der Zeile oder Spalte ein Gleis enthalten. "
-            "Blaue Gleise sind vorgegeben. Ziehe über die Felder, um ein Gleis zu legen oder zu entfernen. Tippe auf "
-            "ein Feld, um seine Form zu wechseln. Mit Notizen markierst du leere Felder mit ×.",
+            "Blaue Gleise sind vorgegeben. Lege das Gleis, indem du von Feld zu Feld ziehst. Zurückziehen "
+            "nimmt es wieder weg. Ein Tipp entfernt das Gleis in einem Feld oder markiert ein leeres Feld mit ×.",
             track_model(*layout), solution, givens,
             dict(kind="routes", mode="gleisbau", rows=size, cols=size, edges=edges, labels={}, pieces=sorted(pieces),
                  start=path[0], goal=path[-1], row_hints=rows, col_hints=cols),
