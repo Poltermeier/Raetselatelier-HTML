@@ -201,6 +201,73 @@ def drag_lines(page):
     print("Browser: Linienrätsel durch Ziehen gelöst", flush=True)
 
 
+def border_clue_boards(page):
+    """Solve Hochhäuser with the digit keys and Laserlabor with clicks, each with a saved game in between."""
+    touch = page.viewport_size["width"] < 700
+    status, success = page.locator(".tk-role-status"), page.locator(".tk-role-success")
+
+    def press(target):
+        target.tap() if touch else target.click()
+
+    def press_at(place):
+        page.touchscreen.tap(*place) if touch else page.mouse.click(*place)
+
+    choose(page, "hochhaeuser", level="Leicht")
+    game_ready(page, "hochhaeuser")
+    puzzle = generate("hochhaeuser", 42, "leicht")
+    fields = page.locator(".tk-role-board input")
+    expect(fields).to_have_count(16)
+    cells = [f"{r},{c}" for r in range(4) for c in range(4)]
+
+    def enter(chosen):
+        for key in chosen:
+            field = fields.nth(cells.index(key))
+            press(field)
+            press(page.locator(f'#number-pad [data-pad="{puzzle.solution[key]}"]'))
+            expect(field).to_have_value(str(puzzle.solution[key]))
+
+    enter(cells[:9])
+    page.reload()
+    page.locator('[data-resume="hochhaeuser"]').click()
+    game_ready(page, "hochhaeuser")
+    expect(fields.nth(8)).to_have_value(str(puzzle.solution[cells[8]]))
+    press(page.locator("#game-tool-undo button"))
+    expect(fields.nth(8)).to_have_value("")
+    enter(cells[8:])
+    expect(success).to_be_visible()
+    page.locator("#back-to-catalog").click()
+
+    choose(page, "laserlabor", level="Mittel")
+    game_ready(page, "laserlabor")
+    puzzle = generate("laserlabor", 42, "mittel")
+    mirrors = [(key, value) for key, value in puzzle.solution.items() if value]
+    page.locator(".tk-role-board").scroll_into_view_if_needed()
+    expect(status).to_contain_text("0 von 4 Spiegeln gesetzt")
+
+    def place(key, value):
+        for _ in range(value):
+            press_at(grid_centers(page, 4)(key))
+
+    for index, (key, value) in enumerate(mirrors[:2], 1):
+        place(key, value)
+        expect(status).to_contain_text(f"{index} von 4 Spiegeln")
+    page.reload()
+    page.locator('[data-resume="laserlabor"]').click()
+    game_ready(page, "laserlabor")
+    expect(status).to_contain_text("2 von 4 Spiegeln")
+    place(*mirrors[2])
+    key, value = mirrors[3]
+    place(key, 1)
+    if value == 2:
+        expect(status).to_contain_text("nicht am Ziel")
+        place(key, 1)
+    expect(success).to_be_visible()
+    page.locator("#back-to-catalog").click()
+    for kind in ("hochhaeuser", "laserlabor"):
+        expect(page.locator(f'[data-puzzle="{kind}"] .card-solved')).to_be_visible()
+    print("Browser: Hochhäuser und Laserlabor gelöst", flush=True)
+
+
 def track_and_lattice(page):
     """Play both types from the catalog to the end, with hints, undo, redo, notepad and statistics."""
     touch = page.viewport_size["width"] < 700
@@ -1618,6 +1685,7 @@ def main():
                         memory_games(fresh)
                         straight_rays(fresh)
                         drag_lines(fresh)
+                        border_clue_boards(fresh)
                         abalone_game(fresh)
                         remembered_rules(fresh)
                     finally:

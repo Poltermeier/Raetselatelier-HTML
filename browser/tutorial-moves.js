@@ -1,6 +1,11 @@
 // Each turn expects a zero-based tile or a command from the optional key row.
 // Apply the indicated cell changes only after the learner performs the move.
 export const moveLessons = {
+    laserlabor: ["_ _ _ A _/_ · · · _/A · · · _/B · · · _/_ _ B _ _", [
+        [13,{11:"─",12:"─",13:"╱",8:"│"}, "Zwei Spiegel fehlen. Strahl A kommt von links und muss oben beim anderen A ankommen. In welchem Feld knickt er ab? Der erste Klick setzt ╱.", "Two mirrors are missing. Beam A comes from the left and has to reach the other A at the top. In which cell does it turn? The first click places ╱."],
+        [17,{16:"─",17:"╱",12:"┼",7:"│"}, "Strahl B muss unten ankommen. Klicke das Feld an, in dem er nach unten abbiegen muss.", "Beam B has to arrive at the bottom. Click the cell where it has to turn down."],
+        [17,{17:"╲",12:"─",7:"·"}, "Mit ╱ läuft B nach oben hinaus. Klicke noch einmal auf den Spiegel, dann steht dort ╲.", "With ╱, B leaves at the top. Click the mirror again to turn it into ╲."],
+    ], "Beide Strahlen kommen beim gleichen Buchstaben an. Ein dritter Klick würde den Spiegel wieder entfernen.", "Both beams arrive at the same letter. A third click would remove the mirror again."],
     gleisbau: ["_ 1 3 0/2 → · ·/1 · · ·/1 · ↓ ·", [
         [6,{6:"┓",7:"×"}, "Das Gleis kommt links herein. Die Randzahlen zählen Gleisfelder. Die obere Zeile braucht 2, die rechte Spalte 0. Wo geht es weiter?", "The track enters on the left. The border numbers count track cells. The top row needs 2 and the right column 0. Where does it continue?"],
         [10,{9:"×",10:"┃",11:"×"}, "Die mittlere Spalte braucht 3 Gleisfelder. Verbinde das Gleis mit der Ausfahrt.", "The middle column needs 3 track cells. Connect the track to the exit."],

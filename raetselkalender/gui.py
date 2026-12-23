@@ -15,6 +15,7 @@ from .boards import Board, board_for
 from .grid_ui import GridUI
 from .rectangle_ui import RectangleUI
 from .skyscraper_ui import SkyscraperUI
+from .laser_ui import LaserUI
 from .lock_ui import LockUI
 from .notes_ui import NotesUI
 from .nonogram_ui import NonogramUI
@@ -76,7 +77,7 @@ MUTED = "#63736a"
 LINE = "#d1d8cf"
 
 
-class App(GridUI, SkyscraperUI, RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, MemoryUI, AbaloneUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
+class App(GridUI, SkyscraperUI, LaserUI, RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, MemoryUI, AbaloneUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
     sudoku_diagonal_color = DIAGONAL_COLOR
 
     def __init__(self, root, type_id="random", seed=None, difficulty="schwer", *, board_scale=None, cat_size=6, pipe_size=5, ones_size=None, settings_path=None):

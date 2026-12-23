@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, str(ROOT))
 from preview_diagrams import DIAGRAMS, PAPER, SEED, render_diagram
 
-SOLVED = {"gleisbau", "nonogramm", "bild-nonogramm", "breite-plus-hoehe"}
+SOLVED = {"gleisbau", "laserlabor", "nonogramm", "bild-nonogramm", "breite-plus-hoehe"}
 # Remove controls outside the board from these captures. Fractions apply after
 # trimming the empty border at the fixed capture viewport.
 CROP = {

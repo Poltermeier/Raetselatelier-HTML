@@ -70,6 +70,7 @@ BOARDS = {
                           note_status=NOTES + "Kanten oder Zwischenräume anklicken zum Durchstreichen."),
     "nest": click_board("render_nest", "paint_nest"),
     "mines": click_board("render_mines", "paint_mines"),
+    "laser": click_board("render_laser", "paint_laser", "on_laser_change"),
     "cats": MATRIX,
     "matrix": MATRIX,
     "binary-symbols": click_board("render_symbol_grid", "paint_symbol_grid", "on_symbol_change"),

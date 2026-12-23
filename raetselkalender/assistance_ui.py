@@ -18,7 +18,7 @@ from .workshop_games import shift_board
 RED, PALE_RED, BLUE = "#a62531", "#ffe6e7", "#17619b"
 MARK = "assist-error"
 TIP = "assist-tip"
-CELL_TAGS = ("box-cell", "camping-cell", "two-state-cell", "nest-cell", "mine-cell", "symbol-cell", "cell")
+CELL_TAGS = ("box-cell", "camping-cell", "two-state-cell", "nest-cell", "mine-cell", "symbol-cell", "laser-cell", "cell")
 MODEL_ACTIVITIES = {"circuit", "pipes"}
 
 

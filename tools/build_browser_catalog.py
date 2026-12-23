@@ -31,7 +31,7 @@ ALIASES = {
     "hearts": "Herzeln Kartenspiel cards", "hidato": "Zahlenschlange Rikudo",
     "hochhaeuser": "Skyscrapers Wolkenkratzer Türme Skyline Towers",
     "kaesekaestchen": "Käse", "kakuro-sudoku": "Kreuzsummen", "killer-sudoku": "Summen Sudoku Sumdoku",
-    "kryptogramm": "Geheimschrift Verschlüsselung", "leo-laternenmann": "Lampen Laternen",
+    "kryptogramm": "Geheimschrift Verschlüsselung", "laserlabor": "Spiegel Strahlen Mirrors Beams Laser Optik", "leo-laternenmann": "Lampen Laternen",
     "luegnerdorf": "Ritter und Knappen Knights Knaves", "mahjong": "Shanghai",
     "memory": "Paare finden Gedächtnis Pairs Concentration",
     "minesweeper": "Minensucher Minenräumer Minen Mines", "nonogramm": "Picross Hanjie Griddler",

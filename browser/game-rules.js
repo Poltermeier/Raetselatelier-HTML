@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=340dd95f";
+import { translate } from "./language.js?v=3a815922";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -80,6 +80,7 @@ zehnergitter|Use all ten digits from 0 to 9 once in each row. Use the blue total
 slitherlink|Make a single loop along grid edges without crossings or branches. Each clue counts its cell's edges that belong to the loop. Drag from dot to dot to draw edges. Drag back to take them up again. A tap toggles a single edge. Use Notes to cross out edges.
 killer-sudoku|Use 1 to 9 exactly once in each row, column and 3 × 3 block. In each dashed cage, the digits add up to the little number in its corner. A digit cannot repeat in a cage.
 numberlink|Join each pair of matching numbers with horizontal and vertical steps. The paths fill all the cells without crossing or branching. Drag from a number from cell to cell to draw a line. Drag back to take it up again. A tap toggles a single link. Use Notes to cross out links.
+laserlabor|Place exactly {count} mirrors (╱ or ╲) in the lab. Every laser beam starts at the filled letter and has to arrive at the same letter in a ring. A mirror turns it at a right angle. Mirrors work on both sides, and beams may cross.
 gleisbau|Lay one continuous track from the entrance on the left to the exit at the bottom. It never crosses or branches. The border numbers show how many cells of that row or column contain track. Blue tracks are given. Lay track by dragging from cell to cell. Drag back to take it up again. A tap removes the track in a cell or marks an empty cell with ×.
 wortgeflecht|Six German words of five letters cross one another. Some letters have been swapped. Green letters are in the right place. Yellow letters belong elsewhere in the same word. Drag one letter onto another or tap both to swap them. You have {swaps} swaps. {needed} are enough.
 country-road|Draw one loop through cell centers without crossings or branches. It visits each region once. Each clue counts the cells used in its region. Edge-adjacent unused cells must belong to the same region. Drag from cell to cell to draw a line. Drag back to take it up again. A tap toggles a single link. Use Notes to cross out links.
@@ -163,6 +164,7 @@ const quantities = {
     "rinjin-sudoku": { range: /1\s*[-–]\s*(\d+)/ },
     hidato: { lastNumber: /1 bis (\d+)/ },
     strassen: { range: /1 bis (\d+)/ },
+    laserlabor: { count: /genau (\d+)/ },
     hochhaeuser: { range: /1 bis (\d+)/ },
     "optimal-umgefuellt": { pours: /höchstens (\d+)/ },
     minesweeper: { mines: /alle (\d+) Minen/ },

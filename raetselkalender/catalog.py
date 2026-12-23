@@ -29,6 +29,7 @@ from .word_games import WORD_VERSIONED_TYPES, wortspur, buchstabenwerkstatt, wor
 from .long_word_puzzles import schlaengelwort, woerter_im_wort
 from .suchsel import suchsel
 from .track_puzzle import track
+from .laser_puzzle import TITLE as LASER_TITLE, laser_lab
 from .skyscrapers import TITLE as SKYSCRAPER_TITLE, skyscrapers
 from .word_lattice import wortgeflecht
 from .gruppen import VERSION as GRUPPEN_VERSION, gruppen
@@ -149,6 +150,7 @@ CATALOG = [
     PuzzleType('numberlink', 'Numberlink', routes.numberlink),
     PuzzleType('gleisbau', 'Gleisbau', track),
     PuzzleType('hochhaeuser', SKYSCRAPER_TITLE, skyscrapers),
+    PuzzleType('laserlabor', LASER_TITLE, laser_lab),
     PuzzleType('country-road', 'Country Road', routes.country_road),
     PuzzleType('minesweeper', 'Minesweeper', logic.minesweeper),
     PuzzleType('ripple-effect', 'Ripple Effect', logic.ripple_effect),
@@ -198,7 +200,7 @@ CATALOG = [
     PuzzleType("rechenchaos", "Rechenchaos", arithmetic_chaos),
 ]
 BY_ID = {p.id: p for p in CATALOG}
-THREE_LEVEL_TYPES = {"hochhaeuser"}
+THREE_LEVEL_TYPES = {"hochhaeuser", "laserlabor"}
 BY_ID["distanz"] = BY_ID["distance"]
 BY_ID["karakiri"] = BY_ID["harakiri"]
 BY_ID["wordle"] = BY_ID["wortspur"]

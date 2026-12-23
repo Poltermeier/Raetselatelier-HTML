@@ -72,7 +72,7 @@ class Puzzle:
         # the reasoning. Local tables of tank levels, line patterns and ship
         # restrictions represent individual published rules.
         transparent = {"AllDifferent", "Sum", "FlowBalance", "GalaxyRegions", "TopologyRule"}
-        if self.type_id in {"aquarium", "battleships", "nonogramm", "bild-nonogramm"}:
+        if self.type_id in {"aquarium", "battleships", "nonogramm", "bild-nonogramm", "hochhaeuser"}:
             transparent.add("Table")
         if self.type_id == "logikschaltungen" and self.view.get("circuit_version") == 2:
             transparent.add("Table")

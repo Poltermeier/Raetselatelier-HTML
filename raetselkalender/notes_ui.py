@@ -82,6 +82,9 @@ class NotesUI:
         if self.puzzle and self.puzzle.view['kind']=='binary-symbols' and self.puzzle.view['mode']=='hitori':
             self.status.configure(text='Notizen aktiv · Klicken markiert oder entfernt einen Kreis für ein weißes Feld.',foreground=ACCENT)
             return
+        if self.puzzle and self.puzzle.view["kind"] == "laser":
+            self.status.configure(text=self.laser_note_status(), foreground=ACCENT)
+            return
         if self.board.note_status:
             self.status.configure(text=self.board.note_status, foreground=ACCENT)
             return

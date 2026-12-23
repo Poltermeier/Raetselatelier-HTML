@@ -474,6 +474,77 @@ class SkylineSessions(unittest.TestCase):
             self.assertTrue(app.success_visible)
 
 
+class LaserSessions(unittest.TestCase):
+    def click(self, key):
+        left, top, step = app.two_state_geometry
+        r, c = map(int, key.split(","))
+        app.click_laser(SimpleNamespace(x=left+(c+.5)*step, y=top+(r+.5)*step))
+
+    def test_clicks_go_through_both_mirrors_and_can_be_undone(self):
+        load("laserlabor", 3, "leicht")
+        for expected in ("1", "2", "", "1"):
+            self.click("1,1")
+            self.assertEqual(app.vars["1,1"].get(), expected)
+        app.undo_last()
+        self.assertEqual(app.vars["1,1"].get(), "")
+        app.redo_last()
+        self.assertEqual(app.vars["1,1"].get(), "1")
+        self.click("9,9")
+        app.reset_entries()
+        self.assertEqual(app.vars["1,1"].get(), "")
+        app.toggle_notes()
+        self.click("0,0")
+        self.assertEqual((app.vars["0,0"].get(), app.note_vars["0,0"].get()), ("", "x"))
+        app.toggle_notes()
+        self.click("0,0")
+        self.assertEqual((app.vars["0,0"].get(), app.note_vars["0,0"].get()), ("1", ""))
+
+    def test_keyboard_moves_and_places_mirrors(self):
+        load("laserlabor", 3, "leicht")
+        app.move_two_state(0, 1)
+        app.move_two_state(0, 1)
+        app.type_laser("2")
+        self.assertEqual(app.vars["0,1"].get(), "2")
+        app.type_laser(None)
+        self.assertEqual(app.vars["0,1"].get(), "")
+
+    def test_finishing_needs_every_beam_on_target(self):
+        for level in ("leicht", "mittel", "schwer"):
+            with self.subTest(level=level):
+                puzzle = load("laserlabor", 5, level)
+                mirrors = [(key, value) for key, value in puzzle.solution.items() if value]
+                for key, value in mirrors[:-1]:
+                    for _ in range(value):
+                        self.click(key)
+                key, value = mirrors[-1]
+                app.vars[key].set(str(3-value))
+                self.assertFalse(app.success_visible)
+                self.assertIn("nicht am Ziel", app.status.cget("text"))
+                app.vars[key].set(str(value))
+                self.assertTrue(app.success_visible)
+
+    def test_hints_alone_solve_every_level(self):
+        for level, seeds in (("leicht", 4), ("mittel", 4), ("schwer", 2)):
+            for seed in range(seeds):
+                with self.subTest(level=level, seed=seed):
+                    puzzle = load("laserlabor", seed, level)
+                    for _ in range(puzzle.view["count"]):
+                        app.show_hint()
+                        self.assertRegex(app.hint_message.cget("text"), "Strahl")
+                        app.show_hint()
+                        r, c, mirror = re.search(r"In Zeile (\d), Spalte (\d) steht (.)", app.hint_message.cget("text")).groups()
+                        app.vars[f"{int(r)-1},{int(c)-1}"].set({"╱": "1", "╲": "2"}[mirror])
+                    self.assertTrue(app.success_visible)
+
+    def test_a_wrong_mirror_is_named_first(self):
+        puzzle = load("laserlabor", 1, "mittel")
+        key = next(key for key, value in puzzle.solution.items() if not value)
+        self.click(key)
+        app.show_hint()
+        app.show_hint()
+        self.assertIn("widerspricht", app.hint_message.cget("text"))
+
+
 class LatticeSessions(unittest.TestCase):
     def test_hints_solve_within_the_swaps(self):
         for level in ("mittel", "schwer"):
