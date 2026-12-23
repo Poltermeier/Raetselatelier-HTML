@@ -40,7 +40,7 @@ SPECIAL_HINTS = {
     "schachraetsel": "best_move_hint", "optimal-umgefuellt": "pour_hint",
     "gruppen": "group_hint", "ermittlungsakte": "next_case_tip",
     "solitaer": "replay_hint", "water-sort": "replay_hint", "row-shift": "replay_hint",
-    "mahjong": "replay_hint", "freecell": "replay_hint",
+    "mahjong": "replay_hint", "freecell": "replay_hint", "klondike": "klondike_hint",
     "sets": "set_hint", "wortring": "ring_hint",
     "gleisbau": "track_hint", "hochhaeuser": "skyline_hint", "laserlabor": "laser_hint", "wortgeflecht": "lattice_hint",
     "suchsel": "suchsel_hint", "schlaengelwort": "snake_hint", "woerter-im-wort": "intervals_hint",

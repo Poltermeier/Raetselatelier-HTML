@@ -22,6 +22,7 @@ from app import start
 from raetselkalender.catalog import BY_ID as TYPES, generate
 from raetselkalender.checkpoint import unpack_checkpoint
 from raetselkalender.history_ui import ASSUMPTION_TYPES
+from raetselkalender.klondike import DRAW as STOCK_MOVE, STOCK
 from raetselkalender.word_lattice import lattice_feedback
 
 app = start()
@@ -543,6 +544,126 @@ class LaserSessions(unittest.TestCase):
         app.show_hint()
         app.show_hint()
         self.assertIn("widerspricht", app.hint_message.cget("text"))
+
+
+class KlondikeSessions(unittest.TestCase):
+    def centre(self, place, amount):
+        a, b, c, d, _ = next(hit for hit in reversed(app.tabletop_hits) if hit[4] == (place, amount))
+        # The upper edge of a card stays visible below the next one.
+        zoom = app.canvas.zoom
+        return SimpleNamespace(x=(a+c)/2*zoom, y=(b+4)*zoom)
+
+    def tap(self, place, amount=1):
+        event = self.centre(place, amount)
+        app.press_klondike(event)
+        app.release_klondike(event)
+
+    def drag(self, source, amount, target):
+        start = self.centre(source, amount)
+        a, b, *_ = next(hit for hit in reversed(app.tabletop_hits) if hit[4][0] == target)
+        end = SimpleNamespace(x=(a+25)*app.canvas.zoom, y=(b+8)*app.canvas.zoom)
+        app.press_klondike(start)
+        for part in (.2, .6, 1):
+            app.drag_klondike(SimpleNamespace(x=start.x+(end.x-start.x)*part, y=start.y+(end.y-start.y)*part))
+        app.release_klondike(end)
+
+    def test_the_verified_line_wins_by_tapping_and_dragging(self):
+        for level, act in (("mittel", self.tap), ("schwer", self.drag)):
+            with self.subTest(level=level):
+                puzzle = load("klondike", 2, level)
+                # Phones show the table smaller.
+                app.canvas.set_zoom(.7)
+                for step, (source, target, amount) in enumerate(puzzle.solution.values(), 1):
+                    if source == STOCK:
+                        self.tap(STOCK)
+                    elif act == self.drag:
+                        self.drag(source, amount, target)
+                    else:
+                        self.tap(source, amount)
+                        self.tap(target, next(hit for hit in reversed(app.tabletop_hits) if hit[4][0] == target)[4][1])
+                    self.assertEqual(len(app.activity_state["moves"]), step)
+                self.assertTrue(app.success_visible)
+
+    def test_second_tap_puts_a_card_away(self):
+        puzzle = load("klondike", 2, "mittel")
+        for move in puzzle.solution.values():
+            if move[0] < 7 and move[1] >= 8:
+                self.tap(move[0])
+                self.tap(move[0])
+                self.assertEqual(app.activity_state["moves"][-1], move)
+                break
+            app.apply_klondike(move)
+
+    def test_wrong_drop_returns_the_card(self):
+        load("klondike", 2, "mittel")
+        before = [item[2] for item in app.canvas.items.values()]
+        app.press_klondike(self.centre(3, 1))
+        app.drag_klondike(SimpleNamespace(x=5, y=5))
+        app.release_klondike(SimpleNamespace(x=5, y=5))
+        self.assertEqual(app.activity_state["moves"], [])
+        self.assertEqual([item[2] for item in app.canvas.items.values()], before)
+        self.assertIn("passt dort nicht", app.status.cget("text"))
+
+    def test_undo_redo_reset_and_solution(self):
+        puzzle = load("klondike", 5, "schwer")
+        moves = list(puzzle.solution.values())[:12]
+        for move in moves:
+            app.apply_klondike(move)
+        board = app.klondike_board()
+        app.undo_last()
+        self.assertEqual(len(app.activity_state["moves"]), 11)
+        app.redo_last()
+        self.assertEqual(app.klondike_board(), board)
+        app.toggle_activity_solution()
+        app.navigate_tabletop(2)
+        self.assertEqual(sum(app.tabletop_preview[app.tabletop_step].foundations), 52)
+        app.toggle_activity_solution()
+        self.assertEqual(app.klondike_board(), board)
+        app.reset_activity()
+        self.assertEqual(app.activity_state["moves"], [])
+
+    def test_remaining_cards_are_put_away_in_one_step(self):
+        puzzle = load("klondike", 2, "mittel")
+        for move in puzzle.solution.values():
+            if app.canvas.itemcget("klondike-finish", "state") == "normal":
+                break
+            app.apply_klondike(move)
+        self.assertFalse(app.success_visible)
+        app.finish_klondike()
+        self.assertTrue(app.success_visible)
+        app.undo_last()
+        self.assertFalse(app.success_visible)
+
+    def test_hints_follow_the_player_and_name_a_way_back(self):
+        puzzle = load("klondike", 3, "mittel")
+        app.show_hint()
+        app.show_hint()
+        self.assertRegex(app.hint_message.cget("text"), r"␞.*[Ll]ege .+ auf .+\. .+␟.*[Mm]ove .+ to .+\. ")
+        app.show_hint()
+        # Turning over the stock leaves the stored line, but not the way to win.
+        for _ in range(3):
+            app.apply_klondike(STOCK_MOVE)
+        app.show_hint()
+        app.show_hint()
+        self.assertNotIn("zurück", app.hint_message.cget("text"))
+        app.show_hint()
+        app.klondike_tip = tuple(map(tuple, app.activity_state["moves"])), (), 2
+        app.show_hint()
+        app.show_hint()
+        self.assertIn("Nimm 2 Züge zurück", app.hint_message.cget("text"))
+        self.assertTrue(puzzle.solution)
+
+    def test_keyboard(self):
+        load("klondike", 2, "mittel")
+        app.move_klondike_cursor(0, 1)
+        self.assertEqual(app.klondike_cursor, (STOCK, 1))
+        app.press_klondike_cursor()
+        self.assertEqual(app.activity_state["moves"], [STOCK_MOVE])
+        app.move_klondike_cursor(0, 1)
+        app.press_klondike_cursor()
+        self.assertEqual(app.activity_selected, (7, 1))
+        app.move_klondike_cursor(1, 0)
+        self.assertEqual(app.klondike_cursor, (1, 1))
 
 
 class LatticeSessions(unittest.TestCase):

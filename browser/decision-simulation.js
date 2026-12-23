@@ -1,4 +1,4 @@
-import { locale, pick } from "./language.js?v=3a815922";
+import { locale, pick } from "./language.js?v=6b602bd5";
 
 const section = document.getElementById("decision-simulation");
 let experiment = null;

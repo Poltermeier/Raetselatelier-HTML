@@ -38,7 +38,7 @@ class AssistanceTests(unittest.TestCase):
         self.assertEqual({entry.id for entry in CATALOG} - MODEL_HINTS - SPECIAL_HINTS.keys(), unaided)
         self.assertEqual(SPECIAL_HINTS.keys() - HINT_ORIENTATION.keys(),
                          CLASSIC_MODES | PLAN_MODES.keys() | {"suchsel", "ermittlungsakte", "stromnetz", "netzwerktopologie", "aquarium",
-                                          "battleships", "spiral-galaxien", "rotate-rings", "gleisbau", "hochhaeuser", "laserlabor", "wortgeflecht"})
+                                          "battleships", "spiral-galaxien", "rotate-rings", "gleisbau", "hochhaeuser", "laserlabor", "klondike", "wortgeflecht"})
         for type_id, actions in {
                 "windrose": (True, True), "bild-nonogramm": (True, False),
                 "twiddle": (True, False), "spiegellabyrinth": (True, False), "rotate-rings": (True, False),

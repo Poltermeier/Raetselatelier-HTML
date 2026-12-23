@@ -20,6 +20,7 @@ from .maze_puzzles import arrow_maze,chess_maze
 from .card_code_matches import sets_puzzle,mastermind,matchsticks
 from .moving_games import solitaire,water_sort
 from .freecell import freecell
+from .klondike import TITLE as KLONDIKE_TITLE, klondike
 from .hearts import HEARTS_LEVELS, hearts
 from .mahjong import mahjong
 from .line_generators import abknicker,light_rays
@@ -172,6 +173,7 @@ CATALOG = [
     PuzzleType("superhirn", "Superhirn", mastermind),
     PuzzleType("solitaer", "Solitär", solitaire),
     PuzzleType("freecell", "FreeCell", freecell),
+    PuzzleType("klondike", KLONDIKE_TITLE, klondike),
     PuzzleType("hearts", "Hearts", hearts),
     PuzzleType("mahjong", "Mahjong", mahjong),
     PuzzleType("streichholzraetsel", "Streichholzrätsel", matchsticks),

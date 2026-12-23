@@ -1,5 +1,5 @@
 import { mergeSizeStatistics } from "./puzzle-ids.js?v=a0908d58";
-import { locale, pick } from "./language.js?v=3a815922";
+import { locale, pick } from "./language.js?v=6b602bd5";
 
 const storageKey = "simons-raetselatelier.statistics.v1";
 const idleLimit = 120_000;

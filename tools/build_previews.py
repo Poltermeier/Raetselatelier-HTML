@@ -26,6 +26,7 @@ CROP = {
     "nonogramm": (0, 0, 1, .9),
     "streichholzraetsel": (0, .42, 1, 1),
     "sets": (0, .09, 1, .92),
+    "klondike": (0, .1, 1, 1),
     "twiddle": (0, 0, 1, .76),
     "rotate-rings": (0, 0, 1, .84),
 }

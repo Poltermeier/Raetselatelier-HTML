@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=3a815922";
+import { translate } from "./language.js?v=6b602bd5";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -102,6 +102,7 @@ schach-labyrinth|Reach the green flag. Move like the piece on your current squar
 sets|Three cards form a set if, for each feature separately, the cards are either all the same or all different. The features are count (1–3), shape (oval, diamond, wave), fill (empty, striped, solid) and color (red, green, purple). {setsGoal} Select three cards and choose Confirm set. Any valid set counts.
 superhirn|Find the secret four-color code from a palette of six in at most {guesses} attempts. {repeats} Feedback tells you how many colors are correct and how many of those are in the right positions. It does not identify individual positions. Pick four colors and choose Submit guess.
 solitaer|Jump over a neighboring peg horizontally or vertically into an empty hole. Remove the jumped peg. Each jump counts as one move. Match the target on the right. Choose a peg and then the destination. Done – score rates how close you are. An exact match scores 100.
+klondike|Put all cards away on the four foundations, one per suit from ace to king. Build down in the columns with alternating red and black, moving whole runs at once if you like. Only a king may go in an empty column. A click on the stock turns over {draw}, and the top one is playable. When the stock is empty, a click turns it over again.
 freecell|Build the four foundations from ace to king, one per suit. Build descending columns with alternating red and black cards. Each of the four free cells holds one card. Any card may go in an empty column. Move an ordered run if you have enough available cells and columns to hold it temporarily.
 hearts|You play against three independent opponents. When required, pass three cards at the start of the round. The two of clubs leads. Follow suit if you can. On the first trick, you may discard a penalty card only if you hold nothing else. Lead hearts only after a heart has been played, or if you hold only hearts. Each heart costs one point and the queen of spades costs 13. Take all 26 points to give each opponent 26 instead. When a player reaches 100, the lowest total wins.
 mahjong|Clear all 144 tiles in pairs. A tile is free if no tile covers it from above and at least one side is open, left or right. Match identical designs. Any two flowers or any two seasons can be paired.
@@ -165,6 +166,7 @@ const quantities = {
     hidato: { lastNumber: /1 bis (\d+)/ },
     strassen: { range: /1 bis (\d+)/ },
     laserlabor: { count: /genau (\d+)/ },
+    klondike: { draw: (text) => text.includes("deckt 1 Karte") ? "1 card" : "3 cards" },
     hochhaeuser: { range: /1 bis (\d+)/ },
     "optimal-umgefuellt": { pours: /höchstens (\d+)/ },
     minesweeper: { mines: /alle (\d+) Minen/ },

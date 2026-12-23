@@ -2,7 +2,6 @@ from itertools import permutations
 import unittest
 
 from raetselkalender.catalog import generate, puzzle_levels
-from raetselkalender.checkpoint import pack_checkpoint, unpack_checkpoint
 from raetselkalender.skyscrapers import SETTINGS, SIDES, next_step, solvable, street, visible
 
 

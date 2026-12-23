@@ -20,6 +20,7 @@ from raetselkalender.planning import ARROWS, COMMANDS, LADDER, ROBOT, TIME, onwa
 from raetselkalender.planning_ui import LABELS
 from raetselkalender.checkpoint import pack_checkpoint
 from raetselkalender.classic_puzzles import PROFESSIONS, SYMBOLS
+from raetselkalender.klondike import FOUNDATIONS, STOCK, WASTE, deal, klondike_move
 from raetselkalender.line_generators import ray_cells
 from raetselkalender.long_word_puzzles import neighbors_of
 from raetselkalender.pentomino import normalize_shape, transform_shape
@@ -266,6 +267,78 @@ def border_clue_boards(page):
     for kind in ("hochhaeuser", "laserlabor"):
         expect(page.locator(f'[data-puzzle="{kind}"] .card-solved')).to_be_visible()
     print("Browser: Hochhäuser und Laserlabor gelöst", flush=True)
+
+
+def klondike_table(page):
+    """Win a game by dragging in the columns and tapping cards away, with a saved game in between."""
+    touch = page.viewport_size["width"] < 700
+    status, success = page.locator(".tk-role-status"), page.locator(".tk-role-success")
+    choose(page, "klondike", level="Mittel")
+    game_ready(page, "klondike")
+    puzzle = generate("klondike", 42, "mittel")
+    moves = list(puzzle.solution.values())
+    positions = [deal(puzzle.view["deck"])]
+    for move in moves:
+        positions.append(klondike_move(positions[-1], move, 1))
+
+    def place(name):
+        """Upper edge of a card or an empty place. That part stays visible below the next card."""
+        return page.locator(".tk-role-board").evaluate("""(el, name) => {
+            const origin = el.querySelector(".tk-canvas-surface").getBoundingClientRect();
+            const [a, b, c] = qaWidget(el).items.filter(([, kind, , item]) => kind === "rectangle"
+                && item.tags?.includes(name)).at(-1)[2].flat();
+            return [origin.left + (a + c) / 2, origin.top + b + 7];
+        }""", name)
+
+    def press(name):
+        page.touchscreen.tap(*place(name)) if touch else page.mouse.click(*place(name))
+
+    def moved(count):
+        """Wait for the table to show the same number of open cards everywhere."""
+        now = positions[count]
+        page.wait_for_function("""([title, columns]) => {
+            const items = qaWidget(document.querySelector(".tk-role-board")).items.map(([, , , item]) => item);
+            const tags = items.flatMap(item => item.tags || []);
+            return items.some(item => item.text?.includes(title)) && columns.every((amount, i) =>
+                Math.max(...tags.filter(tag => tag.startsWith(`klondike-place:${i}:`)).map(tag => tag.split(":")[2])) === amount);
+        }""", arg=[f"Stapel {len(now.stock)} · Offen {len(now.waste)} · Abgelegt {sum(now.foundations)} ",
+                   [len(cards) for cards in now.columns]])
+
+    def play(index):
+        source, target, amount = moves[index]
+        if source == STOCK:
+            press(f"klondike-back:{STOCK}" if positions[index].stock else f"klondike-place:{STOCK}:1")
+        elif target >= FOUNDATIONS:
+            press(f"klondike-place:{source}:1")
+            press(f"klondike-place:{source}:1")
+        else:
+            goal = 1 if positions[index].columns[target] else 0
+            pull(page, [place(f"klondike-place:{source}:{amount}"), place(f"klondike-place:{target}:{goal}")])
+        moved(index+1)
+
+    page.locator(".tk-role-board").scroll_into_view_if_needed()
+    half = next(i for i, move in enumerate(moves) if i > 24 and move[1] < WASTE)
+    for index in range(half):
+        play(index)
+    page.reload()
+    page.locator('[data-resume="klondike"]').click()
+    game_ready(page, "klondike")
+    moved(half)
+    page.locator(".tk-role-board").scroll_into_view_if_needed()
+    undo = page.locator("#game-tool-undo button")
+    undo.tap() if touch else undo.click()
+    moved(half-1)
+    finish = page.locator(".tk-role-board button").filter(has_text="Rest ablegen")
+    for index in range(half-1, len(moves)):
+        if finish.is_visible():
+            break
+        play(index)
+    finish.tap() if touch else finish.click()
+    expect(success).to_be_visible()
+    expect(status).not_to_contain_text("geht es nicht weiter")
+    page.locator("#back-to-catalog").click()
+    expect(page.locator('[data-puzzle="klondike"] .card-solved')).to_be_visible()
+    print(f"Browser: Klondike mit {index} Zügen gewonnen", flush=True)
 
 
 def track_and_lattice(page):
@@ -1686,6 +1759,7 @@ def main():
                         straight_rays(fresh)
                         drag_lines(fresh)
                         border_clue_boards(fresh)
+                        klondike_table(fresh)
                         abalone_game(fresh)
                         remembered_rules(fresh)
                     finally:

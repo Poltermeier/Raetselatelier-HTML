@@ -1,9 +1,11 @@
-"""Boards and solution replay for Mahjong and FreeCell."""
+"""Boards for Mahjong and FreeCell, and the solution replay for all tables."""
 from .freecell import EMPTY, free_move, initial_state, ordered
+from .klondike import deal, klondike_move
+from .klondike_ui import KlondikeUI
 from .mahjong import blockers, group, mahjong_move, open_tiles
 from .playing_cards import SUIT_SIGNS, card_text, red
 
-TABLETOP_MODES = ("mahjong", "freecell")
+TABLETOP_MODES = ("mahjong", "freecell", "klondike")
 WIDTH = 440
 INK, ACCENT, PAPER, MUTED = "#233a32", "#27644c", "#fffef9", "#63736a"
 TABLE, LINE, RED = "#edf3ec", "#a8bbaf", "#a02d37"
@@ -11,11 +13,13 @@ WINDS = ("O", "S", "W", "N")
 DRAGONS = ("R", "G", "W")
 
 
-class TabletopUI:
+class TabletopUI(KlondikeUI):
     def initial_tabletop_state(self):
         view = self.puzzle.view
         if view["mode"] == "mahjong":
             return dict(board=(1 << len(view["tiles"])) - 1)
+        if view["mode"] == "klondike":
+            return dict(moves=[])
         return dict(board=initial_state(view["columns"]))
 
     def render_tabletop(self):
@@ -29,16 +33,22 @@ class TabletopUI:
                                  62 + index * 105, 56, 94, height=42, tags=("tabletop-replay",))
             for index, (label, op) in enumerate(labels)
         ]
-        self.canvas.bind("<Button-1>", self.click_tabletop)
+        if self.puzzle.type_id == "klondike":
+            self.render_klondike()
+        else:
+            self.canvas.bind("<Button-1>", self.click_tabletop)
         self.paint_activity()
 
     def tabletop_move(self, board, move):
         if self.puzzle.type_id == "mahjong":
             return mahjong_move(board, move, self.puzzle.view["faces"], self.mahjong_geometry)
+        if self.puzzle.type_id == "klondike":
+            return klondike_move(board, move, self.puzzle.view["draw"])
         return free_move(board, move)
 
     def prepare_tabletop_replay(self):
-        board = self.initial_tabletop_state()["board"]
+        view = self.puzzle.view
+        board = deal(view["deck"]) if view["mode"] == "klondike" else self.initial_tabletop_state()["board"]
         states = [board]
         for move in self.puzzle.solution.values():
             board = self.tabletop_move(board, move)
@@ -63,11 +73,13 @@ class TabletopUI:
             suggested = self.puzzle.solution.get(index)
             top = 89
         else:
-            board = self.activity_state["board"]
+            board = self.klondike_board() if self.puzzle.type_id == "klondike" else self.activity_state["board"]
             suggested = None
             top = 52
         if self.puzzle.type_id == "mahjong":
             self.paint_mahjong(board, top, suggested)
+        elif self.puzzle.type_id == "klondike":
+            self.paint_klondike(board, top, suggested)
         else:
             self.paint_freecell(board, top, suggested)
         self.update_activity_solution_navigation(
@@ -248,6 +260,9 @@ class TabletopUI:
         return True
 
     def on_tabletop_change(self):
+        if self.puzzle.type_id == "klondike":
+            self.on_klondike_change()
+            return
         self.paint_activity()
         board = self.activity_state["board"]
         if self.puzzle.type_id == "mahjong":

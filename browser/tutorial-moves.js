@@ -156,6 +156,15 @@ export const moveLessons = {
         [1,{1:"○"}, "Wähle jetzt den linken der freigewordenen Kreise.", "Select the left circle, now exposed."],
         [2,{1:"✓",2:"✓"}, "Schließe das zweite Paar ab.", "Finish the second pair."],
     ], "Erst nach den Rauten haben die Kreise eine freie Seite.", "Only after removing the diamonds do the circles have a free side."],
+    klondike: ["▒ · A♦/8♠ ▒ _/· 7♥ _/· _ _", [
+        [7,{7:"7♥↑"}, "Oben liegen der verdeckte Stapel ▒ und ein Zielstapel mit dem Karo-Ass. In den Spalten stapelst du abwärts mit wechselnder Farbe. Wähle die rote 7.", "The face-down stock ▒ and a foundation with the ace of diamonds are at the top. Build down in the columns with alternating colors. Select the red 7."],
+        [3,{4:"2♦",6:"7♥",7:"·"}, "Lege sie auf die schwarze 8. Die verdeckte Karte dreht sich dann um.", "Move it onto the black 8. The face-down card then turns over."],
+        [4,{4:"2♦↑"}, "2♦ folgt auf das Ass. Wähle sie.", "2♦ follows the ace. Select it."],
+        [4,{2:"2♦",4:"·"}, "Tippe die gewählte Karte noch einmal an. So wandert sie direkt auf den Zielstapel.", "Tap the selected card again. That sends it straight to its foundation."],
+        [0,{0:"·",1:"6♣"}, "In den Spalten passt nichts mehr. Decke vom Stapel auf.", "Nothing fits in the columns any more. Turn over the stock."],
+        [1,{1:"6♣↑"}, "Wähle die aufgedeckte Karte.", "Select the card you turned over."],
+        [6,{1:"·",9:"6♣"}, "Wohin passt die schwarze 6?", "Where does the black 6 fit?"],
+    ], "Die mittlere Spalte ist leer. Dorthin darf nur ein König mit seiner Folge. Im Spiel kannst du Karten auch ziehen.", "The middle column is empty. Only a king with its run may go there. In the game you can also drag cards."],
     freecell: ["8♣ 7♥ 6♠", [
         [1,{1:"7♥↑"}, "Baue absteigend auf der schwarzen 8. Wähle zuerst die rote 7.", "Build down on the black 8. Select the red 7."],
         [0,{0:"7♥",1:"·"}, "Tippe auf die passende Zielkarte.", "Tap the matching destination."],

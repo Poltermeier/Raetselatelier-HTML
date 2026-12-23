@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 from raetselkalender.catalog import CATALOG, generate, puzzle_levels
 from raetselkalender.chess_engine import CHESS_GENERATION_BUDGET, CHESS_SEARCH_BUDGET
 from raetselkalender.freecell import free_move, initial_state
+from raetselkalender.klondike import deal, klondike_move, won
 from raetselkalender.hearts import HeartsMatch
 from raetselkalender.mahjong import blockers, mahjong_move
 from raetselkalender.new_puzzles import rotate_block
@@ -79,6 +80,13 @@ def validate(puzzle):
             if state is None:
                 return False
         return sum(state.foundations) == 52
+    if kind == "klondike":
+        state = deal(v["deck"])
+        for move in puzzle.solution.values():
+            state = klondike_move(state, move, v["draw"])
+            if state is None:
+                return False
+        return won(state)
     if kind == "mahjong":
         geometry = blockers(v["tiles"])
         mask = (1 << len(v["tiles"])) - 1

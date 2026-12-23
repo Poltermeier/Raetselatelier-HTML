@@ -1,8 +1,8 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=3a815922";
+import { locale, translate } from "./language.js?v=6b602bd5";
 import { themeColor } from "./theme-colors.js?v=fbe2a176";
-import { createNumberPad } from "./number-pad.js?v=b99a927d";
+import { createNumberPad } from "./number-pad.js?v=6a8f3643";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
