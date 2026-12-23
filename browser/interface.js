@@ -418,6 +418,10 @@ function setupCanvas(widget) {
         if (event.button === 0) pointer("<Button-1>", event);
         if (event.button === 2) pointer("<Button-3>", event);
     });
+    // Without this, the browser treats a quick drag as a swipe with momentum and swallows the next tap.
+    element.addEventListener("touchmove", (event) => {
+        if (dragPointer !== null && event.cancelable) event.preventDefault();
+    }, { passive: false });
     element.addEventListener("dblclick", (event) => pointer("<Double-Button-1>", event));
     element.addEventListener("pointerup", (event) => {
         if (dragPointer !== null && event.pointerId !== dragPointer) return;
