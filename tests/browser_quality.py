@@ -245,9 +245,19 @@ def border_clue_boards(page):
     page.locator(".tk-role-board").scroll_into_view_if_needed()
     expect(status).to_contain_text("0 von 4 Spiegeln gesetzt")
 
+    def turn(key, lean):
+        """Tap a cell once and wait until its mirror leans as expected, 1 for ╱ and 2 for ╲."""
+        press_at(grid_centers(page, 4)(key))
+        page.wait_for_function("""([tag, lean]) => {
+            const line = qaWidget(document.querySelector(".tk-role-board")).items.find(item => item[3].tags?.includes(tag));
+            if (!line) return false;
+            const [a, b, c, d] = line[2].flat();
+            return (c - a) * (b - d) > 0 === (lean === 1);
+        }""", arg=[f"laser-mirror:{key}", lean])
+
     def place(key, value):
-        for _ in range(value):
-            press_at(grid_centers(page, 4)(key))
+        for lean in range(1, value+1):
+            turn(key, lean)
 
     for index, (key, value) in enumerate(mirrors[:2], 1):
         place(key, value)
@@ -258,10 +268,10 @@ def border_clue_boards(page):
     expect(status).to_contain_text("2 von 4 Spiegeln")
     place(*mirrors[2])
     key, value = mirrors[3]
-    place(key, 1)
-    if value == 2:
-        expect(status).to_contain_text("nicht am Ziel")
-        place(key, 1)
+    for lean in range(1, value+1):
+        turn(key, lean)
+        if lean < value:
+            expect(status).to_contain_text("nicht am Ziel")
     expect(success).to_be_visible()
     page.locator("#back-to-catalog").click()
     for kind in ("hochhaeuser", "laserlabor"):

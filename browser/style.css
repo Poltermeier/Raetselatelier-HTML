@@ -71,6 +71,8 @@ input[type="text"] { background: var(--paper); border: 1px solid #aebdb2; border
 .tk-canvas { overflow: hidden; }
 .tk-role-board { overflow: auto; overflow-anchor: none; }
 .tk-canvas-surface, .tk-canvas-windows { position: absolute; inset: 0 auto auto 0; }
+/* Tapping a cell twice in a row must not zoom the page. */
+.tk-canvas-surface { touch-action: manipulation; }
 .tk-role-board[data-chess-puzzle="true"] .tk-canvas-surface {
     -webkit-touch-callout: none;
     -webkit-user-drag: none;
