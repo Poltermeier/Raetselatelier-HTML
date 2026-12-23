@@ -65,6 +65,10 @@ class SequenceUI:
                         view, randbits(48) if seed is None else seed, "")
         self.load_puzzle(puzzle)
 
+    def sequence_meta(self):
+        layout = "4 Felder im Kreis" if self.puzzle.view["size"] == 2 else "3 × 3 Felder"
+        return f"{layout} · Seed {self.puzzle.seed}"
+
     def render_sequence(self):
         size = self.puzzle.view["size"]
         self.sequence_game = ColorSequence(self.puzzle.seed, size * size)

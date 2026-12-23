@@ -711,6 +711,10 @@ class LogicLabUI:
         else:
             self.on_lab_change()
 
+    def reset_logic_lab(self):
+        self.reset_logic_lab_tools()
+        self.reset_entries()
+
     def reset_logic_lab_tools(self):
         self.lab_tests.clear()
         for var,value in self.lab_extra_vars:

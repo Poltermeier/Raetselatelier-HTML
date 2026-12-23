@@ -1,5 +1,4 @@
 """Undo user edits across numeric, note, click and border input."""
-from copy import deepcopy
 
 # Boards on which one entry forces others and visible clues expose a contradiction.
 # Guesses with feedback, revealed clues, single answers and move sequences do not qualify.
@@ -26,20 +25,10 @@ class HistoryUI:
         self.route_drag_active = False
 
     def capture_history(self):
-        rectangles = self.puzzle and self.puzzle.view["kind"] == "rectangles"
-        hashi = self.puzzle and self.puzzle.view["kind"] == "hashi"
-        state = dict(values={} if rectangles else {k: v.get() for k, v in self.vars.items()},
-                    notes={k: v.get() for k, v in self.note_vars.items()},
-                    borders=set(self.borders) if rectangles else set(),
-                    directions=dict(self.hashi_directions) if hashi else {})
-        if self.puzzle and self.puzzle.view['kind'] == 'pouring':
-            state['pour_rows'] = self.pour_row_values()
-        if self.puzzle and self.puzzle.view['kind']=='jump':
-            state['jump_path']=self.jump_path.copy()
-        if self.puzzle and self.puzzle.view['kind']=='chess':
-            state['chess_move']=self.chess_move
-        if self.puzzle and self.puzzle.view['kind']=='activity':
-            state['activity']=deepcopy(self.activity_state)
+        state = dict(values={k: v.get() for k, v in self.vars.items()},
+                     notes={k: v.get() for k, v in self.note_vars.items()}, borders=set(), directions={})
+        if self.board.capture:
+            state.update(getattr(self, self.board.capture)())
         return state
 
     def update_undo_button(self):
@@ -98,9 +87,8 @@ class HistoryUI:
         self.finish_route_drag(cancel=True)
         self.cancel_nonogram_clicks()
         self.cancel_validation()
-        if self.puzzle.view['kind'] == 'activity':
-            self.cancel_pour_animation()
-            self.activity_selected = None
+        if self.board.settle:
+            getattr(self, self.board.settle)()
         if self.border_drag_active:
             self.finish_rectangle_drag()
 
@@ -127,8 +115,8 @@ class HistoryUI:
             self.cancel_nonogram_clicks()
             return "break"
         self.cancel_validation()
-        if self.puzzle and self.puzzle.view['kind']=='activity':
-            self.cancel_pour_animation();self.activity_selected=None
+        if self.board.settle:
+            getattr(self, self.board.settle)()
         if self.puzzle and self.puzzle.view['kind'] == 'pouring':
             self.cancel_pour_animation()
             if not self.undo_stack:
@@ -159,22 +147,12 @@ class HistoryUI:
         self.updating = True
         if active_notes:
             self.set_note_mode(False)
-        if self.puzzle.view['kind'] == 'pouring':
-            self.set_pour_rows(state['pour_rows'])
-        if self.puzzle.view['kind']=='jump':
-            self.jump_path=state['jump_path'].copy()
-        if self.puzzle.view['kind']=='chess':
-            self.chess_move=state['chess_move'];self.chess_selected=None
-        if self.puzzle.view['kind']=='activity':self.activity_state=deepcopy(state['activity'])
+        if self.board.restore:
+            getattr(self, self.board.restore)(state)
         for key, value in state["values"].items():
             self.vars[key].set(value)
         for key, value in state["notes"].items():
             self.note_vars[key].set(value)
-        if self.puzzle.view["kind"] == "rectangles":
-            self.borders = set(state["borders"])
-            self.refresh_borders()
-        if self.puzzle.view["kind"] == "hashi":
-            self.hashi_directions = dict(state["directions"])
         self.updating = False
         if active_notes:
             self.set_note_mode(True)

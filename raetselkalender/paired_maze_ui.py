@@ -15,6 +15,10 @@ ARROW_OFFSETS = {UP: (-69, 49), LEFT: (-125, 105), DOWN: (-69, 105), RIGHT: (-13
 
 
 class PairedMazeUI:
+    def maze_meta(self):
+        puzzle = self.puzzle
+        return f"{puzzle.difficulty.capitalize()} · {puzzle.view['form']} · Seed {puzzle.seed} · Lösbarkeit geprüft"
+
     def render_maze_game(self):
         self.maze_game = self.puzzle.view["maze"]
         self.maze_state = self.maze_game.start

@@ -19,6 +19,10 @@ class ChessGameUI:
                         {"kind": "chess-match", "elo": elo, "white": white}, 0, "mittel")
         self.load_puzzle(puzzle)
 
+    def chess_match_meta(self):
+        view = self.puzzle.view
+        return f"Du spielst {'Weiß' if view['white'] else 'Schwarz'} · Stockfish {view['elo']} Elo"
+
     def render_chess_match(self):
         from .chess_game import ChessGame
 

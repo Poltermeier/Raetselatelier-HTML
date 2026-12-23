@@ -19,6 +19,16 @@ def bridge_segments(a, b, count, radius=22):
 
 
 class HashiUI:
+    def capture_hashi(self):
+        return dict(directions=dict(self.hashi_directions))
+
+    def restore_hashi(self, state):
+        self.hashi_directions = dict(state["directions"])
+
+    def reset_hashi(self):
+        self.hashi_directions = {}
+        self.reset_entries()
+
     def render_hashi(self):
         view = self.puzzle.view
         size = view["size"]

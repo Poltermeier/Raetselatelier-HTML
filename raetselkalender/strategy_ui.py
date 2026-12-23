@@ -14,6 +14,32 @@ class StrategyUI:
         if menu is not None:
             menu.destroy()
         self.chess_promotion_menu=None
+    def capture_jump(self):
+        return dict(jump_path=self.jump_path.copy())
+
+    def restore_jump(self, state):
+        self.jump_path = state["jump_path"].copy()
+
+    def jump_signature(self):
+        return tuple(self.jump_path)
+
+    def reset_jump(self):
+        self.jump_path = [self.puzzle.view["start"]]
+        self.on_change()
+
+    def capture_chess(self):
+        return dict(chess_move=self.chess_move)
+
+    def restore_chess(self, state):
+        self.chess_move, self.chess_selected = state["chess_move"], None
+
+    def chess_signature(self):
+        return self.chess_move
+
+    def reset_chess(self):
+        self.chess_move, self.chess_selected = "", None
+        self.on_change()
+
     def render_jump(self):
         self.ensure_chess_images()
         self.jump_path=[self.puzzle.view['start']]

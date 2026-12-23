@@ -32,7 +32,7 @@ class NotesUI:
     def notes_supported(self):
         if self.puzzle and self.puzzle.type_id == "aquarium":
             return True
-        return bool(self.puzzle and self.puzzle.view["kind"] not in ("rectangles", "lock", 'pouring','jump','chess', "picture-nonogram") and self.note_vars)
+        return bool(self.puzzle and self.board.notes and self.note_vars)
 
     def update_notes_button(self):
         active = self.notes_supported() and not self.showing_solution and not self.busy
@@ -82,21 +82,12 @@ class NotesUI:
         if self.puzzle and self.puzzle.view['kind']=='binary-symbols' and self.puzzle.view['mode']=='hitori':
             self.status.configure(text='Notizen aktiv · Klicken markiert oder entfernt einen Kreis für ein weißes Feld.',foreground=ACCENT)
             return
-        if self.puzzle and self.puzzle.view['kind']=='treasure':
-            self.status.configure(text='Notizen aktiv · Kisten anklicken zum manuellen Durchstreichen.',foreground=ACCENT)
-            return
-        if self.puzzle and self.puzzle.view['kind'] in ('cats','matrix'):
-            self.status.configure(text='Notizen aktiv · Felder anklicken zum manuellen Durchstreichen. Automatische Kreuze folgen deinen Auswahlen.',foreground=ACCENT)
-            return
-        if self.puzzle and self.puzzle.view['kind']=='routes':
-            self.status.configure(text='Notizen aktiv · Kanten oder Zwischenräume anklicken zum Durchstreichen.',foreground=ACCENT)
+        if self.board.note_status:
+            self.status.configure(text=self.board.note_status, foreground=ACCENT)
             return
         if self.puzzle and self.puzzle.type_id == "binaersystem":
             self.status.configure(text=self.discovery_text("Notizen aktiv · Klicke freie Felder für 0, 1 oder beide an.",
                                                            "Notes on · Click empty cells for 0, 1 or both."), foreground=ACCENT)
-            return
-        if self.puzzle and self.puzzle.type_id == 'kaesekaestchen':
-            self.status.configure(text='Notizen aktiv · Freie Felder anklicken für X, O oder X,O. Erneut auf Notizen klicken beendet den Modus.', foreground=ACCENT)
             return
         if self.is_click_board():
             target = "Verbindungen" if self.puzzle.type_id == "pontifex-hashikake" else "freie Felder"

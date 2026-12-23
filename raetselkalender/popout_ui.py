@@ -43,6 +43,9 @@ class PopOutUI:
                         {"kind": "popout", "allow_remove": allow_remove}, randbits(48) if seed is None else seed, level)
         self.load_puzzle(puzzle)
 
+    def popout_meta(self):
+        return f"{FOUR_LEVEL_LABELS[self.puzzle.difficulty]}   ·   Seed {self.puzzle.seed}   ·   {self.certificate_text()}"
+
     def render_popout(self):
         starter = Random(f"four-in-a-row starter:{self.puzzle.seed}").randrange(2)
         self.popout_game = PopOutGame(self.puzzle.seed, self.puzzle.difficulty,

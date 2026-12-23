@@ -41,6 +41,9 @@ class MemoryUI:
         return self.discovery_text(f"{level.count} {de} · {seconds.replace('.', ',')} s sichtbar",
                                    f"{level.count} {en} · visible for {seconds} s")
 
+    def memory_meta(self):
+        return f"{self.puzzle.difficulty.capitalize()} · Seed {self.puzzle.seed}"
+
     def render_memory_game(self):
         self.activity_controls = []
         self.memory_game = GAMES[self.puzzle.type_id](self.puzzle.seed, self.puzzle.type_id, self.puzzle.difficulty)

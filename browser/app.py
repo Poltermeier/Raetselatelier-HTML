@@ -645,8 +645,7 @@ class BrowserApp(gui.App):
         p = self.puzzle
         if not getattr(self, "statistics_key", None) or self.statistics_complete or self.showing_solution or self.busy:
             return
-        if p.view["kind"] in {"chess-match", "popout", "strategy-game", "symbol-duel", "sequence", "maze-game", "memory-game",
-                              "abalone"}:
+        if not self.board.change:
             return
         if p.view.get("mode") in {"hearts", "freecell"}:
             return

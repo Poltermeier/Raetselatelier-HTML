@@ -17,6 +17,19 @@ class PouringUI:
         self.pour_animating = False
         self.pour_epoch = getattr(self, 'pour_epoch', 0)+1
 
+    def capture_pouring(self):
+        return dict(pour_rows=self.pour_row_values())
+
+    def restore_pouring(self, state):
+        self.set_pour_rows(state["pour_rows"])
+
+    def pour_signature(self):
+        return tuple(self.pour_row_values())
+
+    def reset_pouring(self):
+        self.set_pour_rows([("", "")])
+        self.on_change()
+
     def pour_row_values(self):
         return [tuple(var.get() for var in pair) for pair in getattr(self, 'pour_rows', [])]
 

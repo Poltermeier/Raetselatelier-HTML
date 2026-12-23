@@ -4,6 +4,22 @@ import tkinter as tk
 
 
 class RectangleUI:
+    def capture_rectangles(self):
+        # The numbers follow from the borders.
+        return dict(values={}, borders=set(self.borders))
+
+    def restore_rectangles(self, state):
+        self.borders = set(state["borders"])
+        self.refresh_borders()
+
+    def rectangle_signature(self):
+        return tuple(sorted(self.borders))
+
+    def reset_rectangles(self):
+        self.borders.clear()
+        self.refresh_borders()
+        self.on_change()
+
     def render_rectangles(self):
         view = self.puzzle.view
         rows, cols = view["rows"], view["cols"]

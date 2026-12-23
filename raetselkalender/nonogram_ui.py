@@ -36,6 +36,20 @@ class NonogramUI:
     def is_nonogram(self):
         return bool(self.puzzle and (self.puzzle.type_id == "nonogramm" or self.puzzle.view["kind"] == "picture-nonogram"))
 
+    def picture_meta(self):
+        puzzle, view = self.puzzle, self.puzzle.view
+        return (f"{view['cols']} × {view['rows']} Felder · {puzzle.difficulty.capitalize()} · Seed {puzzle.seed} · "
+                f"{self.certificate_text()}")
+
+    def reset_nonogram(self):
+        # Lost lives cannot be undone, so the history starts again.
+        self.reset_nonogram_lives()
+        self.init_history()
+        self.update_assist_buttons()
+        self.clear_entries()
+        self.history_state = self.capture_history()
+        self.on_change()
+
     def reset_nonogram_lives(self, *, new_puzzle=False):
         if new_puzzle:
             self.nonogram_life_mode = self.puzzle.view["kind"] == "picture-nonogram"

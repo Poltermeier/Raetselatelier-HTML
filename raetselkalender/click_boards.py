@@ -8,8 +8,7 @@ LAST_SYMBOL_MS = 1500
 
 class ClickBoardUI:
     def is_click_board(self):
-        return bool(self.puzzle and (self.puzzle.type_id in ("kistenguck", "pontifex-hashikake", "camping", "nonogramm", 'binaersystem', 'kaesekaestchen', 'osternest-sudoku')
-            or self.puzzle.view['kind'] in ('routes','matrix','cats','mines','binary-symbols','treasure','picture-nonogram')))
+        return self.board.paint is not None
 
     def register_click_value(self, key):
         self.vars[key] = tk.StringVar()
@@ -18,28 +17,7 @@ class ClickBoardUI:
         self.note_vars[key].trace_add("write", lambda *args: self.on_change())
 
     def paint_click_board(self):
-        if self.puzzle.view['kind'] in ('cats','matrix'):
-            self.paint_matrix()
-        elif self.puzzle.view['kind']=='routes':
-            self.paint_routes()
-        elif self.puzzle.view['kind']=='mines':
-            self.paint_mines()
-        elif self.puzzle.view['kind']=='binary-symbols':
-            self.paint_symbol_grid()
-        elif self.puzzle.view['kind']=='treasure':
-            self.paint_treasure()
-        elif self.puzzle.type_id == "kistenguck":
-            self.paint_boxes()
-        elif self.puzzle.type_id == "camping":
-            self.paint_camping()
-        elif self.puzzle.type_id == "nonogramm" or self.puzzle.view["kind"] == "picture-nonogram":
-            self.paint_nonogram()
-        elif self.is_two_state_board():
-            self.paint_two_state()
-        elif self.puzzle.type_id == 'osternest-sudoku':
-            self.paint_nest()
-        else:
-            self.paint_hashi()
+        getattr(self, self.board.paint)()
 
     def on_click_board_change(self):
         self.cancel_validation()

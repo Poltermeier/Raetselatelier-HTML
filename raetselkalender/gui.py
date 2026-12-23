@@ -11,8 +11,9 @@ from .logic_lab import DIVISOR_LEVEL_DESCRIPTIONS, DIVISOR_LEVELS
 from .difficulty import CLASSIC_LEVELS, LEVEL_DESCRIPTIONS, STANDARD_LEVELS
 from .discovery_puzzles import WAGER_POOLS
 from .catalog import puzzle_levels, BY_ID, CATALOG, LEGACY_ONES_SIZES, generate
+from .boards import Board, board_for
+from .grid_ui import GridUI
 from .rectangle_ui import RectangleUI
-from .diagram_geometry import circle_link
 from .lock_ui import LockUI
 from .notes_ui import NotesUI
 from .nonogram_ui import NonogramUI
@@ -35,7 +36,6 @@ from .sequence_ui import SEQUENCE_TITLES, SequenceUI
 from .abalone_ui import ABALONE_TITLES, AbaloneUI
 from .memory_games import MEMORY_TITLES
 from .memory_ui import MemoryUI
-from .symbol_duel import CARD_COUNT, SYMBOLS_PER_CARD
 from .symbol_duel_ui import SymbolDuelUI
 from .camping_ui import CampingUI
 from .board_canvas import BoardCanvas, BoardEntry
@@ -49,7 +49,7 @@ from .spring_ui import SpringUI
 from .activity_ui import ActivityUI
 from .deduction_ui import CASE_COLORS
 from .assistance_ui import AssistanceUI
-from .diagonal_ui import DiagonalUI,DIAGONAL_COLOR,WINDOW_COLOR
+from .diagonal_ui import DiagonalUI,DIAGONAL_COLOR
 from .preferences import load_preferences,VictorySound,save_preferences
 from .settings_ui import SettingsUI
 from .workshop_ui import WorkshopUI
@@ -75,7 +75,7 @@ MUTED = "#63736a"
 LINE = "#d1d8cf"
 
 
-class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, MemoryUI, AbaloneUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
+class App(GridUI, RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, MemoryUI, AbaloneUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
     sudoku_diagonal_color = DIAGONAL_COLOR
 
     def __init__(self, root, type_id="random", seed=None, difficulty="schwer", *, board_scale=None, cat_size=6, pipe_size=5, ones_size=None, settings_path=None):
@@ -336,6 +336,11 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         if type_id != "random" and BY_ID[type_id].available:
             root.after(100, self.new_puzzle)
 
+    @property
+    def board(self):
+        """The methods behind the current puzzle, see boards.py."""
+        return board_for(self.puzzle) if self.puzzle is not None else Board()
+
     def selected_long_game(self):
         return self.long_ids[max(0, self.long_choice.current())]
 
@@ -495,16 +500,10 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.refresh_difficulty_buttons()
         self.seed.configure(state="disabled" if value else "normal")
         self.random_button.configure(state="disabled" if value else "normal")
-        for button in (self.solution_button, self.reset_button, self.export_button):
-            button.configure(state="normal" if self.puzzle is not None and not value else "disabled")
-        if self.puzzle is not None and self.puzzle.type_id == "hearts":
-            self.solution_button.configure(state="disabled")
-        if self.puzzle is not None and self.puzzle.view["kind"] in ("chess-match", "popout", "symbol-duel", "sequence", "strategy-game", "memory-game", "abalone"):
-            for button in (self.solution_button, self.reset_button, self.export_button):
-                button.configure(state="disabled")
-        elif self.puzzle is not None and self.puzzle.view["kind"] == "maze-game":
-            self.reset_button.configure(state="disabled")
-            self.export_button.configure(state="disabled")
+        ready = self.puzzle is not None and not value
+        for button, method in ((self.solution_button, self.board.solution), (self.reset_button, self.board.reset),
+                               (self.export_button, self.board.reset)):
+            button.configure(state="normal" if ready and method else "disabled")
         self.update_notes_button()
         self.update_undo_button()
         self.update_assist_buttons()
@@ -598,52 +597,35 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.ones_size.set(f"{size} × {size}")
         self.reset_nonogram_lives(new_puzzle=True)
         self.showing_solution = False
-        self.solution_button.configure(text="Lösung anzeigen" if puzzle.view["kind"] == "maze-game" else "Lösung ansehen")
+        self.solution_button.configure(text="Lösung anzeigen" if self.puzzle.type_id in MAZE_TITLES else "Lösung ansehen")
         self.set_busy(False)
         self.title.configure(text=puzzle.title)
-        certificate = (('Matt & Stockfish geprüft' if puzzle.view['task']=='mate' else 'Stockfish geprüft') if puzzle.view['kind']=='chess' else
-                       'Optimalität geprüft' if puzzle.view['kind'] in ('pouring','jump') else
-                       'Spielregeln geprüft' if puzzle.view['kind'] in ('activity', 'popout') and not puzzle.analysis.get('logical_solvable') else
-                       'Eindeutigkeit geprüft' if puzzle.analysis.get('unique') and not puzzle.analysis.get('logical_solvable') else
-                       'Spielregeln geprüft' if puzzle.analysis.get("solution_verified") and not puzzle.analysis.get("logical_solvable") else
-                       'Spielregeln geprüft')
-        if puzzle.analysis.get("mathematically_unique"):
-            certificate = "Mathematisch eindeutig"
-            certificate += (" · Didaktisch logisch lösbar" if puzzle.analysis.get("didactic_logical")
-                            else " · Didaktischer Lösungsweg offen")
-        if puzzle.view['kind'] == 'chess-match':
-            color = 'Weiß' if puzzle.view['white'] else 'Schwarz'
-            self.meta.configure(text=f"Du spielst {color} · Stockfish {puzzle.view['elo']} Elo")
-        elif puzzle.view["kind"] == "maze-game":
-            self.meta.configure(text=f"{puzzle.difficulty.capitalize()} · {puzzle.view['form']} · Seed {puzzle.seed} · Lösbarkeit geprüft")
-        elif puzzle.view["kind"] == "picture-nonogram":
-            cols, rows = puzzle.view["cols"], puzzle.view["rows"]
-            self.meta.configure(text=f"{cols} × {rows} Felder · {puzzle.difficulty.capitalize()} · Seed {puzzle.seed} · {certificate}")
-        elif puzzle.view["kind"] == "sequence":
-            size = puzzle.view["size"]
-            layout = "4 Felder im Kreis" if size == 2 else "3 × 3 Felder"
-            self.meta.configure(text=f"{layout} · Seed {puzzle.seed}")
-        elif puzzle.view["kind"] == "symbol-duel":
-            self.meta.configure(text=f"{CARD_COUNT} Karten · {SYMBOLS_PER_CARD} Symbole pro Karte · Seed {puzzle.seed}")
-        elif puzzle.view["kind"] == "memory-game":
-            self.meta.configure(text=f"{puzzle.difficulty.capitalize()} · Seed {puzzle.seed}")
-        elif puzzle.view["kind"] in ("strategy-game", "abalone"):
-            self.meta.configure(text=f"{puzzle.difficulty.capitalize()} · Partie gegen die Engine · Seed {puzzle.seed}")
-        else:
-            level = (FOUR_LEVEL_LABELS[puzzle.difficulty] if puzzle.view["kind"] == "popout"
-                     else puzzle.difficulty.capitalize())
-            self.meta.configure(text=f"{level}   ·   Seed {puzzle.seed}   ·   {certificate}")
+        self.meta.configure(text=getattr(self, self.board.meta)())
         self.rules.configure(text=puzzle.rules.replace("−", "-").replace("–", "-"))
         self.render()
         self.on_change()
         if self.idle_diagnostics is not None:
             self.idle_diagnostics.arm()
 
-    def clear_board(self):
-        self.nonogram_toolbar.pack_forget()
-        self.clear_symbol_controls()
-        self.close_assistance()
-        self.cancel_hearts_timer()
+    def certificate_text(self):
+        """What was proven about the task, in the line below the title."""
+        analysis, own = self.puzzle.analysis, self.board.certificate
+        if analysis.get("mathematically_unique"):
+            return "Mathematisch eindeutig" + (" · Didaktisch logisch lösbar" if analysis.get("didactic_logical")
+                                               else " · Didaktischer Lösungsweg offen")
+        if own is not None:
+            return own(self.puzzle.view) if callable(own) else own
+        return ("Eindeutigkeit geprüft" if analysis.get("unique") and not analysis.get("logical_solvable")
+                else "Spielregeln geprüft")
+
+    def level_meta(self):
+        return f"{self.puzzle.difficulty.capitalize()}   ·   Seed {self.puzzle.seed}   ·   {self.certificate_text()}"
+
+    def engine_meta(self):
+        return f"{self.puzzle.difficulty.capitalize()} · Partie gegen die Engine · Seed {self.puzzle.seed}"
+
+    def cancel_game_jobs(self):
+        """Stop timers and moves of the board that is about to go away."""
         self.cancel_chess_match_request()
         self.cancel_popout()
         self.cancel_board_game()
@@ -652,6 +634,13 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.cancel_memory_job()
         self.cancel_abalone_job()
         self.cancel_pentomino_drag(paint=False)
+
+    def clear_board(self):
+        self.nonogram_toolbar.pack_forget()
+        self.clear_symbol_controls()
+        self.close_assistance()
+        self.cancel_hearts_timer()
+        self.cancel_game_jobs()
         self.classic_drag = None
         self.close_chess_menu()
         self.route_drag_active=False
@@ -730,87 +719,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
 
     def render(self):
         self.clear_board()
-        p, view = self.puzzle, self.puzzle.view
-        if p.type_id == "camping":
-            self.render_camping()
-        elif p.type_id == "kistenguck":
-            self.render_boxes()
-        elif self.is_two_state_board():
-            self.render_two_state()
-        elif view['kind'] == 'nest':
-            self.render_nest()
-        elif view['kind'] in ('cats','matrix'):
-            self.render_matrix()
-        elif view['kind']=='routes':
-            self.render_routes()
-        elif view['kind']=='mines':
-            self.render_mines()
-        elif view['kind']=='binary-symbols':
-            self.render_symbol_grid()
-        elif view['kind']=='treasure':
-            self.render_treasure()
-        elif view['kind']=='activity':
-            self.render_activity()
-        elif view['kind']=='jump':
-            self.render_jump()
-        elif view['kind']=='chess':
-            self.render_chess()
-        elif view['kind']=='chess-match':
-            self.render_chess_match()
-        elif view['kind'] == 'popout':
-            self.render_popout()
-        elif view['kind'] == 'maze-game':
-            self.render_maze_game()
-        elif view['kind'] == 'strategy-game':
-            self.render_board_game()
-        elif view['kind'] == 'logic-lab':
-            self.render_logic_lab()
-        elif view['kind'] == 'sequence':
-            self.render_sequence()
-        elif view['kind'] == 'abalone':
-            self.render_abalone()
-        elif view['kind'] == 'memory-game':
-            self.render_memory_game()
-        elif view['kind'] == 'symbol-duel':
-            self.render_symbol_duel()
-        elif view['kind'] == 'distance':
-            self.render_distance()
-        elif view['kind'] == 'harakiri':
-            self.render_harakiri()
-        elif view['kind'] == 'pouring':
-            self.render_pouring()
-        elif view["kind"] == "rectangles":
-            self.render_rectangles()
-        elif view["kind"] == "pearls":
-            self.render_pearls()
-        elif view["kind"] == "kakuro":
-            self.render_kakuro()
-        elif view["kind"] == "diagram":
-            self.render_diagram()
-        elif view["kind"] == "lock":
-            self.render_lock()
-        elif view["kind"] == "arithmetic":
-            self.render_arithmetic()
-        elif view["kind"] == "form":
-            self.canvas.create_text(28, 24, text="DIE HINWEISE" if "lock_clues" in view else "DIE GLEICHUNGEN", anchor="nw", fill=MUTED,
-                                    font=("Helvetica", 10, "bold"))
-            y = 66
-            for equation in view["equations"]:
-                self.canvas.create_text(28, y, text=equation.replace("−", "-").replace("→", ":"), anchor="nw", width=640, fill=INK,
-                    font=("Helvetica", 12 if "lock_clues" in view else 15))
-                y += 60 if "lock_clues" in view else 37
-            self.canvas.create_text(28, y+12, text=("Zusatzhinweise: " if "lock_clues" in view else "Schlussformel: ") + view["expression"].replace("−", "-"), anchor="nw",
-                                    width=640, fill=INK, font=("Helvetica", 12))
-            y += 86
-            for key in p.editable:
-                self.canvas.create_text(28, y, text=key, anchor="w", fill=INK, font=("Helvetica", 13))
-                self.add_entry(key, 210, y, 40)
-                y += 52
-            self.canvas.configure(scrollregion=(0, 0, 700, y+25))
-        elif view["kind"] == "hashi":
-            self.render_hashi()
-        else:
-            self.render_grid()
+        getattr(self, self.board.render)()
         self.updating = False
         self.history_state = self.capture_history()
         self.canvas.xview_moveto(0)
@@ -823,7 +732,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             next(iter(self.entries.values())).focus_set()
         else:
             self.canvas.bind('<Button-1>',lambda event:self.canvas.focus_set(),add='+')
-        if view["kind"] in ("routes", "hashi", "rectangles"):
+        if self.board.edge_cursor:
             self.init_edge_cursor()
             self.canvas.bind("<Button-1>", self.hide_edge_cursor, add="+")
 
@@ -876,251 +785,6 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.refresh_note_previews()
         self.fit_hearts_hand()
 
-    def render_diagram(self):
-        p, v = self.puzzle, self.puzzle.view
-        positions = v["positions"]
-        for a, b in v.get("links", []):
-            self.canvas.create_line(*circle_link(positions[a], positions[b]), fill=MUTED, width=2,
-                                    tags=("diagram-link", f"link:{a}:{b}"))
-        for key, polygon in v.get("polygons", {}).items():
-            self.canvas.create_polygon(*polygon, fill="#edf0e7" if key in p.givens else PAPER,
-                                       outline=INK, width=1, tags=("hive-triangle",))
-        if v.get("polygons"):
-            for i, group in enumerate(v.get("groups", [])):
-                boundary = [point for key in group for point in v["polygons"][key][2:4]]
-                self.canvas.create_polygon(*boundary, fill="", outline=INK, width=4,
-                                           tags=("hive-outline", f"hive:{i}"))
-        for key, (x, y) in positions.items():
-            if not v.get("polygons"):
-                if v.get("tiles"):
-                    self.canvas.create_rectangle(x-25, y-22, x+25, y+22, outline=INK, fill=PAPER)
-                else:
-                    self.canvas.create_oval(x-29, y-29, x+29, y+29, outline=INK, fill=PAPER, width=2)
-            if v.get("labels") and (key != "Mitte" or v.get("center_label", True)):
-                label_x, label_y = v.get("label_positions", {}).get(key, (x, y-42))
-                self.canvas.create_text(label_x, label_y, text=key, fill=MUTED, font=("Helvetica", 11, "bold"))
-            if key in p.givens:
-                self.canvas.create_text(x, y, text=str(p.givens[key]), fill=INK, font=("Helvetica", 14, "bold"))
-            else:
-                self.add_entry(key, x, y, v.get("entry_size", 35))
-        y = v["height"]
-        equations = v.get("equations", [])
-        columns = v.get("equation_columns", 1)
-        count_rows = (len(equations)+columns-1)//columns
-        column_width = (v["width"]-56)/columns
-        for i, equation in enumerate(equations):
-            column, row = divmod(i, count_rows)
-            self.canvas.create_text(28+column*column_width, y+row*32,
-                text=equation.replace("−", "-"), anchor="nw", width=column_width-12,
-                fill=INK, font=("Helvetica", 13), tags=("diagram-equation", f"equation:{i}"))
-        y += count_rows*32
-        self.canvas.configure(scrollregion=(0, 0, v["width"], y+25))
-
-    def render_pearls(self):
-        p, view = self.puzzle, self.puzzle.view
-        step, margin, radius = 54, 30, 21
-        xy = lambda key: (margin+int(key.split(',')[1])*step,
-                          margin+int(key.split(',')[0])*step)
-        for i, path in enumerate(view["paths"]):
-            for a, b in zip(path, path[1:]):
-                self.canvas.create_line(*circle_link(xy(a), xy(b), radius), fill=INK, width=3,
-                    tags=("pearl-link", f"string:{i}", f"pearl-link:{a}:{b}"))
-        for key in p.model.domains:
-            x, y = xy(key)
-            r, c = map(int, key.split(","))
-            main, other = r == c, r+c == view["size"]-1
-            bg = "#e9e2f5" if main and other else "#e4edf9" if main else "#fff0cb" if other else PAPER
-            self.cell_bgs[key] = bg
-            tag = f"pearl:{key}"
-            diagonal_tags = (("pearl-diagonal-main",) if main else ()) + (("pearl-diagonal-other",) if other else ())
-            self.canvas.create_oval(x-radius, y-radius, x+radius, y+radius, fill=bg,
-                outline=INK, width=1.5, tags=("pearl", tag)+diagonal_tags)
-            if key in p.givens:
-                self.canvas.create_text(x, y, text=str(p.givens[key]), fill=INK,
-                    font=("Helvetica", 15, "bold"))
-            else:
-                self.add_entry(key, x, y, 28, borderless=True)
-                self.entries[key].configure(bg=bg)
-                self.entries[key].bind("<FocusIn>", lambda event, t=tag:
-                    self.canvas.itemconfigure(t, outline=ACCENT, width=3))
-                self.entries[key].bind("<FocusOut>", lambda event, t=tag:
-                    self.canvas.itemconfigure(t, outline=INK, width=1.5),add="+")
-                self.canvas.tag_bind(tag, "<Button-1>", lambda event, k=key: self.entries[k].focus_set())
-        extent = 2*margin+(view["size"]-1)*step
-        self.canvas.create_text(12, extent+2, text="Blau und Gelb markieren die Diagonalen; die Mitte gehört zu beiden.",
-                                anchor="nw", fill=MUTED, font=("Helvetica", 9), width=extent-24)
-        self.canvas.configure(scrollregion=(0, 0, extent, extent+34))
-
-    def render_kakuro(self):
-        p, v = self.puzzle, self.puzzle.view
-        step, margin = 46, 20
-        rows, cols = v["rows"], v["cols"]
-        for r in range(-1, rows):
-            for c in range(-1, cols):
-                key = f"{r},{c}"
-                x, y = margin+(c+1)*step, margin+(r+1)*step
-                outside = r == -1 or c == -1
-                tags = ("kakuro-external-clue",) if outside else ("kakuro-cell",)
-                if key in p.model.domains:
-                    bg = "#edf0e7" if key in p.givens else PAPER
-                    self.canvas.create_rectangle(x, y, x+step, y+step, fill=bg, outline=LINE, tags=tags)
-                    if key in p.givens:
-                        self.canvas.create_text(x+step/2, y+step/2, text=str(p.givens[key]),
-                                               fill=INK, font=("Helvetica", 15, "bold"))
-                    else:
-                        self.add_entry(key, x+step/2, y+step/2, step-10)
-                else:
-                    hint = v["hints"].get(key, {})
-                    if not outside or hint:
-                        self.canvas.create_rectangle(x, y, x+step, y+step, fill="#31576d", outline=LINE, tags=tags)
-                    color = PAPER
-                    if hint:
-                        self.canvas.create_line(x, y, x+step, y+step, fill="#aebdb1")
-                    if "right" in hint:
-                        self.canvas.create_line(x+5, y+12, x+19, y+12, arrow="last", arrowshape=(4, 5, 2), fill=color)
-                        self.canvas.create_text(x+step-4, y+12, text=str(hint['right']), anchor="e",
-                            fill=color, font=("Helvetica", 11, "bold"), tags=("kakuro-sum",f"kakuro-sum:{key}:right"))
-                    if "down" in hint:
-                        self.canvas.create_line(x+9, y+step-23, x+9, y+step-5, arrow="last", arrowshape=(4, 5, 2), fill=color)
-                        self.canvas.create_text(x+18, y+step-12, text=str(hint['down']), anchor="w",
-                            fill=color, font=("Helvetica", 11, "bold"), tags=("kakuro-sum",f"kakuro-sum:{key}:down"))
-        if v.get("blocks"):
-            left,top = margin+step,margin+step
-            for i in (0,3,6,9):
-                self.canvas.create_line(left+i*step,top,left+i*step,top+rows*step,
-                                        fill=INK,width=2.5,tags=("kakuro-block",))
-                self.canvas.create_line(left,top+i*step,left+cols*step,top+i*step,
-                                        fill=INK,width=2.5,tags=("kakuro-block",))
-        if any(v["missing"].values()):
-            self.canvas.create_text(margin+(cols+1)*step+12, margin+step/2, text="Fehlt in der Zeile",
-                anchor="w", fill=MUTED, font=("Helvetica", 10, "bold"))
-        for row, digits in v["missing"].items():
-            if not digits:
-                continue
-            self.canvas.create_text(margin+(cols+1)*step+12, margin+(int(row)+1.5)*step,
-                text=", ".join(map(str, digits)), anchor="w", fill=INK,
-                font=("Helvetica", 11), tags=("kakuro-missing", f"kakuro-missing:{row}"))
-        self.canvas.configure(scrollregion=(0, 0, margin+(cols+1)*step+170, margin+(rows+1)*step+28))
-
-    def render_grid(self):
-        p, v = self.puzzle, self.puzzle.view
-        rows, cols = v.get("rows", v["size"]), v.get("cols", v["size"])
-        step = v.get('cell_size', 51 if max(rows, cols) <= 9 else 44)
-        bottom_right = v.get("hints_side") == "bottom-right"
-        left = 90 if "row_hints" in v and not bottom_right else 28
-        top = 68 if 'diagonal_sums' in v else 105 if "col_hints" in v and not bottom_right else 28
-        picture = v["kind"] == "picture-nonogram"
-        nonogram = self.is_nonogram()
-        if nonogram:
-            left = 18 + 17 * max(1, max(map(len, v["row_hints"])))
-            top = 14 + 15 * max(1, max(map(len, v["col_hints"])))
-        xy = lambda key: (left+(int(key.split(',')[1])+.5)*step,
-                          top+(int(key.split(',')[0])+.5)*step)
-        trees = set(v.get("trees", []))
-        for r in range(rows):
-            for c in range(cols):
-                key = f"{r},{c}"
-                x, y = xy(key)
-                bg = "#edf0e7" if key in p.givens else PAPER if key in p.model.domains else "#e6ebdf"
-                if key in v.get('black_cells', {}):
-                    bg = INK
-                elif v.get('highlight_diagonals') and (r == c or r+c == rows-1):
-                    bg = '#f7f3e7'
-                if any(key in group for group in v.get('windows',[])):bg=WINDOW_COLOR
-                if key in v.get("shaded", []):
-                    bg = "#dce2dc"
-                self.cell_bgs[key] = bg
-                self.canvas.create_rectangle(x-step/2, y-step/2, x+step/2, y+step/2, fill=bg,
-                    outline=LINE, tags=("grid-cell", f"cell:{key}"))
-        if picture:
-            for r in range(5, rows, 5):
-                y = top + r * step
-                self.canvas.create_line(left, y, left + cols * step, y, fill="#839b8e", width=2)
-            for c in range(5, cols, 5):
-                x = left + c * step
-                self.canvas.create_line(x, top, x, top + rows * step, fill="#839b8e", width=2)
-        if v.get('diagonals'):
-            for a,b,c,d in ((0,0,cols,rows),(0,rows,cols,0)):
-                segment=(left+a*step,top+b*step,left+c*step,top+d*step)
-                self.diagonal_segments.append(segment)
-                self.canvas.create_line(*segment,fill=self.sudoku_diagonal_color,width=4,tags=('sudoku-diagonal',))
-        regions = {k: i for i, g in enumerate(v.get("regions", [])) for k in g}
-        if regions:
-            for r in range(rows):
-                for c in range(cols):
-                    x, y = left+c*step, top+r*step
-                    key = f"{r},{c}"
-                    if r == 0 or regions.get(key) != regions.get(f"{r-1},{c}"):
-                        self.canvas.create_line(x, y, x+step, y, fill=INK, width=3)
-                    if c == 0 or regions.get(key) != regions.get(f"{r},{c-1}"):
-                        self.canvas.create_line(x, y, x, y+step, fill=INK, width=3)
-            self.canvas.create_line(left+cols*step, top, left+cols*step, top+rows*step, fill=INK, width=3)
-            self.canvas.create_line(left, top+rows*step, left+cols*step, top+rows*step, fill=INK, width=3)
-        if v.get("blocks"):
-            for i in range(0, cols+1, 3):
-                self.canvas.create_line(left+i*step, top, left+i*step, top+rows*step, fill=INK, width=2)
-            for i in range(0, rows+1, 3):
-                self.canvas.create_line(left, top+i*step, left+cols*step, top+i*step, fill=INK, width=2)
-        for key in p.model.domains:
-            x, y = xy(key)
-            if p.type_id == "nonogramm" or picture:
-                self.register_click_value(key)
-            elif key in p.givens:
-                self.canvas.create_text(x, y, text=str(p.givens[key]),
-                    fill='white' if key in v.get('black_cells', {}) else INK, font=("Helvetica", 15, "bold"))
-            else:
-                r,c=map(int,key.split(','))
-                diagonal_cell=bool(v.get('windows') and (r==c or r+c==rows-1))
-                self.add_entry(key, x, y+(6 if v.get("corner_labels") else 0),
-                    v.get('entry_size', step-22 if v.get("corner_labels") else step-9),
-                    borderless=diagonal_cell,
-                    entry_options={'bg':self.cell_bgs[key]} if v.get('windows') else None)
-                if diagonal_cell:
-                    self.register_diagonal_entry(key)
-        for key, label in v.get("corner_labels", {}).items():
-            x, y = xy(key)
-            self.canvas.create_text(x-step/2+4, y-step/2+3, text=label.replace("−", "-"), anchor="nw",
-                                   fill=INK, font=("Helvetica", 9, "bold"))
-        for key, label in v.get("labels", {}).items():
-            self.canvas.create_text(*xy(key), text=str(label), fill=ACCENT, font=("Helvetica", 17, "bold"))
-        for key in trees:
-            self.canvas.create_text(*xy(key), text="♠", fill=ACCENT, font=("Helvetica", 24))
-        for a, b, kind in v.get("dots", []):
-            x1, y1 = xy(a)
-            x2, y2 = xy(b)
-            x, y = (x1+x2)/2, (y1+y2)/2
-            self.canvas.create_oval(x-4, y-4, x+4, y+4, fill=INK if kind == "black" else PAPER, outline=INK)
-        for r, hint in enumerate([] if nonogram or v.get('sum_cells') else v.get("row_hints", [])):
-            self.canvas.create_text(left+cols*step+16 if bottom_right else left-10, top+(r+.5)*step,
-                text=" ".join(map(str, hint)) or "0", anchor="w" if bottom_right else "e",
-                fill=INK, font=("Helvetica", 10, "bold"))
-        for c, hint in enumerate([] if nonogram or v.get('sum_cells') else v.get("col_hints", [])):
-            self.canvas.create_text(left+(c+.5)*step, top+rows*step+16 if bottom_right else top-10,
-                text="\n".join(map(str, hint)) or "0", anchor="n" if bottom_right else "s",
-                fill=INK, font=("Helvetica", 10, "bold"))
-        bottom = top+rows*step+(50 if bottom_right else 28)
-        if v.get('sum_cells'):
-            bottom = top+(rows+1)*step+28
-        if 'diagonal_sums' in v:
-            bottom = top+rows*step+80
-        if v.get("footer"):
-            self.canvas.create_text(left, bottom+4, text=v["footer"], anchor="nw", fill=INK, font=("Helvetica", 12, "bold"))
-            bottom += 40
-        if p.result is not None:
-            self.canvas.create_text(left, bottom+4, text="", anchor="nw", fill=INK,
-                font=("Helvetica", 15, "bold"), tags=("puzzle-result",))
-            bottom += 35
-        self.draw_calendar_marks(left, top, step, rows, cols)
-        right = step+28 if v.get('sum_cells') else 90 if 'diagonal_sums' in v else 65 if bottom_right else 28
-        self.canvas.configure(scrollregion=(0, 0, left+cols*step+right, bottom))
-        if p.type_id == "nonogramm" or picture:
-            self.nonogram_geometry = left, top, step, rows, cols
-            self.nonogram_paints = {}
-            self.canvas.bind('<Button-1>', self.click_nonogram)
-            self.canvas.configure(cursor='hand2')
-            self.nonogram_toolbar.pack(fill="x", pady=(0, 8), before=self.board_holder)
-            self.canvas.bind("<Button-3>", lambda event: self.click_nonogram(event, cross=True))
-
     def on_change(self,edited_key=None):
         if self.updating or self.puzzle is None or self.showing_solution:
             return
@@ -1138,51 +802,14 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.record_history()
         if self.busy:
             return
-        if self.puzzle.view['kind'] == 'pouring':
-            self.on_pour_change()
-            return
-        if self.puzzle.view['kind'] in ('cats','matrix'):
-            self.on_matrix_change()
-            return
-        if self.puzzle.view['kind']=='routes':
-            self.on_routes_change()
-            return
-        if self.puzzle.view['kind']=='jump':
-            self.on_jump_change()
-            return
-        if self.puzzle.view['kind']=='chess':
-            self.on_chess_change()
-            return
-        if self.puzzle.view['kind'] in ('chess-match', 'popout', 'symbol-duel', 'sequence', 'maze-game', 'strategy-game', 'memory-game', 'abalone'):
-            return
-        if self.puzzle.view['kind'] == 'logic-lab':
-            self.on_lab_change()
-            return
-        if self.puzzle.view['kind']=='binary-symbols':
-            self.on_symbol_change()
-            return
-        if self.puzzle.view['kind']=='treasure':
-            self.on_treasure_change()
-            return
-        if self.puzzle.view['kind']=='activity':
-            self.on_activity_change()
-            return
-        if self.is_nonogram():
-            self.update_nonogram()
-            return
-        if self.is_click_board():
-            self.on_click_board_change()
-            return
+        if self.board.change:
+            getattr(self, self.board.change)()
+
+    def check_entries(self):
         if self.note_mode:
             self.hide_success()
             self.dismiss_error()
             self.note_status()
-            return
-        if self.puzzle.view["kind"] == "rectangles":
-            self.on_rectangle_change()
-            return
-        if self.puzzle.view["kind"] == "lock":
-            self.on_lock_change()
             return
         values = {}
         invalid = []
@@ -1239,38 +866,12 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.hide_success()
         self.dismiss_error()
         self.finish_rectangle_drag()
-        self._toggle_solution()
+        if self.board.solution:
+            getattr(self, self.board.solution)()
         self.update_assist_buttons()
         self.update_undo_button()
 
-    def _toggle_solution(self):
-        if self.puzzle is None:
-            return
-        if self.puzzle.view["kind"] == "maze-game":
-            self.toggle_maze_solution()
-            return
-        if self.puzzle.view["kind"] == "logic-lab":
-            self.toggle_logic_lab_solution()
-            return
-        if self.puzzle.view['kind']=='activity':
-            self.toggle_activity_solution()
-            return
-        if self.puzzle.view['kind'] in ('jump','chess'):
-            self.close_chess_menu()
-            self.toggle_strategy_solution()
-            return
-        if self.puzzle.view['kind'] == 'pouring':
-            self.toggle_pour_solution()
-            return
-        if self.is_click_board():
-            self.toggle_click_solution()
-            return
-        if self.puzzle.view["kind"] == "rectangles":
-            self.toggle_rectangle_solution()
-            return
-        if self.puzzle.view["kind"] == "lock":
-            self.toggle_lock_solution()
-            return
+    def toggle_entry_solution(self):
         if not self.showing_solution:
             self.pause_notes_for_solution()
         self.showing_solution = not self.showing_solution
@@ -1304,7 +905,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
             self.on_change()
 
     def reset(self):
-        if self.puzzle is None or self.showing_solution:
+        if self.puzzle is None or self.showing_solution or not self.board.reset:
             return
         if not messagebox.askyesno("Eingaben zurücksetzen", "Alle eigenen Eingaben und Notizen dieses Rätsels leeren?", parent=self.root):
             return
@@ -1315,44 +916,19 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
         self.cancel_nonogram_clicks()
         self.cancel_validation()
         self.finish_rectangle_drag()
-        if self.puzzle.view['kind']=='activity':
-            self.cancel_pour_animation()
-            self.activity_state=self.initial_activity_state();self.activity_selected=None
-            if self.puzzle.view.get("mode") == "ermittlungsakte":
-                self.case_paint = None
-            self.on_change();return
-        if self.puzzle.view['kind'] == 'pouring':
-            self.set_pour_rows([('', '')])
-            self.on_change()
-            return
-        if self.puzzle.view['kind']=='jump':
-            self.jump_path=[self.puzzle.view['start']]
-            self.on_change();return
-        if self.puzzle.view['kind']=='chess':
-            self.chess_move='';self.chess_selected=None
-            self.on_change();return
-        if self.puzzle.view["kind"] == "rectangles":
-            self.borders.clear()
-            self.refresh_borders()
-            self.on_change()
-            return
-        if self.puzzle.view["kind"] == "logic-lab":
-            self.reset_logic_lab_tools()
-        if self.is_nonogram():
-            self.reset_nonogram_lives()
-            self.init_history()
-            self.update_assist_buttons()
+        getattr(self, self.board.reset)()
+
+    def clear_entries(self):
         self.updating = True
         for var in self.vars.values():
             var.set("")
         self.clear_notes()
-        if self.puzzle.view["kind"] == "hashi":
-            self.hashi_directions = {}
         self.updating = False
         if self.note_mode:
             self.set_note_mode(True)
-        if self.is_nonogram():
-            self.history_state = self.capture_history()
+
+    def reset_entries(self):
+        self.clear_entries()
         self.on_change()
 
     def export(self):
@@ -1371,14 +947,7 @@ class App(RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, Click
 
     def close(self):
         self.cancel_symbol_timer()
-        self.cancel_chess_match_request()
-        self.cancel_popout()
-        self.cancel_board_game()
-        self.cancel_maze_turn()
-        self.cancel_sequence_job()
-        self.cancel_memory_job()
-        self.cancel_abalone_job()
-        self.cancel_pentomino_drag(paint=False)
+        self.cancel_game_jobs()
         if self.settings_window is not None:save_preferences(self.preferences,self.preferences_file)
         self.close_chess_menu()
         self.cancel_pour_animation()

@@ -189,15 +189,9 @@ class FeedbackUI:
 
     def error_signature(self):
         """Only answers identify an attempt; notes, focus and resize do not."""
-        if self.puzzle.view['kind']=='activity':return self.activity_signature()
-        if self.puzzle.view['kind'] == 'pouring':
-            return tuple(self.pour_row_values())
-        if self.puzzle.view['kind']=='jump':
-            return tuple(self.jump_path)
-        if self.puzzle.view['kind']=='chess':
-            return self.chess_move
-        if self.puzzle.view["kind"] == "rectangles":
-            return tuple(sorted(self.borders))
+        return getattr(self, self.board.signature)()
+
+    def entry_signature(self):
         answers = []
         for key,var in sorted(self.vars.items()):
             text = var.get()

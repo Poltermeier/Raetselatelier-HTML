@@ -7,7 +7,7 @@ from typing import NamedTuple
 
 from .puzzle import Puzzle
 from .solver import Model
-from .symbol_duel import SECONDS_PER_MISS, SYMBOLS_PER_CARD, SymbolDuel
+from .symbol_duel import CARD_COUNT, SECONDS_PER_MISS, SYMBOLS_PER_CARD, SymbolDuel
 from .symbol_icons import ICONS
 
 CARD_RADIUS = 172
@@ -182,6 +182,9 @@ class SymbolDuelUI:
         puzzle = Puzzle("symbol-duel", "Symbolduell", rules, Model({}, []), {}, {},
                         {"kind": "symbol-duel"}, randbits(48) if seed is None else seed, "")
         self.load_puzzle(puzzle)
+
+    def symbol_duel_meta(self):
+        return f"{CARD_COUNT} Karten · {SYMBOLS_PER_CARD} Symbole pro Karte · Seed {self.puzzle.seed}"
 
     def render_symbol_duel(self):
         self.symbol_duel = SymbolDuel(self.puzzle.seed)

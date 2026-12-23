@@ -54,6 +54,23 @@ class ActivityUI(SuchselUI, WordLatticeUI, WordGamesUI, DeductionUI, TabletopUI,
         if mode=='matches':return dict(mask=v['initial'],moves=[])
         return dict(tubes=[list(t) for t in v['initial']],moves=[])
 
+    def capture_activity(self):
+        return dict(activity=deepcopy(self.activity_state))
+
+    def restore_activity(self, state):
+        self.activity_state = deepcopy(state["activity"])
+
+    def settle_activity(self):
+        self.cancel_pour_animation()
+        self.activity_selected = None
+
+    def reset_activity(self):
+        self.settle_activity()
+        self.activity_state = self.initial_activity_state()
+        if self.puzzle.view.get("mode") == "ermittlungsakte":
+            self.case_paint = None
+        self.on_change()
+
     def activity_signature(self):return json.dumps(self.activity_state,sort_keys=True)
 
     def activity_button(self,text,command,x,y,width=210,*,tags=(),height=38,style='Accent.TButton'):
