@@ -6,7 +6,7 @@ from .route_generators import incident_edges
 from .solver import Contradiction, Sum
 from .track_puzzle import TrackJoin, TrackReach, track_constraints
 
-INK, ACCENT, PAPER = "#233a32", "#27644c", "#fffef9"
+INK, ACCENT = "#233a32", "#27644c"
 GIVEN, DONE, WRONG = "#175ba2", "#72837a", "#9a3c30"
 
 
@@ -225,7 +225,8 @@ class TrackUI:
             x, y = self.track_point(node)
             degree = sum(values[key] for key in keys)
             if degree == 1 and node not in (view["start"], view["goal"]):
-                self.canvas.create_oval(x-6, y-6, x+6, y+6, fill=ACCENT, outline=PAPER, width=2, tags=("route-mark", "track-end"))
+                self.canvas.create_line(x-.1, y, x+.1, y, fill=ACCENT, width=12, capstyle="round",
+                                        tags=("route-mark", "track-end"))
             if degree > self.track_limit(node):
                 self.canvas.create_oval(x-9, y-9, x+9, y+9, outline=WRONG, width=3, tags=("route-mark", "track-branch"))
             elif node not in used and self.note_vars[f"cell:{node}"].get() and not self.showing_solution:

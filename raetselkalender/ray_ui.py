@@ -187,7 +187,8 @@ class RayUI:
             if length:
                 r, c = map(int, self.ray_lines[ray][length-1].split(","))
                 x, y = left+(c+.5)*step, top+(r+.5)*step
-                self.canvas.create_oval(x-6, y-6, x+6, y+6, fill=DONE, outline="", tags=("route-mark", "ray-end"))
+                # A dot drawn as a line keeps the color of the ray in the dark theme.
+                self.canvas.create_line(x-.1, y, x+.1, y, fill=DONE, width=13, capstyle="round", tags=("route-mark", "ray-end"))
         active = None
         if self.route_drag_active and not self.note_mode:
             active = (self.ray_target or [self.ray_grabbed or [self.ray_start]])[0][0]
