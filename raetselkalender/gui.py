@@ -14,6 +14,7 @@ from .catalog import puzzle_levels, BY_ID, CATALOG, LEGACY_ONES_SIZES, generate
 from .boards import Board, board_for
 from .grid_ui import GridUI
 from .rectangle_ui import RectangleUI
+from .skyscraper_ui import SkyscraperUI
 from .lock_ui import LockUI
 from .notes_ui import NotesUI
 from .nonogram_ui import NonogramUI
@@ -75,7 +76,7 @@ MUTED = "#63736a"
 LINE = "#d1d8cf"
 
 
-class App(GridUI, RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, MemoryUI, AbaloneUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
+class App(GridUI, SkyscraperUI, RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiUI, ClickBoardUI, HistoryUI, EdgeCursorUI, CampingUI, FeedbackUI, CalendarUI, PouringUI, MatrixUI, RouteUI, StrategyUI, ChessGameUI, ChessAnnotationsUI, PopOutUI, PairedMazeUI, BoardGamesUI, LogicLabUI, SequenceUI, SymbolDuelUI, MemoryUI, AbaloneUI, SpringUI, ActivityUI, AssistanceUI, DiagonalUI, SettingsUI, WorkshopUI):
     sudoku_diagonal_color = DIAGONAL_COLOR
 
     def __init__(self, root, type_id="random", seed=None, difficulty="schwer", *, board_scale=None, cat_size=6, pipe_size=5, ones_size=None, settings_path=None):
@@ -403,7 +404,7 @@ class App(GridUI, RectangleUI, LockUI, NotesUI, NonogramUI, ArithmeticUI, HashiU
                     levels = CLASSIC_LEVELS if long_game in (*MEMORY_TITLES, *ABALONE_TITLES) else STANDARD_LEVELS if long_game else puzzle_levels(item.id if item else "random")
                     self.show_puzzle_levels(levels)
                 difficulty_control.pack(fill="x", pady=(5,12), before=self.seed_label)
-                if not long_game and difficulty_control is self.level_frame and levels in (CLASSIC_LEVELS, DIVISOR_LEVELS):
+                if not long_game and difficulty_control is self.level_frame and len(levels) > 2:
                     self.level_description.pack(fill="x", pady=(0, 9), before=self.seed_label)
                 if long_game in choices:
                     difficulty_control.configure(state="disabled" if self.busy else "readonly")

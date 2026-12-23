@@ -58,6 +58,7 @@ BOARDS = {
     "kakuro": Board("render_kakuro"),
     "harakiri": Board("render_harakiri"),
     "distance": Board("render_distance"),
+    "skyline": Board("render_skyline", "on_skyline_change"),
     "arithmetic": Board("render_arithmetic"),
     "lock": Board("render_lock", "on_lock_change", solution="toggle_lock_solution", notes=False),
     "rectangles": Board("render_rectangles", "on_rectangle_change", solution="toggle_rectangle_solution",

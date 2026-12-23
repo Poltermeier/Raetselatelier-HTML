@@ -29,6 +29,7 @@ ALIASES = {
     "freecell": "Kartenspiel Patience Solitär cards", "gemeinsamer-teiler": "ggT gcd Mathematik math",
     "gleisbau": "Train Tracks Eisenbahn Schienen Zug", "gruppen": "Connections Verbindungen",
     "hearts": "Herzeln Kartenspiel cards", "hidato": "Zahlenschlange Rikudo",
+    "hochhaeuser": "Skyscrapers Wolkenkratzer Türme Skyline Towers",
     "kaesekaestchen": "Käse", "kakuro-sudoku": "Kreuzsummen", "killer-sudoku": "Summen Sudoku Sumdoku",
     "kryptogramm": "Geheimschrift Verschlüsselung", "leo-laternenmann": "Lampen Laternen",
     "luegnerdorf": "Ritter und Knappen Knights Knaves", "mahjong": "Shanghai",

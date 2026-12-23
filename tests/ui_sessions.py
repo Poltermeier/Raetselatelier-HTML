@@ -1,6 +1,7 @@
 """Play boards through the browser adapter without a browser. Started by test_ui_sessions."""
 import json
 from pathlib import Path
+import re
 import sys
 from types import ModuleType, SimpleNamespace
 import unittest
@@ -428,6 +429,49 @@ class CursorSessions(unittest.TestCase):
         key("<KeyPress-space>")
         key("<Right>")
         self.assertEqual(app.borders, {("h", 1, 0)})
+
+
+class SkylineSessions(unittest.TestCase):
+    def states(self, side, index):
+        item = app.canvas.find_withtag(f"skyline-clue:{side}:{index}")[0]
+        return next(tag for tag in ("skyline-open", "skyline-done", "skyline-wrong") if item in app.canvas.find_withtag(tag))
+
+    def test_border_numbers_follow_the_entries(self):
+        for level in ("leicht", "mittel", "schwer"):
+            with self.subTest(level=level):
+                puzzle = load("hochhaeuser", 4, level)
+                size, numbers = puzzle.view["size"], puzzle.view["skyline"]
+                side, index = next((side, i) for side in ("left", "right") for i in range(size)
+                                   if 1 < numbers[side][i] < size)
+                self.assertEqual(self.states(side, index), "skyline-open")
+                row = [f"{index},{c}" for c in range(size)]
+                for key in row:
+                    app.vars[key].set(str(puzzle.solution[key]))
+                self.assertEqual(self.states(side, index), "skyline-done")
+                # Seen from the left a rising street shows every house, from the right only one.
+                for c, key in enumerate(row):
+                    app.vars[key].set(str(c+1))
+                self.assertEqual(self.states(side, index), "skyline-wrong")
+                for _ in row:
+                    app.undo_last()
+                for key, value in puzzle.solution.items():
+                    app.vars[key].set(str(value))
+                app.commit_answer()
+                self.assertTrue(app.success_visible)
+
+    def test_hints_alone_solve_every_level(self):
+        for level in ("leicht", "mittel", "schwer"):
+            puzzle = load("hochhaeuser", 9, level)
+            for _ in puzzle.solution:
+                app.show_hint()
+                app.show_hint()
+                text = app.hint_message.cget("text")
+                self.assertIn("␟", text)
+                place = re.search(r"In Zeile (\d), Spalte (\d) steht die (\d)", text)
+                r, c, height = map(int, place.groups())
+                app.vars[f"{r-1},{c-1}"].set(str(height))
+            app.commit_answer()
+            self.assertTrue(app.success_visible)
 
 
 class LatticeSessions(unittest.TestCase):

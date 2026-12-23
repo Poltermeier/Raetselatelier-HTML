@@ -1,5 +1,5 @@
-import { pick } from "./language.js?v=4ea4360a";
-import { gapLessons } from "./tutorial-gaps.js?v=796e1ba9";
+import { pick } from "./language.js?v=340dd95f";
+import { gapLessons } from "./tutorial-gaps.js?v=99452346";
 import { moveLessons } from "./tutorial-moves.js?v=a923eab7";
 
 // Each exercise has its own tiny board. Reconstruct it from completed steps so

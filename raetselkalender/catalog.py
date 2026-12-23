@@ -29,12 +29,13 @@ from .word_games import WORD_VERSIONED_TYPES, wortspur, buchstabenwerkstatt, wor
 from .long_word_puzzles import schlaengelwort, woerter_im_wort
 from .suchsel import suchsel
 from .track_puzzle import track
+from .skyscrapers import TITLE as SKYSCRAPER_TITLE, skyscrapers
 from .word_lattice import wortgeflecht
 from .gruppen import VERSION as GRUPPEN_VERSION, gruppen
 from .ermittlungsakte import ermittlungsakte
 from .pipes import pipes,PIPE_SIZES
 from .solver import SearchLimit
-from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, GIVENS_PER_LEVEL, STANDARD_LEVELS, measure_difficulty, tune_difficulty
+from .difficulty import CLASSIC_LEVELS, GRADED_TYPES, GIVENS_PER_LEVEL, STANDARD_LEVELS, THREE_LEVELS, measure_difficulty, tune_difficulty
 from .puzzle import LogicalProofMissing
 from .sudoku_patterns import SUDOKU_PATTERN_TYPES, has_cyclic_pattern
 from .chess_engine import CHESS_GENERATION_BUDGET,CHESS_PUZZLE_TITLE,stockfish_path,stockfish_missing_message
@@ -147,6 +148,7 @@ CATALOG = [
     PuzzleType('killer-sudoku', 'Killer-Sudoku', logic.killer_sudoku),
     PuzzleType('numberlink', 'Numberlink', routes.numberlink),
     PuzzleType('gleisbau', 'Gleisbau', track),
+    PuzzleType('hochhaeuser', SKYSCRAPER_TITLE, skyscrapers),
     PuzzleType('country-road', 'Country Road', routes.country_road),
     PuzzleType('minesweeper', 'Minesweeper', logic.minesweeper),
     PuzzleType('ripple-effect', 'Ripple Effect', logic.ripple_effect),
@@ -196,6 +198,7 @@ CATALOG = [
     PuzzleType("rechenchaos", "Rechenchaos", arithmetic_chaos),
 ]
 BY_ID = {p.id: p for p in CATALOG}
+THREE_LEVEL_TYPES = {"hochhaeuser"}
 BY_ID["distanz"] = BY_ID["distance"]
 BY_ID["karakiri"] = BY_ID["harakiri"]
 BY_ID["wordle"] = BY_ID["wortspur"]
@@ -216,6 +219,8 @@ def puzzle_levels(type_id):
     item = BY_ID.get(type_id)
     if item and item.id == "gemeinsamer-teiler":
         return DIVISOR_LEVELS
+    if item and item.id in THREE_LEVEL_TYPES:
+        return THREE_LEVELS
     return CLASSIC_LEVELS if type_id == "random" or item and item.id in GRADED_TYPES | DISCOVERY_TITLES.keys() else STANDARD_LEVELS
 
 

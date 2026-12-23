@@ -5,7 +5,7 @@
 ASSUMPTION_TYPES = frozenset("""
 abknicker aquarium battleships beziehungskiste bienensudoku bild-nonogramm binaersystem breite-plus-hoehe
 camping country-road crossie denk-denk denk-denk-pyramide distance einsteinraetsel farbenkarte
-fensterkreuz-sudoku fillomino formen-sudoku gleisbau harakiri hidato hitori kaesekaestchen kakuro-sudoku
+fensterkreuz-sudoku fillomino formen-sudoku gleisbau harakiri hidato hitori hochhaeuser kaesekaestchen kakuro-sudoku
 katzensuche killer-sudoku kistenguck kontakt kropki-sudoku kryptogramm lauter-einser-und-zweier
 leo-laternenmann lichtstrahl logic-equations logikschaltungen luegnerdorf magisches-quadrat
 mein-guter-nachbar minesweeper mini-sudoku netzwerktopologie nonogramm numberlink osternest-sudoku

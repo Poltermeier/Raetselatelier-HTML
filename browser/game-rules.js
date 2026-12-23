@@ -1,4 +1,4 @@
-import { translate } from "./language.js?v=4ea4360a";
+import { translate } from "./language.js?v=340dd95f";
 
 // The rules shown in a game include the controls and any puzzle-specific limits.
 // The shorter catalog text is used separately in the introductory tutorial.
@@ -69,6 +69,7 @@ formen-sudoku|Use digits 1 to 9 exactly once in every row, column and thickly ou
 hidato|Use digits 1 to {lastNumber} exactly once. Successive numbers must touch horizontally, vertically or diagonally. The first and last numbers are given.
 lauter-einser-und-zweier|Enter 1 or 2 in each cell. The clues on the right and below the grid give the row and column sums. The arrows at the corners show the sums of both long diagonals.
 mini-sudoku|Place 1 to 9 once in the 3 × 3 grid. The four corners are given. Each little number at an intersection is the sum of the four large cells around it.
+hochhaeuser|Place a house with 1 to {range} floors in every cell. Each height appears once in every row and column. A number on the border tells you how many houses you can see from there. Taller houses hide all lower ones behind them.
 strassen|Fill all white cells using 1 to {range}. No number can repeat in a row or column, including given numbers in black cells. A continuous stretch of white cells in a row or column forms a street. Its numbers must form a consecutive set in any order. Keep unnumbered black cells empty.
 kaesekaestchen|Put X or O in each available cell. No more than three identical symbols can appear in a row horizontally, vertically or diagonally. A row ends at the edge of the shape. Click to cycle through empty, X and O. Use Notes to mark candidates. The total counts of X and O can differ.
 tuer-an-tuer-sudoku|Use digits 1 to 9 once in each row, column, 3 × 3 block and both long diagonals. Digits differ by exactly 1 across every dashed blue edge. All such edges are marked. Adjacent digits without a marking do not differ by 1.
@@ -162,6 +163,7 @@ const quantities = {
     "rinjin-sudoku": { range: /1\s*[-–]\s*(\d+)/ },
     hidato: { lastNumber: /1 bis (\d+)/ },
     strassen: { range: /1 bis (\d+)/ },
+    hochhaeuser: { range: /1 bis (\d+)/ },
     "optimal-umgefuellt": { pours: /höchstens (\d+)/ },
     minesweeper: { mines: /alle (\d+) Minen/ },
     shikaku: { dimensions: /(\d+\s*×\s*\d+)/ },

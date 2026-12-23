@@ -7,6 +7,7 @@ from .solver import AllDifferent, Propagation, SearchLimit
 
 CLASSIC_LEVELS = ("leicht", "mittel", "schwer", "experte")
 STANDARD_LEVELS = CLASSIC_LEVELS[1:3]
+THREE_LEVELS = CLASSIC_LEVELS[:3]
 LEVEL_DESCRIPTIONS = dict(zip(CLASSIC_LEVELS, (
     "Regeln kennenlernen und direkte Schlüsse ziehen",
     "Mehrere Hinweise kombinieren",
