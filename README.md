@@ -222,6 +222,6 @@ PYTHONPATH=. python tests/browser_quality.py
 
 Der Browser führt die Rätselgenerierung in einem eigenen Worker aus. **Abbrechen** beendet den laufenden Worker. Nach 20 Sekunden stoppt ihn die Anwendung automatisch. Du kannst direkt danach erneut starten.
 
-##Feedback 
+## Feedback 
 
 Das Projekt besitzt eine dedizierte Feedback Email. Dort können Nutzer unteranderem Feedback über Schwierigkeitsgrad, Rätselumsetzung und Vorschläge für neue Rätseltypen abgeben. 
