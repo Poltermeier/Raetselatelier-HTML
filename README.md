@@ -1,6 +1,6 @@
 # Simon’s Rätselatelier
 
-Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
+Webport des Rätselkalender-Generators mit **138 spielbaren Rätsel- und Spieltypen**. Das Atelier läuft auf Desktop, Tablet und Smartphone auf Deutsch und Englisch. [Online spielen](https://poltermeier.github.io/Raetselatelier-HTML/) · [Ursprungsprojekt](https://github.com/Poltermeier/Raetselkalender-Generator)
 
 ## Funktionen
 
@@ -36,6 +36,7 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 - **Harakiri** · Trage in jeden Ring und auf jeden Durchmesser die Zahlen 1 bis 8 genau einmal ein.
 - **Hidato** · Ergänze eine durchgehende Zahlenkette. Aufeinanderfolgende Zahlen berühren sich, auch diagonal.
 - **Hitori** · Schwärze doppelte Zahlen in Zeilen und Spalten. Die weißen Felder bleiben verbunden.
+- **Hochhäuser** · Setze in jede Zeile und Spalte jede Höhe einmal. Die Randzahlen nennen, wie viele Häuser von dort zu sehen sind.
 - **Jump Puzzle** · Erreiche das Ziel mit den erlaubten Sprüngen und suche einen möglichst kurzen Weg.
 - **Käsekästchen** · Fülle das Raster mit X und O, ohne dass vier gleiche in einer Linie stehen.
 - **Katzensuche** · Setze in jede Zeile, jede Spalte und jeden farbigen Bereich genau eine Katze. Katzen berühren sich nicht.
@@ -43,6 +44,7 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 - **Kombinationsschloss** · Finde den Code aus den Hinweisen zu passenden Ziffern und ihren Positionen.
 - **Kontakt** · Verbinde jede Zahl mit einem blauen Teller. Die Zahl gibt die Länge des Wegs an.
 - **Labyrinth** · Finde einen Weg durch verzweigte Gänge und offene Räume. Zeichne ihn oder tippe ihn Feld für Feld an.
+- **Laserlabor** · Stelle eine feste Zahl Spiegel so auf, dass jeder Laserstrahl beim gleichen Buchstaben ankommt.
 - **Lauter Einser und Zweier** · Wähle 5×5 oder 6×6 und fülle das Raster passend zu den Zeilen-, Spalten- und Diagonalsummen.
 - **Leo Laternenmann** · Setze Laternen in die Straßen. Jede Hausnummer zählt die Laternen, die vom Haus aus zu sehen sind.
 - **Lichtstrahl** · Zeichne von den Zahlen aus Strahlen, bis jedes leere Feld auf genau einem Strahl liegt.
@@ -137,6 +139,7 @@ Webport des Rätselkalender-Generators mit **135 spielbaren Rätsel- und Spielty
 ### Strategie und Karten
 
 - **FreeCell** · Lege Karten nach Farbe auf die Ablagen, vom Ass aufwärts.
+- **Klondike-Solitär** · Lege alle Karten nach Farbe vom Ass bis zum König ab. Auf Mittel deckst du eine Karte auf, auf Schwer drei.
 - **Programm ohne Programmierer** · Ein Programm steuert zwei Roboter zum Stern. Auf Schwer liefern vier Roboter je ein Paket aus.
 - **Schach - Best move** · Finde den besten Zug in einer vorgegebenen Stellung.
 

@@ -11,6 +11,7 @@ Das Rätselatelier wird als statische Anwendung auf GitHub Pages ausgeliefert. D
 | [browser/worker.js](browser/worker.js), [browser/app.py](browser/app.py), [browser/tkinter.py](browser/tkinter.py) | Pyodide-Start, Browseranpassungen der gemeinsamen App und Übersetzung der Tk-Widget-Aufrufe |
 | [raetselkalender/catalog.py](raetselkalender/catalog.py), [raetselkalender/puzzle.py](raetselkalender/puzzle.py), [raetselkalender/solver.py](raetselkalender/solver.py) | Generatorregistrierung, Datenmodell, Prüfung und Solver |
 | [raetselkalender/gui.py](raetselkalender/gui.py), [raetselkalender/](raetselkalender/) | Gemeinsame Spieloberfläche mit Fachmodulen für Raster, Graphen, Wörter, Karten-, Brett- und Schachspiele |
+| [raetselkalender/boards.py](raetselkalender/boards.py) | Verzeichnis der Spielfeldarten. Jede Art nennt hier ihre Methoden zum Aufbauen, Aktualisieren, Lösen, Zurücksetzen und Speichern |
 | [browser/catalog-source.txt](browser/catalog-source.txt), [tools/build_browser_catalog.py](tools/build_browser_catalog.py) | Redaktionelle Web-Metadaten und Erzeugung von `browser/catalog-data.js` |
 | [runtime/](runtime/), [third_party/NOTICE.md](third_party/NOTICE.md) | Ausgeliefertes Archiv, Pyodide, Stockfish sowie Herkunft und Lizenzen von Abhängigkeiten und Daten |
 | [tools/](tools/), [tests/](tests/), [.github/workflows/](.github/workflows/) | Buildwerkzeuge, Unit- und Browsertests, Seed-Stichproben und Qualitätsberichte |
@@ -47,6 +48,21 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 
 [ray_ui.py](raetselkalender/ray_ui.py) beschreibt jeden Strahl durch Zahl, Richtung und Länge und leitet daraus die gespeicherten Kanten ab. Geknickte Linien und Verbindungen zwischen Zahlen sind so nicht möglich. Kanten aus älteren Spielständen, die zu keinem geraden Strahl gehören, verschwinden mit der nächsten Eingabe.
 
+### Hochhäuser
+
+[skyscrapers.py](raetselkalender/skyscrapers.py) beschreibt jede Randzahl als Tabelle der passenden Reihenfolgen. Leicht hat 4 × 4 Felder und 8 Randzahlen, Mittel 5 × 5 und 10. Beide sind allein durch Ausschließen lösbar. Schwer (6 × 6) behält nur die nötigen Randzahlen und verlangt zusätzlich den Schluss, dass eine Höhe nur noch an einer Stelle Platz hat. Jede Aufgabe ist eindeutig und vollständig herleitbar.
+
+### Laserlabor
+
+- [laser_puzzle.py](raetselkalender/laser_puzzle.py) zählt für jeden Strahl alle möglichen Wege und vergleicht sie untereinander. Leicht (4 × 4, drei Spiegel) und Mittel (vier Spiegel) brauchen höchstens den Vergleich zweier Strahlen. Leicht zeigt sechs Strahlen, Mittel nur die nötigen. Schwer (5 × 5, fünf Spiegel) verlangt mindestens einmal den Vergleich von drei Strahlen.
+- Jede Aufgabe hat genau eine Lösung. [laser_ui.py](raetselkalender/laser_ui.py) verfolgt die Strahlen nach jeder Eingabe. Hinweise gehen vom aktuellen Stand aus.
+
+### Klondike-Solitär
+
+- [klondike.py](raetselkalender/klondike.py) mischt aus dem Seed so lange neu, bis die Suche eine vollständige Partie zum Sieg findet. Mittel deckt eine Karte auf, Schwer drei. Alle anderen Wege zum Sieg gelten ebenfalls.
+- Der Spielstand enthält nur die Züge. Das Brett entsteht daraus neu. Die Suche nach einem Tipp startet beim aktuellen Brett. Findet sie in der begrenzten Zeit keinen Weg, nennt der Tipp, wie viele Züge du zurücknehmen kannst, um wieder auf einen bekannten Weg zu kommen.
+- Bei einer Änderung an Mischen, Zugauswahl oder Suchgrenze ergeben alte Seeds andere Partien. Dann eine Versionsoption ergänzen.
+
 ### Wortgeflecht
 
 - [word_lattice.py](raetselkalender/word_lattice.py) wählt aus `data/word_lattices.json` ein geprüftes Geflecht und vertauscht Buchstaben. `swaps_needed()` berechnet die kleinste Zahl von Zügen exakt. Mittel braucht 8 Züge bei 5 in Reserve, Schwer 10 bei 3.
@@ -74,6 +90,7 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 - Binärsystem und Käsekästchen teilen sich die Klickeingabe `*_two_state` in [calendar_ui.py](raetselkalender/calendar_ui.py). Ist das zuletzt angeklickte Feld der einzige Fehler, wartet die Meldung 1,5 Sekunden auf einen weiteren Klick. Andere Fehler erscheinen sofort.
 - [abalone.py](raetselkalender/abalone.py) enthält Regeln und Alpha-Beta-Suche von Abalone. Tiefe, Bedenkzeit und Zufallsanteil je Stufe stammen aus der [Vorlage](third_party/NOTICE.md). Die Suche endet nach Zeit, deshalb ist eine Partie nicht allein durch den Seed festgelegt.
 - Affentest, Memory und Was fehlt? liegen in [memory_games.py](raetselkalender/memory_games.py) mit den Mengen und Anzeigezeiten je Stufe. [memory_ui.py](raetselkalender/memory_ui.py) zeichnet sie mit den Symbolen aus Symbolduell. Die Zeit läuft erst nach **Runde starten**. Zwischenstände werden nicht gespeichert, und es gibt weder Rückgängig noch Tipps, weil beides die Merkaufgabe aufheben würde.
+- [line_ui.py](raetselkalender/line_ui.py) zeichnet Linien durch Ziehen von Feld zu Feld, bei Slitherlink von Ecke zu Ecke. Es gilt für Slitherlink, Numberlink, Country Road, Kontakt und Abknicker. Das Antippen einzelner Kanten bleibt möglich.
 - [edge_cursor_ui.py](raetselkalender/edge_cursor_ui.py) bewegt auf Linien-, Brücken- und Rechteckfeldern einen Tastaturcursor. Die Leertaste setzt den Stift an oder ab.
 - Der Status gesehener Tutorials wird in einem Cookie für den Projektpfad gespeichert. Tutorials bleiben über das Hilfemenü erreichbar. Alle aktuellen Typen haben interaktive Übungen. Die Übung läuft unabhängig von der Spielinstanz. Sie behält bestätigte Eingaben nach Fehlern und markiert in den geführten Aufgaben nach zwei Fehlversuchen den nächsten Schritt.
 - [browser/notepad.js](browser/notepad.js) hält Text und Zeichenstriche im Speicher des aktuellen Tabs. Der Notizblock wird bei Abschluss, bestätigtem Zurücksetzen oder Rätselwechsel geleert. Auf breiten Browseransichten lässt sich derselbe Notizblock rechts anheften. Feldnotizen zum Spiel gehören zur jeweiligen Rätseloberfläche.
@@ -84,6 +101,7 @@ Für die klassifizierten Rätsel und die neuen Logikschaltungen erfasst `difficu
 | Bereich | Einstieg und vorhandenes Beispiel |
 | --- | --- |
 | Modell und Prüfung | Für ein Constraint-Raster `Model`, `Puzzle.check()` und `certify()` verwenden. Für eigene Zustände oder Züge eine fachliche Prüfung wie in [meta_logic.py](raetselkalender/meta_logic.py) wählen. Regelmutation spielt Befehle nach. Widerspruchsmechanik prüft alle minimalen Reparaturen. Der unzuverlässige Solver wertet Gegenbeispiele anhand der Aussagen aus. |
+| Spielfeldart | Einen Eintrag in `BOARDS` in [boards.py](raetselkalender/boards.py) anlegen und die genannten Methoden im Fachmodul schreiben. `gui.py` braucht dafür keine neue Verzweigung. [skyscraper_ui.py](raetselkalender/skyscraper_ui.py) und [laser_ui.py](raetselkalender/laser_ui.py) sind kurze Beispiele. `tests/test_boards.py` prüft, ob alle Methoden vorhanden sind. |
 | Gemeinsame Spieloberfläche | Für interaktive Aufgaben mit `view.kind == "activity"` die Dispatch-Punkte in [activity_ui.py](raetselkalender/activity_ui.py) prüfen. Die drei Beispiele nutzen [discovery_ui.py](raetselkalender/discovery_ui.py) und [meta_logic_ui.py](raetselkalender/meta_logic_ui.py). Eingaben laufen über `on_change()`. Ein gültiger Abschluss verwendet `show_success()`, damit auch Statistik und Notizblock reagieren. |
 | Spielstand | Prüfen, ob der Zustand in [history_ui.py](raetselkalender/history_ui.py) erfasst und über [checkpoint.py](raetselkalender/checkpoint.py) und [browser/app.py](browser/app.py) wiederhergestellt wird. Für Änderungen an bestehenden Generatoren sind `wager_version` und `circuit_version` Beispiele dafür, wie alte Aufgaben beim Fortsetzen erhalten bleiben. |
 | Katalog und Texte | Die stabile ID in [catalog.py](raetselkalender/catalog.py) und [catalog-source.txt](browser/catalog-source.txt) verwenden. Sichtbare Titel lassen sich unabhängig ändern. Entscheidungslogik behält beispielsweise die ID `wettlogik`. Neben dem Katalogtext die Regeln im laufenden Spiel und dynamischen Text aus Python prüfen. `discovery_text(de, en)` ist der vorhandene Übersetzungsweg für Texte in Discovery-Aktivitäten. |

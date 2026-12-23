@@ -19,3 +19,10 @@ Einige Typen mit unterschiedlichen Spielmechaniken auswählen und die nötigen T
 ## 4. Mehr lösbare Mini-Tutorials und zweisprachige Spieltexte
 
 Für komplexe Rätsel weitere kurze, vollständig spielbare Übungen erstellen. Jede Übung sollte das zentrale Spielprinzip zeigen, Rückmeldung zu Eingaben geben und sich selbstständig abschließen lassen. Beim Ausbau Regeln, dynamische Hinweise, Fehlermeldungen und Abschlussmeldungen auf Deutsch und Englisch im Spiel prüfen.
+
+## Mögliche Ideen für die Zukunft
+
+Diese Punkte sind noch nicht zur Umsetzung freigegeben.
+
+- **Installierbare Offline-App.** Das Atelier lässt sich auf dem Startbildschirm ablegen und nach dem ersten Laden ohne Internet spielen. Zu klären ist, wie ein neuer Stand die gespeicherten Dateien ersetzt und wie viel Speicher Engine, Stockfish und Vorschauen belegen dürfen.
+- **Rückmeldung nach dem Lösen.** Nach dem Abschluss lässt sich „Zu leicht“, „Passend“ oder „Zu schwer“ antippen. Die Angabe bleibt auf dem Gerät und kann beim nächsten Rätsel desselben Typs eine Stufe vorschlagen. Auf Wunsch öffnet sich eine vorbereitete Feedback-Mail mit Rätsel, Stufe und Seed.
