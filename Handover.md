@@ -8,7 +8,7 @@ Stand der Prüfung am 4. Dezember 2026. Die Angaben zum Code und zu den Läufen 
 2. Für den betroffenen Bereich [ARCHITECTURE.md](ARCHITECTURE.md) und [DECISIONS.md](DECISIONS.md) nutzen. Die [README](README.md) enthält den Katalog und den lokalen Startbefehl.
 3. Die nächste konkrete Aufgabe mit dem Nutzerauftrag abgleichen. [ROADMAP.md](ROADMAP.md) enthält die bereits freigegebenen Prioritäten. Änderungen an der Roadmap zuerst im Chat abstimmen.
 
-Der Browser ist die primäre Oberfläche. GitHub Pages liefert die Website von `main` aus. Die gemeinsame Python-Engine läuft dort in Pyodide. Python- oder Katalogänderungen erfordern den Runtime-Build. Bei Browser-Assets die Versionsparameter der Imports prüfen. Spieländerungen nach dem Push auf der öffentlichen Seite kontrollieren. [Entwicklung und Prüfung](ARCHITECTURE.md#entwicklung-und-prüfung)
+Der Browser ist die primäre Oberfläche. GitHub Pages liefert die Website von `main` aus. Die gemeinsame Python-Engine läuft dort in Pyodide. Jede Änderung an Python, Katalog oder Browserdateien erfordert den Runtime-Build. Er setzt auch die Versionsparameter der Importe. Spieländerungen nach dem Push auf der öffentlichen Seite kontrollieren. [Entwicklung und Prüfung](ARCHITECTURE.md#entwicklung-und-prüfung)
 
 ## Letzter Arbeitsstand
 

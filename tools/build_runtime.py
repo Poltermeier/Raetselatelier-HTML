@@ -1,10 +1,11 @@
-"""Rebuild the browser archive from the tracked Python sources."""
+"""Rebuild the browser archive, the catalog and the versions of all browser files."""
 from io import BytesIO
 from pathlib import Path
 import tarfile
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 
 from build_browser_catalog import build as build_browser_catalog
+from version_assets import update as update_versions
 
 root = Path(__file__).resolve().parent.parent
 output = BytesIO()
@@ -29,3 +30,4 @@ with ZipFile(output, "w") as archive:
 
 (root / "runtime" / "atelier.zip").write_bytes(output.getvalue())
 build_browser_catalog()
+update_versions()

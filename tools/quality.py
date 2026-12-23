@@ -185,6 +185,7 @@ def seeds(profile, kind, level, count):
 def run(args):
     ids = inventory()
     tasks = [(kind, level) for kind in ids if kind in GENERATORS and (not args.type or kind in args.type)
+             and kind not in (args.skip or ())
              for level in GENERATORS[kind] if not args.level or level == args.level]
     missing = {p.id: p.unavailable_reason for p in CATALOG if not p.available}
     runner = Runner(args.timeout)
@@ -244,7 +245,7 @@ def summarize(args):
     version = meta["version"]
     lines = ["# Qualität des Rätselkatalogs", "",
              f'Generatorversion `{version["commit"]}` · Quellcode SHA-256 `{version["source_sha256"]}`',
-             f'Shard-Berichte vorhanden · {len(reports)}/{meta["shards"]}', "",
+             f'Shard-Berichte vorhanden · {sum(other["shards"] == meta["shards"] for other, _ in reports)}/{meta["shards"]}', "",
              "| Rätseltyp | Stufe | OK | Fehler | Timeout | Nicht verfügbar | Median (s) | Max. Versuche |",
              "|---|---|---:|---:|---:|---:|---:|---:|"]
     failures = []
@@ -282,6 +283,7 @@ def main():
     measure = sub.add_parser("run")
     measure.add_argument("--profile", choices=("commit", "nightly", "benchmark"), required=True)
     measure.add_argument("--type", action="append", choices=GENERATORS)
+    measure.add_argument("--skip", action="append", choices=GENERATORS)
     measure.add_argument("--level", choices=("leicht", "mittel", "schwer", "experte", "profi"))
     measure.add_argument("--samples", type=int)
     measure.add_argument("--shard", type=int, default=0)

@@ -1,8 +1,11 @@
 name: Rätselqualität
 
+# Reine Textänderungen an Anleitungen brauchen keine volle Prüfung.
 on:
   push:
+    paths-ignore: ['**.md']
   pull_request:
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 permissions:
@@ -10,8 +13,59 @@ permissions:
   contents: read
 
 jobs:
+  # Schachaufgaben brauchen Stockfish. Sie werden nur geprüft, wenn sich seit dem letzten
+  # erfolgreich geprüften Stand etwas am Schach geändert hat. Der wöchentliche Lauf prüft sie immer.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      chess: ${{ steps.files.outputs.chess }}
+    steps:
+      - id: files
+        name: Nach Änderungen am Schach suchen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          chess=true
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow quality.yml --branch "$DEFAULT_BRANCH" --event push \
+              --status success --limit 1 --json headSha --jq '.[0].headSha // empty') || base=""
+            # The comparison lists at most 300 files. An incomplete or missing list counts as a change.
+            if [ -n "$base" ] && gh api "repos/$GITHUB_REPOSITORY/compare/$base...$GITHUB_SHA" \
+                --jq '.files[] | .filename, (.previous_filename // empty)' > files.txt \
+                && [ "$(wc -l < files.txt)" -lt 300 ] \
+                && ! grep -Ei 'chess|schach|stockfish|^tools/quality\.py$|^\.github/workflows/quality\.yml$' files.txt; then
+              chess=false
+            fi
+          fi
+          echo "Schachprüfung nötig: $chess"
+          echo "chess=$chess" >> "$GITHUB_OUTPUT"
+
+  chess:
+    needs: changes
+    if: needs.changes.outputs.chess == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/stockfish
+        timeout-minutes: 12
+      - run: python -m pip install third_party/chess-1.11.2.tar.gz
+      - run: python tools/quality.py run --profile commit --type schachraetsel --output quality-output/seed-chess.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seed-chess
+          path: quality-output/
+          retention-days: 3
+
   unit-runtime:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +77,7 @@ jobs:
         run: |
           cp runtime/atelier.zip "$RUNNER_TEMP/atelier-committed.zip"
           python tools/build_runtime.py
-          git diff --exit-code -- browser/catalog-data.js
+          git diff --exit-code -- index.html browser
           python - <<'PY'
           import os
           from pathlib import Path
@@ -36,6 +90,7 @@ jobs:
 
   seeds:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -45,9 +100,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y stockfish
       - run: python -m pip install third_party/chess-1.11.2.tar.gz
-      - run: python tools/quality.py run --profile commit --shards 4 --shard ${{ matrix.shard }} --output quality-output/seed-${{ matrix.shard }}.jsonl
+      - run: python tools/quality.py run --profile commit --skip schachraetsel --shards 4 --shard ${{ matrix.shard }} --output quality-output/seed-${{ matrix.shard }}.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -57,6 +111,7 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -93,7 +148,7 @@ jobs:
 
   overview:
     if: always()
-    needs: [unit-runtime, seeds, browser]
+    needs: [unit-runtime, seeds, browser, chess]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -106,8 +161,8 @@ jobs:
           path: seeds
       - run: |
           python tools/quality.py summary --input seeds --output quality.md
-          printf 'Unit- und Runtime-Tests · %s\n\nBrowser und Layout · %s\n\nSeed-Tests · %s\n\n' \
-            '${{ needs.unit-runtime.result }}' '${{ needs.browser.result }}' '${{ needs.seeds.result }}' >> "$GITHUB_STEP_SUMMARY"
+          printf 'Unit- und Runtime-Tests · %s\n\nBrowser und Layout · %s\n\nSeed-Tests · %s\n\nSchach mit Stockfish · %s\n\n' \
+            '${{ needs.unit-runtime.result }}' '${{ needs.browser.result }}' '${{ needs.seeds.result }}' '${{ needs.chess.result }}' >> "$GITHUB_STEP_SUMMARY"
           cat quality.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

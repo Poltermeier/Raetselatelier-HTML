@@ -1,0 +1,21 @@
+name: Stockfish installieren
+description: Installiert Stockfish aus den Ubuntu-Paketen. Hängt ein Paketserver, bricht der Versuch ab und beginnt neu.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        options="-o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o DPkg::Lock::Timeout=60"
+        for attempt in 1 2 3; do
+          # The package lists on the runner are usually recent enough. Only a retry refreshes them.
+          if [ "$attempt" -gt 1 ]; then
+            sudo timeout --kill-after=10 90 apt-get $options update || true
+          fi
+          if sudo timeout --kill-after=10 120 apt-get $options install -y --no-install-recommends stockfish; then
+            exit 0
+          fi
+          echo "Versuch $attempt ist fehlgeschlagen."
+          sleep 5
+        done
+        echo "::error::Stockfish ließ sich in drei Versuchen nicht installieren."
+        exit 1

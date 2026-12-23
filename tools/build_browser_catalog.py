@@ -7,6 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from version_assets import digest
 from raetselkalender.abalone_ui import ABALONE_TITLES
 from raetselkalender.catalog import BY_ID, CATALOG
 from raetselkalender.memory_games import MEMORY_TITLES
@@ -72,6 +73,9 @@ def build():
         }
         if (ROOT / "browser" / "preview-assets" / f"{id_}.en.webp").is_file():
             rows[id_]["enPreview"] = True
+        images = [path for path in (ROOT / "browser" / "preview-assets" / f"{id_}{suffix}.webp" for suffix in ("", ".en"))
+                  if path.is_file()]
+        rows[id_]["preview"] = digest(*(path.read_bytes() for path in images))
         search = [key for key, puzzle in BY_ID.items() if puzzle.id == id_ and key != id_]
         if id_ in ALIASES:
             search.append(ALIASES[id_])

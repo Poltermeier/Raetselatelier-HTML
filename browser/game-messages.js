@@ -1,4 +1,4 @@
-import { groupTheme } from "./group-themes.js?v=3";
+import { groupTheme } from "./group-themes.js?v=7a78c5c6";
 
 // Display strings for the running puzzles. The engine retains the original
 // keys, text and values so that switching languages cannot change a solution.

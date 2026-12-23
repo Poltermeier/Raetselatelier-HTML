@@ -1,5 +1,5 @@
 // One saved game per puzzle type. Each has its own key, so a move rewrites only that game.
-import { currentPuzzleId } from "./puzzle-ids.js";
+import { currentPuzzleId } from "./puzzle-ids.js?v=a0908d58";
 
 const prefix = "simons-raetselatelier.";
 const limit = 10;
