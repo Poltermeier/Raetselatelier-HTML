@@ -573,6 +573,7 @@ class KlondikeSessions(unittest.TestCase):
                 puzzle = load("klondike", 2, level)
                 # Phones show the table smaller.
                 app.canvas.set_zoom(.7)
+                self.addCleanup(app.canvas.set_zoom, 1)
                 for step, (source, target, amount) in enumerate(puzzle.solution.values(), 1):
                     if source == STOCK:
                         self.tap(STOCK)
