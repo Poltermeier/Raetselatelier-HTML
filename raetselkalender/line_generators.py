@@ -127,7 +127,7 @@ def abknicker(seed,difficulty):
             'An einem gefüllten blauen Kreis muss er um 90° abbiegen; direkt davor und dahinter muss er geradeaus laufen. '
             'An einem weißen Kreis muss er geradeaus laufen und mindestens in einem der beiden direkt benachbarten '
             'Wegfelder abbiegen. Die blaue Startlinie gehört fest zum Rundweg und wird weitergeführt. '
-            'Klicken oder Ziehen zeichnet Verbindungen; Notizen streicht Kanten durch.',
+            'Ziehe von Feld zu Feld, um eine Linie zu zeichnen. Zurückziehen nimmt sie wieder weg. Ein Tipp schaltet eine einzelne Verbindung. Notizen streicht Verbindungen durch.',
             masyu_model(edges,black,white),solution,givens,dict(kind='routes',mode='abknicker',rows=n,cols=n,edges=edges,
                 labels={},black_circles=sorted(black),white_circles=sorted(white),start_path=start_path),seed,difficulty)
     raise ValueError('Kein eindeutig logisch lösbarer Abknicker gefunden')

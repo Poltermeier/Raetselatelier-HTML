@@ -117,7 +117,8 @@ def contact(seed,difficulty):
             'Verbinde jede Zahl durch waagerechte und senkrechte Linien mit genau einem blauen Teller. '
             'Die Zahl nennt die Anzahl der vom Weg besuchten Felder, einschließlich Zahlenfeld und Teller. '
             'Jeder Teller wird genau einmal erreicht. Alle Felder werden benutzt; Wege dürfen sich weder '
-            'kreuzen noch verzweigen. Klicke oder ziehe zwischen benachbarten Feldern. Notizen streicht eine Verbindung durch.',
+            'kreuzen noch verzweigen. Ziehe von einer Zahl von Feld zu Feld, um eine Linie zu zeichnen. '
+            'Zurückziehen nimmt sie wieder weg. Ein Tipp schaltet eine einzelne Verbindung. Notizen streicht Verbindungen durch.',
             model,solution,{},dict(kind='routes',mode='contact',rows=n,cols=n,edges=edges,labels=labels,
                                   plates=sorted(plates),candidates=candidates),seed,difficulty)
         p.certify();return p

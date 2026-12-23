@@ -172,6 +172,35 @@ def straight_rays(page):
     print("Browser: Lichtstrahl mit geraden Strahlen gelöst", flush=True)
 
 
+def drag_lines(page):
+    """Solve puzzles with drawn lines by dragging from place to place, without aiming at the links."""
+    for kind, shift in (("slitherlink", 0), ("numberlink", .5)):
+        choose(page, kind, level="Mittel")
+        game_ready(page, kind)
+        puzzle = generate(kind, 42, "mittel")
+        view = puzzle.view
+        center = grid_centers(page, view["rows"])
+        step = center("0,1")[0]-center("0,0")[0]
+        links = {}
+        for edge, a, b in view["edges"]:
+            if puzzle.solution[edge]:
+                links.setdefault(a, []).append(b)
+                links.setdefault(b, []).append(a)
+        starts = view["labels"] if kind == "numberlink" else [min(links)]
+        done = set()
+        for start in starts:
+            path = [start]
+            while following := [node for node in links[path[-1]] if frozenset((path[-1], node)) not in done]:
+                done.add(frozenset((path[-1], following[0])))
+                path.append(following[0])
+            if len(path) > 1:
+                places = [(x+(shift-.5)*step+4, y+(shift-.5)*step-4) for x, y in (center(node) for node in path)]
+                pull(page, places, steps=2)
+        expect(page.locator(".tk-role-success")).to_be_visible()
+        page.locator("#back-to-catalog").click()
+    print("Browser: Linienrätsel durch Ziehen gelöst", flush=True)
+
+
 def track_and_lattice(page):
     """Play both types from the catalog to the end, with hints, undo, redo, notepad and statistics."""
     touch = page.viewport_size["width"] < 700
@@ -1588,6 +1617,7 @@ def main():
                         track_and_lattice(fresh)
                         memory_games(fresh)
                         straight_rays(fresh)
+                        drag_lines(fresh)
                         abalone_game(fresh)
                         remembered_rules(fresh)
                     finally:

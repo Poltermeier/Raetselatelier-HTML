@@ -103,7 +103,7 @@ def slitherlink(seed, difficulty):
         return finish('slitherlink','Slitherlink',
             'Zeichne auf den Gitterkanten genau einen geschlossenen Rundweg ohne Kreuzung oder Verzweigung. '
             'Eine Zahl nennt, wie viele der vier Seiten ihres Kästchens zum Weg gehören. '
-            'Klicken oder Ziehen schaltet Kanten; Notizen markiert ausgeschlossene Kanten.',
+            'Ziehe von Punkt zu Punkt, um Kanten zu zeichnen. Zurückziehen nimmt sie wieder weg. Ein Tipp schaltet eine einzelne Kante. Notizen streicht Kanten durch.',
             slither_model(edges,clues,n),solution,{},dict(kind='routes', mode='slitherlink',rows=n,cols=n,
                 edges=edges,labels=clues),seed,difficulty)
     raise ValueError('Kein Slitherlink mit vollständigem logischem Lösungsweg gefunden')
@@ -151,7 +151,7 @@ def numberlink(seed, difficulty):
             return finish('numberlink','Numberlink',
                 'Verbinde jedes Paar gleicher Zahlen durch einen waagerechten oder senkrechten Weg. '
                 'Die Wege bedecken gemeinsam alle Felder, ohne sich zu kreuzen oder zu verzweigen. '
-                'Klicke oder ziehe zwischen benachbarten Feldern; Notizen streicht eine Verbindung durch.',
+                'Ziehe von einer Zahl von Feld zu Feld, um eine Linie zu zeichnen. Zurückziehen nimmt sie wieder weg. Ein Tipp schaltet eine einzelne Verbindung. Notizen streicht Verbindungen durch.',
                 model,solution,{},dict(kind='routes',mode='numberlink',rows=n,cols=n,edges=edges,labels=terminals),seed,difficulty)
     raise ValueError('Kein eindeutig logisch lösbares Numberlink gefunden')
 
@@ -292,7 +292,7 @@ def country_road(seed,difficulty):
             'Bereich genau einmal, ohne Kreuzung oder Verzweigung. Jedes Gebiet hat eine Zahl; sie zählt '
             'die benutzten Felder in diesem Bereich. Zwei waagerecht oder senkrecht benachbarte '
             'unbenutzte Felder dürfen nicht in verschiedenen Bereichen liegen. '
-            'Klicken oder Ziehen verbindet benachbarte Felder; Notizen markiert ausgeschlossene Verbindungen.',
+            'Ziehe von Feld zu Feld, um eine Linie zu zeichnen. Zurückziehen nimmt sie wieder weg. Ein Tipp schaltet eine einzelne Verbindung. Notizen streicht Verbindungen durch.',
             road_model(edges,regions,clues),solution,{},dict(kind='routes',mode='country-road',rows=n,cols=n,
                 regions=regions,region_clues=clues,edges=edges,labels={}),seed,difficulty)
         p.certify();return p

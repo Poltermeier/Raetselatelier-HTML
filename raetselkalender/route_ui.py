@@ -1,19 +1,22 @@
 """Grid-edge drawing for loops, number pairs and numbered plate paths."""
 from collections import Counter
+import math
 
+from .line_ui import LineUI
 from .ray_ui import RayUI
 from .track_ui import TrackUI
 
 INK,ACCENT,PAPER='#233a32','#27644c','#fffef9'
 
 
-class RouteUI(RayUI,TrackUI):
+class RouteUI(LineUI,RayUI,TrackUI):
     def render_routes(self):
         v=self.puzzle.view
         rows,cols=v['rows'],v['cols'];track=v['mode']=='gleisbau'
         left,top,step=self.route_geometry=(24,34,50 if rows==6 else 39) if track else (9,9,50) if v['mode']=='lichtstrahl' else (28,28,65)
         self.route_drag_active=False
         self.route_segments={}
+        self.init_lines()
         owner={k:i for i,g in enumerate(v.get('regions',[])) for k in g}
         for r in range(rows):
             for c in range(cols):
@@ -73,61 +76,66 @@ class RouteUI(RayUI,TrackUI):
         self.canvas.bind('<Leave>',lambda event:self.canvas.delete('route-hover'))
         self.paint_routes()
 
-    def grid_position(self,event):
-        """The cell under the pointer and its position in cells. The margin counts for the nearest cell."""
-        left,top,step=self.route_geometry;v=self.puzzle.view
-        row,col=(self.canvas.canvasy(event.y)-top)/step,(self.canvas.canvasx(event.x)-left)/step
-        r,c=max(0,min(v['rows']-1,int(row//1))),max(0,min(v['cols']-1,int(col//1)))
-        near=max(abs(row-r-.5),abs(col-c-.5))<1.1
-        return (f'{r},{c}' if near or self.route_drag_active else None),(row,col)
-
-    def hit_route(self,event):
-        x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y)
+    def link_at(self,x,y):
+        """The free link closest to a position on the canvas."""
         candidates=[]
         for key,(a,b,c,d) in self.route_segments.items():
             if key in self.puzzle.givens:continue
             t=((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2)
             if .12<=t<=.88:
                 distance=(x-a-t*(c-a))**2+(y-b-t*(d-b))**2
-                if distance<=(20 if self.is_rays() else 12)**2:
-                    candidates.append((distance,key))
+                if distance<=20**2:candidates.append((distance,key))
         return min(candidates)[1] if candidates else None
+
+    def hit_route(self,event):
+        return self.link_at(self.canvas.canvasx(event.x),self.canvas.canvasy(event.y))
 
     def start_route_drag(self,event):
         if self.busy or self.showing_solution:
             return
-        if self.is_track():
-            self.start_track_drag(event);return
         if self.is_rays() and not self.note_mode:
             self.start_ray_drag(event);return
-        key=self.hit_route(event)
-        if key is None:
-            return
-        self.route_drag_active=True
-        self.route_drag_before=self.capture_history()
-        self.route_drag_seen=set()
-        variable=self.note_vars[key] if self.note_mode else self.vars[key]
-        self.route_drag_value=('' if variable.get() else 'x') if self.note_mode else ('' if variable.get()=='1' else '1')
-        self.drag_route(event)
+        self.start_line_drag(event)
+        if self.route_drag_active and self.note_mode:
+            if self.is_track():self.note_track(start=True)
+            else:
+                self.route_drag_value=None
+                self.note_links(self.line_pointer,self.line_pointer)
+
+    def note_links(self,before,after):
+        """Cross out every link between two pointer positions. The first one decides between setting and clearing."""
+        left,top,step=self.route_geometry
+        parts=max(1,math.ceil(max(abs(b-a) for a,b in zip(before,after))*8))
+        for i in range(1,parts+1):
+            row,col=(a+(b-a)*i/parts-self.line_shift for a,b in zip(before,after))
+            key=self.link_at(left+col*step,top+row*step)
+            if key is None:continue
+            variable=self.note_vars[key]
+            if self.route_drag_value is None:self.route_drag_value='' if variable.get() else 'x'
+            if variable.get()!=self.route_drag_value:variable.set(self.route_drag_value)
 
     def drag_route(self,event):
         if not getattr(self,'route_drag_active',False):
             return
-        if self.is_track():
-            self.drag_track(event);return
         if self.is_rays() and not self.note_mode:
-            self.drag_rays(event);return
-        key=self.hit_route(event)
-        if key is not None and key not in self.route_drag_seen:
-            self.route_drag_seen.add(key)
-            (self.note_vars if self.note_mode else self.vars)[key].set(self.route_drag_value)
+            self.drag_rays(event)
+        elif self.note_mode and not self.is_track():
+            before=self.line_pointer
+            self.line_pointer=self.line_position(event)[1]
+            self.note_links(before,self.line_pointer)
+        elif self.drag_line(event):
+            if self.note_mode:self.note_track()
+            else:self.lay_line()
 
     def finish_route_drag(self,event=None,*,cancel=False):
         if not getattr(self,'route_drag_active',False):
             return
         rays=self.is_rays() and not self.note_mode
-        if self.is_track() and not cancel:self.finish_track_tap()
-        if rays and not cancel and not self.ray_moved:self.tap_ray()
+        if not cancel:
+            if rays:
+                if not self.ray_moved:self.tap_ray()
+            elif self.is_track():self.finish_track_tap()
+            elif not self.note_mode:self.finish_line_tap()
         self.route_drag_active=False
         if cancel:
             self.updating=True
@@ -150,7 +158,6 @@ class RouteUI(RayUI,TrackUI):
     def paint_routes(self):
         self.canvas.delete('route-mark')
         self.canvas.delete('route-hover')
-        step=self.route_geometry[2]
         for key,value in self.puzzle.givens.items():
             if value and key in self.route_segments:
                 self.canvas.create_line(*self.route_segments[key],fill='#175ba2',width=5,capstyle='round',
@@ -166,6 +173,7 @@ class RouteUI(RayUI,TrackUI):
                     self.canvas.create_line(x-6,y-6*direction,x+6,y+6*direction,fill='#7a877d',width=2,tags=tags+('route-cross',))
         if self.is_track():self.paint_track_extras()
         if self.is_rays():self.paint_ray_extras()
+        else:self.paint_line_pointer()
         if self.canvas.find_withtag('route-label'):self.canvas.tag_raise('route-label')
 
     def on_routes_change(self):

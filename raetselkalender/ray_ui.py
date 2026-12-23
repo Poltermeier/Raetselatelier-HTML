@@ -62,7 +62,7 @@ class RayUI:
         self.on_change()
 
     def start_ray_drag(self, event):
-        node, _ = self.grid_position(event)
+        node, _ = self.line_position(event)
         if node is None:
             return
         self.route_drag_active = True
@@ -74,7 +74,7 @@ class RayUI:
         self.paint_routes()
 
     def drag_rays(self, event):
-        node, (row, col) = self.grid_position(event)
+        node, (row, col) = self.line_position(event)
         r, c = map(int, self.ray_start.split(","))
         offset = row-r-.5, col-c-.5
         if not self.ray_moved and max(map(abs, offset)) < .5:

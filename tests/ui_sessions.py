@@ -44,7 +44,7 @@ def point(x, y):
 
 
 def drag(*nodes):
-    places = [point(*app.track_point(node)) for node in nodes]
+    places = [point(*app.line_point(node)) for node in nodes]
     app.start_route_drag(places[0])
     for place in places[1:]:
         app.drag_route(place)
@@ -87,7 +87,7 @@ class TrackSessions(unittest.TestCase):
         self.assertTrue(app.success_visible)
 
     def laid(self):
-        ends = app.track_ends
+        ends = app.line_ends
         return {frozenset(ends[key]) for key, var in app.vars.items() if var.get()}
 
     def links(self, *nodes):
@@ -122,7 +122,7 @@ class TrackSessions(unittest.TestCase):
         drag("2,2", "3,2", "4,2")
         self.assertEqual(self.laid(), self.links("2,0", "2,1", "2,2", "3,2", "4,2"))
         drag("3,1", "3,2", "3,3")
-        degree = [sum(bool(app.track_values()[key]) for key in keys) for keys in app.track_incident.values()]
+        degree = [sum(bool(app.track_values()[key]) for key in keys) for keys in app.line_links.values()]
         self.assertLessEqual(max(degree), 2)
 
     def test_shaky_finger_stays_on_the_track(self):
@@ -171,12 +171,131 @@ class TrackSessions(unittest.TestCase):
         names = {(0, 1): "<Right>", (0, -1): "<Left>", (1, 0): "<Down>", (-1, 0): "<Up>"}
         for a, b in zip(path, path[1:]):
             (r, c), (rr, cc) = (tuple(map(int, node.split(","))) for node in (a, b))
-            edge = next(k for k in app.track_incident[a] if k in app.track_incident[b])
+            edge = next(k for k in app.line_links[a] if k in app.line_links[b])
             if edge in app.puzzle.givens:
                 continue
             key(names[rr-r, cc-c])
         if not app.puzzle.givens:
             self.assertTrue(app.success_visible)
+
+
+class LineSessions(unittest.TestCase):
+    KINDS = "slitherlink", "numberlink", "country-road", "kontakt", "abknicker"
+
+    def lines(self):
+        """The solution as sequences of places, each one drag long."""
+        view, solution = app.puzzle.view, app.puzzle.solution
+        links = {}
+        for key, a, b in view["edges"]:
+            if solution[key]:
+                links.setdefault(a, []).append((b, key))
+                links.setdefault(b, []).append((a, key))
+        seen, found = set(), []
+        for node in sorted(links, key=lambda n: len(links[n])):
+            path = [node]
+            while step := next((link for link in links[node] if link[1] not in seen), None):
+                node = step[0]
+                seen.add(step[1])
+                path.append(node)
+            if len(path) > 1:
+                found.append(path)
+        return found
+
+    def shifted(self, nodes, offset):
+        step = app.route_geometry[2]
+        places = [point(*(value+offset*step for value in app.line_point(node))) for node in nodes]
+        app.start_route_drag(places[0])
+        for place in places[1:]:
+            app.drag_route(place)
+        app.finish_route_drag(places[-1])
+
+    def drawn(self):
+        return {frozenset(app.line_ends[key]) for key, var in app.vars.items() if var.get()}
+
+    def links(self, *nodes):
+        return {frozenset(pair) for pair in zip(nodes, nodes[1:])}
+
+    def test_quick_and_inexact_drags_solve_every_board(self):
+        for kind in self.KINDS:
+            for offset in (0, .25, -.25):
+                with self.subTest(kind=kind, offset=offset):
+                    load(kind, 3)
+                    drags = self.lines()
+                    for path in drags:
+                        self.shifted(path, offset)
+                    self.assertTrue(app.success_visible)
+                    for _ in drags:
+                        app.undo_last()
+                    self.assertFalse(self.drawn())
+
+    def test_going_past_the_closed_loop_keeps_it(self):
+        load("slitherlink")
+        drag("0,0", "0,1", "1,1", "1,0", "0,0", "0,1")
+        self.assertEqual(self.drawn(), self.links("0,0", "0,1", "1,1", "1,0", "0,0"))
+        drag("3,0", "3,1", "4,1", "4,0", "3,0", "4,0", "4,1")
+        self.assertEqual(self.drawn(), self.links("0,0", "0,1", "1,1", "1,0", "0,0") | self.links("3,0", "3,1", "4,1"))
+
+    def test_continue_take_up_and_reroute(self):
+        load("country-road")
+        drag("0,0", "0,1", "0,2", "0,3")
+        # One place before the end still continues the line.
+        drag("0,2", "0,3", "1,3")
+        self.assertEqual(self.drawn(), self.links("0,0", "0,1", "0,2", "0,3", "1,3"))
+        drag("1,3", "0,3", "0,2", "1,2")
+        self.assertEqual(self.drawn(), self.links("0,0", "0,1", "0,2", "1,2"))
+        drag("0,1", "0,2", "1,2")
+        self.assertEqual(self.drawn(), self.links("0,0", "0,1"))
+        drag("0,0", "0,1", "0,2")
+        self.assertEqual(self.drawn(), self.links("0,0", "0,1", "0,2"))
+        drag("0,2", "0,1", "0,0", "1,0")
+        self.assertFalse(self.drawn())
+
+    def test_a_new_line_never_branches(self):
+        load("country-road")
+        drag("1,0", "1,1", "1,2", "1,3")
+        drag("0,1", "1,1", "2,1")
+        self.assertEqual(self.drawn(), self.links("0,1", "1,1", "2,1") | self.links("1,2", "1,3"))
+
+    def test_numbers_keep_a_single_line(self):
+        load("numberlink")
+        number = next(iter(app.puzzle.view["labels"]))
+        neighbours = [next(end for end in app.line_ends[key] if end != number) for key in app.line_links[number]]
+        for other in neighbours:
+            drag(number, other)
+            self.assertEqual(sum(number in pair for pair in self.drawn()), 1)
+
+    def test_tap_and_short_drag_on_a_link(self):
+        for kind in self.KINDS:
+            with self.subTest(kind=kind):
+                load(kind)
+                key, a, b = next(edge for edge in app.puzzle.view["edges"] if edge[0] in app.vars)
+                x1, y1, x2, y2 = app.route_segments[key]
+                middle = point((x1+x2)/2, (y1+y2)/2)
+                for value in ("1", ""):
+                    app.start_route_drag(middle)
+                    app.finish_route_drag(middle)
+                    self.assertEqual(app.vars[key].get(), value)
+                app.start_route_drag(middle)
+                app.drag_route(point(x2, y2))
+                app.finish_route_drag(point(x2, y2))
+                self.assertEqual(self.drawn(), {frozenset((a, b))})
+
+    def test_notes_cross_links_without_gaps(self):
+        load("slitherlink")
+        app.toggle_notes()
+        drag("1,0", "1,4")
+        crossed = {frozenset(app.line_ends[key]) for key, var in app.note_vars.items() if var.get()}
+        self.assertEqual(crossed, self.links("1,0", "1,1", "1,2", "1,3", "1,4"))
+        self.assertFalse(self.drawn())
+        app.toggle_notes()
+
+    def test_cancelled_drag_restores_the_board(self):
+        load("country-road")
+        drag("1,0", "1,1", "1,2")
+        app.start_route_drag(point(*app.line_point("0,1")))
+        app.drag_route(point(*app.line_point("2,1")))
+        app.finish_route_drag(cancel=True)
+        self.assertEqual(self.drawn(), self.links("1,0", "1,1", "1,2"))
 
 
 class RaySessions(unittest.TestCase):
