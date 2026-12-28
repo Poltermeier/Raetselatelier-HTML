@@ -1,4 +1,4 @@
-import { copy, pick } from "./language.js?v=cfef4fb5";
+import { copy, pick } from "./language.js?v=9d0e004b";
 
 // Small positions tailored to the rule being practiced. Only the marked
 // alternatives are interactive; the position is independent of the live game.

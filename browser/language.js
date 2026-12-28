@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=995e2739";
+import puzzles from "./catalog-data.js?v=5062eca8";
 import { translateClue } from "./localized-clues.js?v=5dfca9da";
 import { translateMessage } from "./game-messages.js?v=b67ebb5a";
 
@@ -12,20 +12,19 @@ export const homeText = {
     notepadUndo: ["Letzten Strich zurücknehmen", "Undo last stroke"],
     yourStudio: ["Dein Atelier", "Your studio"],
     recommended: ["Für dich empfohlen", "Recommended for you"],
-    recommendEdit: ["Interessen ändern", "Change interests"],
+    recommendEdit: ["Antworten ändern", "Change answers"],
     recommendStart: ["Passende Rätsel finden", "Find puzzles for me"],
     recommendHide: ["Empfehlungen ausblenden", "Hide recommendations"],
+    recommendProfile: ["Dein Rätselprofil", "Your puzzle profile"],
     recommendMix: ["Eine bunte Mischung", "A colorful mix"],
     recommendNew: ["Mal was anderes", "Something different"],
-    interestTitle: ["Welche Rätsel passen zu dir?", "Which puzzles suit you?"],
-    interestIntro: ["Drei freiwillige Fragen für deine persönlichen Vorschläge. Der ganze Katalog bleibt offen.",
-        "Three optional questions for your personal suggestions. The whole catalog stays open."],
+    interestTitle: ["Was für ein Rätseltyp bist du?", "What kind of puzzler are you?"],
+    interestIntro: ["Fünf kleine Szenen. Antworte aus dem Bauch heraus oder überspringe sie. Der ganze Katalog bleibt offen.",
+        "Five little scenes. Go with your gut or skip them. The whole catalog stays open."],
     interestEditIntro: ["Deine Antworten bleiben in diesem Browser. Der ganze Katalog bleibt offen.",
         "Your answers stay in this browser. The whole catalog stays open."],
-    interestQuestion: ["Was rätselst du gerne?", "What do you like to solve?"],
-    interestSeveral: ["Mehrere Antworten möglich", "Choose as many as you like"],
-    timeQuestion: ["Wie viel Zeit möchtest du investieren?", "How much time would you like to spend?"],
-    levelQuestion: ["Wie knifflig darf es sein?", "How tricky may it be?"],
+    interestSkip: ["Alle überspringen", "Skip all"],
+    interestSkipRest: ["Rest überspringen", "Skip the rest"],
     interestNoAnswer: ["Ohne Antwort weiter", "Continue without an answer"],
     interestShow: ["Vorschläge zeigen", "Show suggestions"],
     back: ["Zurück", "Back"],

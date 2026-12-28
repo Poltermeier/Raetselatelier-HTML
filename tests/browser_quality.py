@@ -1183,53 +1183,59 @@ def catalog_order(page):
 
 
 def suggestions_for_every_answer(page):
-    """All combinations of answers give 8 to 12 types, and two or more lie outside the chosen interests."""
+    """Every combination of answers gives ten types, and two or three need something that no answer pointed to."""
     problems = page.evaluate("""async () => {
         const url = name => new URL(performance.getEntriesByType("resource").map(entry => entry.name)
             .find(entry => entry.includes(`/browser/${name}.js`)));
-        const { recommend, readProfile, questions } = await import(url("recommendations"));
-        const puzzles = (await import(url("catalog-data"))).default;
-        const all = Object.keys(questions.interests).filter(id => id !== "any"), problems = [];
-        for (let mask = 0; mask < 32; mask++) {
-            const interests = all.filter((_, i) => mask >> i & 1), partly = interests.length % all.length > 0;
-            for (const time of [null, ...Object.keys(questions.time)]) for (const level of [null, ...Object.keys(questions.level)]) {
-                const profile = readProfile({ interests, time, level }), options = { round: mask };
-                const picks = recommend(puzzles, profile, options), ids = picks.map(({ puzzle }) => puzzle.id);
-                const outside = picks.filter(({ discovery }) => discovery);
-                const fine = ids.length >= 8 && ids.length <= 12 && new Set(ids).size === ids.length
-                    && (partly ? outside.length >= 2 : !outside.length)
-                    && picks.every(({ puzzle, discovery }) => !partly
-                        || puzzle.interests.some(id => interests.includes(id)) === !discovery)
-                    && ids.join() === recommend(puzzles, profile, options).map(({ puzzle }) => puzzle.id).join();
-                if (!fine) problems.push([interests, time, level, ids]);
-            }
+        const { recommend, readProfile, questions, strengths, startLevel } = await import(url("recommendations"));
+        const puzzles = (await import(url("catalog-data"))).default, problems = [];
+        let combinations = [{}];
+        for (const { id, answers } of questions) {
+            combinations = combinations.flatMap(before => [before, ...Object.keys(answers).map(answer => ({ ...before, [id]: answer }))]);
         }
-        // Many word puzzles bring words into the suggestions of a player who only named logic.
-        const logic = readProfile({ interests: ["logic"] });
-        const words = new Map(puzzles.filter(({ interests }) => interests[0] === "words").map(({ id }) => [id, 5]));
-        const count = weights => recommend(puzzles, logic, { weights })
-            .filter(({ interest, discovery }) => interest === "words" && !discovery).length;
+        combinations.forEach((answers, index) => {
+            const profile = readProfile({ answers }), options = { round: index };
+            const picks = recommend(puzzles, profile, options), ids = picks.map(({ puzzle }) => puzzle.id);
+            const own = new Set(questions.flatMap(({ id, answers: known }) => Object.keys(known[answers[id]]?.traits || {})));
+            const outside = picks.filter(({ discovery }) => discovery);
+            const fine = ids.length === 10 && new Set(ids).size === 10
+                && (own.size ? outside.length >= 2 && outside.length <= 3 : !outside.length)
+                && picks.every(({ puzzle, trait, discovery }) => puzzle.traits.includes(trait) && (!own.size || own.has(trait) === !discovery))
+                && strengths(profile).length === Math.min(2, own.size)
+                && ids.join() === recommend(puzzles, profile, options).map(({ puzzle }) => puzzle.id).join();
+            if (!fine) problems.push([answers, ids]);
+        });
+        // Many word puzzles bring words into the suggestions of a player whose answers never pointed there.
+        const thinker = readProfile({ answers: { chest: "owner" } });
+        const words = new Map(puzzles.filter(({ traits }) => traits[0] === "words").map(({ id }) => [id, 5]));
+        const count = weights => recommend(puzzles, thinker, { weights }).filter(({ trait, discovery }) => trait === "words" && !discovery).length;
         if (count(new Map()) || count(words) < 2) problems.push("history");
-        if (readProfile("x") || readProfile({ interests: ["?"], time: "toString" }).time !== null) problems.push("profile");
+        if (readProfile("x") || readProfile({ interests: ["logic"] }) || !readProfile({ interests: [], hidden: true }).hidden
+            || Object.keys(readProfile({ answers: { chest: "toString", constructor: "x" } }).answers).length) problems.push("profile");
+        if (startLevel(thinker) !== null) problems.push("level");
         return problems;
     }""")
     assert not problems, problems[:3]
 
 
 def personal_suggestions(page):
-    """Answer the questions of the first visit, then change, hide and skip them. The catalog stays complete."""
+    """Answer the scenes of the first visit, then change, hide and skip them. The catalog stays complete."""
     form, section, start = (page.locator(name) for name in ("#interest-questions", "#recommended-section", "#recommend-start"))
     suggestions = page.locator("#recommended-puzzles .recommended-card")
-    following, skip = page.locator("#interest-next"), page.locator("#interest-skip")
+    following, skip, back = (page.locator(f"#interest-{name}") for name in ("next", "skip", "back"))
     catalog, count = page.locator("#puzzle-cards .puzzle-card"), len(inventory())
     level = page.locator(".tk-role-setup-difficulty-options button[aria-pressed='true']")
 
     def press(target):
         target.tap() if page.viewport_size["width"] < 700 else target.click()
 
-    def shown_level(kind, expected, *, suggested=False):
-        source = "#recommended-puzzles [data-recommended" if suggested else "#puzzle-cards [data-puzzle"
-        page.locator(f'{source}="{kind}"]').evaluate("card => card.click()")
+    def answer(value, step=None):
+        press(form.locator(f"input[value='{value}']"))
+        if step:
+            expect(form).to_contain_text(f"Frage {step} von 5")
+
+    def shown_level(kind, expected):
+        page.locator(f'#puzzle-cards [data-puzzle="{kind}"]').evaluate("card => card.click()")
         expect(page.locator("#setup-start button")).to_be_enabled(timeout=40000)
         expect(level).to_have_text(expected)
 
@@ -1241,34 +1247,36 @@ def personal_suggestions(page):
     expect(section).to_be_hidden()
     expect(start).to_be_hidden()
     expect(catalog).to_have_count(count)
+    expect(form).to_contain_text("verschlossene Truhe")
     expect(following).to_have_text("Ohne Antwort weiter")
-    press(form.get_by_label("Querbeet"))
-    press(form.get_by_label("Logik"))
-    expect(form.get_by_label("Querbeet")).not_to_be_checked()
-    press(form.get_by_label("Wörter"))
-    # The language changes without losing the answers.
+    # One tap answers and moves on. The way back keeps the answer, and the language changes without losing it.
+    answer("shake", step=2)
+    press(back)
+    expect(form.locator("input[value='shake']")).to_be_checked()
     page.locator("#language-toggle").click()
-    expect(form.get_by_label("Words")).to_be_checked()
+    expect(form.locator("input[value='shake']")).to_be_checked()
     expect(following).to_have_text("Next")
     page.locator("#language-toggle").click()
-    press(following)
-    expect(form).to_contain_text("Wie viel Zeit möchtest du investieren?")
-    # The keyboard works as well. A second answer replaces the first one.
-    expect(form.get_by_label("2–5 Minuten")).to_be_focused()
+    # A second press takes the answer back and stays here.
+    answer("shake")
+    expect(following).to_have_text("Ohne Antwort weiter")
+    answer("owner", step=2)
+    # With the keyboard, Space chooses and Enter moves on.
+    expect(form.locator("input[value='corners']")).to_be_focused()
     page.keyboard.press("Space")
     page.keyboard.press("Tab")
     page.keyboard.press("Space")
-    expect(form.get_by_label("2–5 Minuten")).not_to_be_checked()
-    expect(form.get_by_label("5–15 Minuten")).to_be_checked()
+    expect(form.locator("input[value='corners']")).not_to_be_checked()
+    expect(form.locator("input[value='napkin']")).to_be_checked()
+    expect(form).to_contain_text("Frage 2 von 5")
     page.keyboard.press("Enter")
-    press(page.locator("#interest-back"))
-    expect(form.get_by_label("5–15 Minuten")).to_be_checked()
-    press(following)
-    press(form.get_by_label("Entspannt"))
-    press(following)
+    expect(form).to_contain_text("Frage 3 von 5")
+    answer("plan", step=4)
+    answer("tea", step=5)
+    answer("rest")
 
     expect(form).to_be_hidden()
-    expect(section).to_contain_text("Logik · Wörter · 5–15 Minuten · Entspannt")
+    expect(section).to_contain_text("Dein Rätselprofil: Schlauer Fuchs mit Orientierungssinn")
     expect(suggestions).to_have_count(10)
     expect(page.locator(".recommended-card[data-discovery]")).to_have_count(2)
     expect(catalog).to_have_count(count)
@@ -1297,16 +1305,20 @@ def personal_suggestions(page):
     page.locator("#puzzle-search").fill("")
     expect(section).to_be_visible()
 
+    # Cancel right after a tap: the questions must not come back.
     press(page.locator("#recommended-edit"))
-    expect(form.locator("fieldset")).to_have_count(3)
-    press(form.get_by_label("Zahlen"))
-    press(skip)
-    expect(section).to_contain_text("Logik · Wörter · 5–15 Minuten · Entspannt")
+    expect(form.locator("input[value='owner']")).to_be_checked()
+    form.locator("input[value='dial']").evaluate("input => { input.click(); document.getElementById('interest-skip').click(); }")
+    page.wait_for_timeout(400)
+    expect(form).to_be_hidden()
+    expect(section).to_contain_text("Schlauer Fuchs mit Orientierungssinn")
+    # Take back every answer.
     press(page.locator("#recommended-edit"))
-    for name in ("Logik", "Wörter", "5–15 Minuten", "Entspannt"):
-        press(form.get_by_label(name))
-    press(following)
+    for value in ("owner", "napkin", "plan", "tea", "rest"):
+        answer(value)
+        press(following)
     expect(section).to_contain_text("Eine bunte Mischung")
+    expect(suggestions).to_have_count(10)
     expect(page.locator(".recommended-card[data-discovery]")).to_have_count(0)
     press(page.locator("#recommended-edit"))
     press(page.locator("#interest-hide"))
@@ -1315,18 +1327,19 @@ def personal_suggestions(page):
     expect(start).to_be_visible()
     expect(form).to_be_hidden()
     press(start)
-    expect(form).to_contain_text("Welche Rätsel passen zu dir?")
+    expect(form).to_be_visible()
 
-    # A new visitor skips everything, then only the first question.
+    # A new visitor skips everything, then all but the first scene.
     for answered in (False, True):
         page.evaluate("localStorage.clear()")
         page.reload()
+        expect(skip).to_have_text("Alle überspringen")
         if answered:
-            press(form.get_by_label("Gedächtnis"))
+            answer("note", step=2)
+            expect(skip).to_have_text("Rest überspringen")
         press(skip)
         expect(form).to_be_hidden()
-        # Only five types train the memory, so three others fill the row.
-        expect(suggestions).to_have_count(8 if answered else 0)
+        expect(suggestions).to_have_count(10 if answered else 0)
         expect(start).to_be_hidden() if answered else expect(start).to_be_visible()
     # Someone who already played is not asked, but can find the questions.
     page.evaluate("""() => {
@@ -1336,7 +1349,7 @@ def personal_suggestions(page):
     page.reload()
     expect(start).to_be_visible()
     expect(form).to_be_hidden()
-    print("Browser: Fragen zu Interessen beantwortet, geändert, ausgeblendet und übersprungen", flush=True)
+    print("Browser: Rätselprofil erstellt, geändert, ausgeblendet und übersprungen", flush=True)
 
 
 def ones_and_twos(page):

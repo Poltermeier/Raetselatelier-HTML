@@ -50,8 +50,8 @@ ALIASES = {
 }
 
 
-# Answers to "What do you like to solve?" in browser/recommendations.js.
-INTERESTS = {"logic", "numbers", "words", "visual", "memory"}
+# What a type asks for. The answers of a visitor count towards the same traits in browser/recommendations.js.
+TRAITS = {"clues", "numbers", "words", "visual", "paths", "tactics", "tinker", "memory"}
 
 
 def build():
@@ -67,17 +67,17 @@ def build():
     for line in source.read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):
             continue
-        id_, title, tags, minutes, interests, demand, *lesson = line.split("|")
+        id_, title, tags, minutes, traits, demand, *lesson = line.split("|")
         if id_ in rows:
             raise ValueError(f"Duplicate browser catalog entry: {id_}")
-        if not set(interests.split(",")) <= INTERESTS or demand not in ("1", "2", "3"):
-            raise ValueError(f"Unknown interest or demand for the recommendations: {id_}")
+        if not set(traits.split(",")) <= TRAITS or demand not in ("1", "2", "3"):
+            raise ValueError(f"Unknown trait or demand for the recommendations: {id_}")
         rows[id_] = {
             "id": id_,
             "title": [titles[id_], title],
             "tags": list(dict.fromkeys(tags.split(",") + (["long"] if id_ in long_games and tags != "memory" else []))),
             "minutes": list(map(int, minutes.split("–"))),
-            "interests": interests.split(","),
+            "traits": traits.split(","),
             "demand": int(demand),
             **dict(zip(("rules", "question", "correct", "other"), zip(lesson[::2], lesson[1::2]), strict=True)),
         }

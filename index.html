@@ -18,9 +18,9 @@
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=9b8bec37">
-  <link rel="stylesheet" href="browser/atelier.css?v=13f2ec0e">
-  <link rel="stylesheet" href="browser/dark.css?v=c4781511">
-  <script type="module" src="browser/atelier.js?v=b6d0d905"></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=62eac039">
+  <link rel="stylesheet" href="browser/dark.css?v=e548f2a2">
+  <script type="module" src="browser/atelier.js?v=965893f5"></script>
 </head>
 <body>
   <header class="site-header">
@@ -85,7 +85,7 @@
 
     <form id="interest-questions" class="interest-questions" aria-labelledby="interest-title" hidden>
       <div class="interest-heading">
-        <h2 id="interest-title" tabindex="-1"></h2>
+        <h2 id="interest-title" tabindex="-1" data-copy="interestTitle">Was für ein Rätseltyp bist du?</h2>
         <p id="interest-intro"></p>
       </div>
       <div id="interest-fields"></div>
@@ -103,7 +103,7 @@
           <h2 id="recommended-title" tabindex="-1" data-copy="recommended">Für dich empfohlen</h2>
           <p id="recommended-basis"></p>
         </div>
-        <button id="recommended-edit" class="quiet-action" type="button" data-copy="recommendEdit">Interessen ändern</button>
+        <button id="recommended-edit" class="quiet-action" type="button" data-copy="recommendEdit">Antworten ändern</button>
       </div>
       <div id="recommended-puzzles" class="recommended-list"></div>
     </section>

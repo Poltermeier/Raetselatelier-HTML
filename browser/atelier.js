@@ -1,15 +1,15 @@
 import { currentPuzzleId, onesId } from "./puzzle-ids.js?v=a0908d58";
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=752c6264";
-import { notepad } from "./notepad.js?v=7a1c843f";
-import puzzles from "./catalog-data.js?v=995e2739";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=6902907b";
+import { notepad } from "./notepad.js?v=fce03a05";
+import puzzles from "./catalog-data.js?v=5062eca8";
 import { preview } from "./previews.js?v=ab9936b5";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=cfef4fb5";
-import { englishRules } from "./game-rules.js?v=94d041aa";
-import { cancelGeneration, openSettings, openShared, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=6a1a8e6b";
-import { miniPuzzleFor } from "./tutorial-examples.js?v=6a73f944";
-import { renderSteps, stepsFor } from "./tutorial-steps.js?v=b0b599a3";
-import { questions, readProfile, recommend, startLevels } from "./recommendations.js?v=62e73828";
-import { currentPlayProgress, playWeights, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, typeProgress, updatePlayClock, useAssistance } from "./statistics.js?v=7c393de4";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=9d0e004b";
+import { englishRules } from "./game-rules.js?v=5b58c4f1";
+import { cancelGeneration, openSettings, openShared, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=80be9c66";
+import { miniPuzzleFor } from "./tutorial-examples.js?v=57af5e27";
+import { renderSteps, stepsFor } from "./tutorial-steps.js?v=aaf59a40";
+import { questions, readProfile, recommend, startLevel, strengths, traits } from "./recommendations.js?v=f8e5f48a";
+import { currentPlayProgress, playWeights, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, typeProgress, updatePlayClock, useAssistance } from "./statistics.js?v=7300f7ed";
 import { dailyPuzzle, dateOf, firstDay, isPlayable, recordDay, solvedDays, streak, today } from "./daily.js?v=6bbb8554";
 import { savegames } from "./savegames.js?v=4690c408";
 import { searchPuzzles } from "./search.js?v=a2286f7d";
@@ -55,10 +55,11 @@ let restoring = null;
 let launch = null;
 let profile = readProfile(stored("interests", null));
 let recommended = [];
-// Questions that are open right now: { step, editing, draft }. New visitors see them on the page, without a dialog.
+// Questions that are open right now: { step, editing, answers }. New visitors see them on the page, without a dialog.
 let survey = profile || typeProgress().played.size || savegames.list().length || favorites.size ? null : newSurvey();
 // The answer about difficulty sets the first level until the player picks another one.
 let suggestLevel = true;
+let nextQuestion;
 game.dataset.pinToolbar = String(stored("pin-toolbar", false) === true);
 
 const images = new IntersectionObserver((entries) => {
@@ -255,45 +256,37 @@ function renderPersonal() {
 }
 
 function newSurvey() {
-    const { interests = [], time = null, level = null } = profile || {};
-    return { step: 0, editing: Boolean(profile), draft: { interests: [...interests], time, level } };
+    return { step: 0, editing: Boolean(profile), answers: { ...profile?.answers } };
 }
 
-const surveySteps = [["interests", "interestQuestion"], ["time", "timeQuestion"], ["level", "levelQuestion"]];
-
-function questionField([name, title], draft) {
-    const several = name === "interests";
+function questionField({ id, text, answers }) {
     const field = document.createElement("fieldset");
     const legend = document.createElement("legend");
-    legend.textContent = copy(title);
-    if (several) {
-        const note = document.createElement("small");
-        note.textContent = copy("interestSeveral");
-        legend.append(" ", note);
-    }
+    legend.textContent = pick(text);
     const options = document.createElement("div");
     options.className = "interest-options";
-    for (const [value, label] of Object.entries(questions[name])) {
+    for (const [value, answer] of Object.entries(answers)) {
         const choice = document.createElement("label");
+        // A checkbox, because a second press takes the answer back.
         const input = document.createElement("input");
         input.type = "checkbox";
-        input.name = name;
+        input.name = id;
         input.value = value;
-        input.checked = several ? draft.interests.includes(value) : draft[name] === value;
+        input.checked = survey.answers[id] === value;
         input.addEventListener("change", () => {
-            if (several) {
-                // "A bit of everything" stands on its own.
-                const others = value === "any" ? [] : draft.interests.filter((id) => id !== value && id !== "any");
-                draft.interests = input.checked ? [...others, value] : others;
-            } else draft[name] = input.checked ? value : null;
-            for (const other of options.querySelectorAll("input")) {
-                other.checked = several ? draft.interests.includes(other.value) : draft[name] === other.value;
-            }
+            if (input.checked) survey.answers[id] = value;
+            else delete survey.answers[id];
+            for (const other of options.querySelectorAll("input")) other.checked = survey.answers[id] === other.value;
             updateSurveyActions();
         });
-        const text = document.createElement("span");
-        text.textContent = pick(label);
-        choice.append(input, text);
+        // One tap answers and moves on. With the keyboard, Enter does this.
+        input.addEventListener("click", ({ detail }) => {
+            clearTimeout(nextQuestion);
+            if (detail && input.checked) nextQuestion = setTimeout(advanceSurvey, 220);
+        });
+        const label = document.createElement("span");
+        label.textContent = pick(answer.text);
+        choice.append(input, label);
         options.append(choice);
     }
     field.append(legend, options);
@@ -301,10 +294,8 @@ function questionField([name, title], draft) {
 }
 
 function updateSurveyActions() {
-    const { step, editing, draft } = survey;
-    const answer = draft[surveySteps[step][0]];
-    const last = editing || step === surveySteps.length - 1;
-    $("interest-next").textContent = copy(last ? "interestShow" : answer?.length ? "next" : "interestNoAnswer");
+    const last = survey.step === questions.length - 1;
+    $("interest-next").textContent = copy(last ? "interestShow" : survey.answers[questions[survey.step].id] ? "next" : "interestNoAnswer");
 }
 
 /** The questions, the suggestions, or only a small button that opens the questions. */
@@ -315,27 +306,25 @@ function renderRecommendations() {
     $("recommended-section").hidden = !visible || searching;
     $("recommend-start").hidden = Boolean(survey || visible);
     if (survey) {
-        const { step, editing, draft } = survey;
-        const steps = editing ? surveySteps : [surveySteps[step]];
+        const { step, editing } = survey;
         const change = editing && !profile.hidden;
-        $("interest-title").textContent = copy(change ? "recommendEdit" : "interestTitle");
-        $("interest-intro").textContent = change ? copy("interestEditIntro") : step ?
-            pick([`Frage ${step + 1} von 3`, `Question ${step + 1} of 3`]) : copy("interestIntro");
-        $("interest-fields").replaceChildren(...steps.map((entry) => questionField(entry, draft)));
-        $("interest-skip").textContent = copy(editing ? "cancel" : "skip");
-        $("interest-back").hidden = editing || step === 0;
-        $("interest-hide").hidden = !change;
+        $("interest-intro").textContent = step ? pick([`Frage ${step + 1} von ${questions.length}`, `Question ${step + 1} of ${questions.length}`])
+            : copy(change ? "interestEditIntro" : "interestIntro");
+        $("interest-fields").replaceChildren(questionField(questions[step]));
+        $("interest-skip").textContent = copy(editing ? "cancel" : step ? "interestSkipRest" : "interestSkip");
+        $("interest-back").hidden = step === 0;
+        $("interest-hide").hidden = !change || step > 0;
         updateSurveyActions();
     }
     if (visible) {
-        const answers = [...profile.interests.map((id) => questions.interests[id]), questions.time[profile.time],
-            questions.level[profile.level]].filter(Boolean);
-        $("recommended-basis").textContent = answers.length ? answers.map(pick).join(" · ") : copy("recommendMix");
+        const [first, second] = strengths(profile);
+        $("recommended-basis").textContent = first ? `${copy("recommendProfile")}: ${[pick(traits[first].name),
+            second && pick(traits[second].side)].filter(Boolean).join(" ")}` : copy("recommendMix");
         $("recommended-puzzles").replaceChildren(...recommended.map(recommendedCard));
     }
 }
 
-function recommendedCard({ puzzle, interest, discovery }) {
+function recommendedCard({ puzzle, trait, discovery }) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "recommended-card";
@@ -347,7 +336,7 @@ function recommendedCard({ puzzle, interest, discovery }) {
     const body = document.createElement("span");
     body.className = "recommended-body";
     const reason = document.createElement("small");
-    reason.textContent = discovery ? copy("recommendNew") : pick(questions.interests[interest]);
+    reason.textContent = discovery ? copy("recommendNew") : pick(traits[trait].reason);
     if (discovery) button.dataset.discovery = "";
     const title = document.createElement("strong");
     title.textContent = pick(puzzle.title);
@@ -366,44 +355,56 @@ function updateRecommendations() {
     }) : [];
 }
 
+function closeSurvey() {
+    clearTimeout(nextQuestion);
+    survey = null;
+}
+
 function saveProfile(value) {
     profile = readProfile(value);
     store("interests", profile);
     suggestLevel = true;
-    survey = null;
+    closeSurvey();
     updateRecommendations();
     renderRecommendations();
 }
 
 /** Keep the place on the page and move the focus to what replaced the pressed button. */
-function showRecommendations(target) {
-    const heading = target ?? $(survey ? "interest-title" : profile && !profile.hidden ? "recommended-title" : "recommend-start");
+function showRecommendations() {
+    const heading = $(survey ? "interest-title" : profile && !profile.hidden ? "recommended-title" : "recommend-start");
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "nearest" });
 }
 
 function moveSurvey(step) {
+    clearTimeout(nextQuestion);
     survey.step = step;
     renderRecommendations();
-    showRecommendations($("interest-fields").querySelector("input"));
+    $("interest-fields").querySelector("input").focus({ preventScroll: true });
+    $("interest-questions").scrollIntoView({ block: "nearest" });
+}
+
+function advanceSurvey() {
+    clearTimeout(nextQuestion);
+    if (survey.step < questions.length - 1) moveSurvey(survey.step + 1);
+    else {
+        saveProfile({ answers: survey.answers });
+        showRecommendations();
+    }
 }
 
 $("interest-questions").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!survey.editing && survey.step < surveySteps.length - 1) moveSurvey(survey.step + 1);
-    else {
-        saveProfile(survey.draft);
-        showRecommendations();
-    }
+    advanceSurvey();
 });
 $("interest-back").addEventListener("click", () => moveSurvey(survey.step - 1));
 $("interest-skip").addEventListener("click", () => {
-    const { editing, draft } = survey;
+    const { editing, answers } = survey;
     if (editing) {
-        survey = null;
+        closeSurvey();
         renderRecommendations();
     // Answers given so far still count. Without any, only the small button stays.
-    } else saveProfile({ ...draft, hidden: !draft.interests.length && !draft.time && !draft.level });
+    } else saveProfile({ answers, hidden: !Object.keys(answers).length });
     showRecommendations();
 });
 $("interest-hide").addEventListener("click", () => {
@@ -579,17 +580,17 @@ function choosePuzzle(puzzle, { random = false } = {}) {
     }
     if (engineIsReady) {
         $("startup").hidden = true;
-        selectPuzzle(puzzle.id, true, startLevel());
+        selectPuzzle(puzzle.id, true, suggestedLevel());
     } else {
         startEngine().then((ready) => {
             engineIsReady = ready;
-            if (ready && setup.open && selectionRequested === puzzle.id) selectPuzzle(puzzle.id, true, startLevel());
+            if (ready && setup.open && selectionRequested === puzzle.id) selectPuzzle(puzzle.id, true, suggestedLevel());
         });
     }
 }
 
-function startLevel() {
-    return suggestLevel && profile && !profile.hidden && startLevels[profile.level] || null;
+function suggestedLevel() {
+    return suggestLevel && profile && !profile.hidden ? startLevel(profile) : null;
 }
 
 function randomPuzzle() {

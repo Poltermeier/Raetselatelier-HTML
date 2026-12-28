@@ -38,12 +38,15 @@
     border-color: var(--site-border);
     color: var(--ink);
 }
-:where(:root[data-theme="dark"]) :is(.header-actions button:hover, .category-list button:hover, .interest-options input:hover + span, #only-new:hover, .puzzle-card:hover:enabled, .recommended-card:hover:enabled) {
+:where(:root[data-theme="dark"]) :is(.header-actions button:hover, .category-list button:hover, #only-new:hover, .puzzle-card:hover:enabled, .recommended-card:hover:enabled) {
     background: var(--hover);
 }
 :where(:root[data-theme="dark"]) :is(.category-list button, #only-new)[aria-pressed="true"] {
     background: var(--accent);
     border-color: #51a382;
+}
+@media (hover: hover) {
+    :where(:root[data-theme="dark"]) .interest-options input:hover + span { background: #293c32; }
 }
 :where(:root[data-theme="dark"]) .interest-options input:checked + span { background: var(--accent); border-color: #51a382; }
 :where(:root[data-theme="dark"]) .quiet-action { background: transparent; }
@@ -54,7 +57,7 @@
 :where(:root[data-theme="dark"]) .search-icon::after { background: var(--muted); }
 :where(:root[data-theme="dark"]) :is(
     .time-filter, .results-heading p, .personal-entry small, .card-meta,
-    .interest-heading p, .interest-questions legend small, .recommended-body small,
+    .interest-heading p, .recommended-body small,
     .dialog-subtitle, .tk-role-setup-difficulty-description, .stats-totals dt, .stats-storage
 ) { color: var(--muted); }
 :where(:root[data-theme="dark"]) .favorite-toggle { color: #f3a5b1; }
