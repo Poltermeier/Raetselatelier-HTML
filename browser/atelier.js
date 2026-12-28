@@ -1,14 +1,15 @@
 import { currentPuzzleId, onesId } from "./puzzle-ids.js?v=a0908d58";
-import { renderSimulation, setSimulation } from "./decision-simulation.js?v=72c07941";
-import { notepad } from "./notepad.js?v=a08e6781";
-import puzzles from "./catalog-data.js?v=509be945";
+import { renderSimulation, setSimulation } from "./decision-simulation.js?v=752c6264";
+import { notepad } from "./notepad.js?v=7a1c843f";
+import puzzles from "./catalog-data.js?v=995e2739";
 import { preview } from "./previews.js?v=ab9936b5";
-import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=6b602bd5";
-import { englishRules } from "./game-rules.js?v=47db3f45";
-import { cancelGeneration, openSettings, openShared, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=384515ec";
-import { miniPuzzleFor } from "./tutorial-examples.js?v=86cc2036";
-import { renderSteps, stepsFor } from "./tutorial-steps.js?v=18a3466d";
-import { currentPlayProgress, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, typeProgress, updatePlayClock, useAssistance } from "./statistics.js?v=245e6970";
+import { categories, changeLanguage, copy, locale, pick, translate } from "./language.js?v=cfef4fb5";
+import { englishRules } from "./game-rules.js?v=94d041aa";
+import { cancelGeneration, openSettings, openShared, refreshLanguage, resumePuzzle, selectPuzzle, startEngine } from "./interface.js?v=6a1a8e6b";
+import { miniPuzzleFor } from "./tutorial-examples.js?v=6a73f944";
+import { renderSteps, stepsFor } from "./tutorial-steps.js?v=b0b599a3";
+import { questions, readProfile, recommend, startLevels } from "./recommendations.js?v=62e73828";
+import { currentPlayProgress, playWeights, recordPuzzleSolved, renderStatistics, startPuzzleStatistics, typeProgress, updatePlayClock, useAssistance } from "./statistics.js?v=7c393de4";
 import { dailyPuzzle, dateOf, firstDay, isPlayable, recordDay, solvedDays, streak, today } from "./daily.js?v=6bbb8554";
 import { savegames } from "./savegames.js?v=4690c408";
 import { searchPuzzles } from "./search.js?v=a2286f7d";
@@ -52,6 +53,12 @@ const favorites = new Set(Array.isArray(favoriteIds) ? favoriteIds.map(currentPu
 savegames.load(byId);
 let restoring = null;
 let launch = null;
+let profile = readProfile(stored("interests", null));
+let recommended = [];
+// Questions that are open right now: { step, editing, draft }. New visitors see them on the page, without a dialog.
+let survey = profile || typeProgress().played.size || savegames.list().length || favorites.size ? null : newSurvey();
+// The answer about difficulty sets the first level until the player picks another one.
+let suggestLevel = true;
 game.dataset.pinToolbar = String(stored("pin-toolbar", false) === true);
 
 const images = new IntersectionObserver((entries) => {
@@ -247,6 +254,170 @@ function renderPersonal() {
     $("favorite-puzzles").replaceChildren(...entries.map((entry) => withFavorite(personalPuzzle(entry), entry)));
 }
 
+function newSurvey() {
+    const { interests = [], time = null, level = null } = profile || {};
+    return { step: 0, editing: Boolean(profile), draft: { interests: [...interests], time, level } };
+}
+
+const surveySteps = [["interests", "interestQuestion"], ["time", "timeQuestion"], ["level", "levelQuestion"]];
+
+function questionField([name, title], draft) {
+    const several = name === "interests";
+    const field = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = copy(title);
+    if (several) {
+        const note = document.createElement("small");
+        note.textContent = copy("interestSeveral");
+        legend.append(" ", note);
+    }
+    const options = document.createElement("div");
+    options.className = "interest-options";
+    for (const [value, label] of Object.entries(questions[name])) {
+        const choice = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = name;
+        input.value = value;
+        input.checked = several ? draft.interests.includes(value) : draft[name] === value;
+        input.addEventListener("change", () => {
+            if (several) {
+                // "A bit of everything" stands on its own.
+                const others = value === "any" ? [] : draft.interests.filter((id) => id !== value && id !== "any");
+                draft.interests = input.checked ? [...others, value] : others;
+            } else draft[name] = input.checked ? value : null;
+            for (const other of options.querySelectorAll("input")) {
+                other.checked = several ? draft.interests.includes(other.value) : draft[name] === other.value;
+            }
+            updateSurveyActions();
+        });
+        const text = document.createElement("span");
+        text.textContent = pick(label);
+        choice.append(input, text);
+        options.append(choice);
+    }
+    field.append(legend, options);
+    return field;
+}
+
+function updateSurveyActions() {
+    const { step, editing, draft } = survey;
+    const answer = draft[surveySteps[step][0]];
+    const last = editing || step === surveySteps.length - 1;
+    $("interest-next").textContent = copy(last ? "interestShow" : answer?.length ? "next" : "interestNoAnswer");
+}
+
+/** The questions, the suggestions, or only a small button that opens the questions. */
+function renderRecommendations() {
+    const searching = search.value.trim() !== "";
+    const visible = !survey && profile && !profile.hidden;
+    $("interest-questions").hidden = !survey || searching;
+    $("recommended-section").hidden = !visible || searching;
+    $("recommend-start").hidden = Boolean(survey || visible);
+    if (survey) {
+        const { step, editing, draft } = survey;
+        const steps = editing ? surveySteps : [surveySteps[step]];
+        const change = editing && !profile.hidden;
+        $("interest-title").textContent = copy(change ? "recommendEdit" : "interestTitle");
+        $("interest-intro").textContent = change ? copy("interestEditIntro") : step ?
+            pick([`Frage ${step + 1} von 3`, `Question ${step + 1} of 3`]) : copy("interestIntro");
+        $("interest-fields").replaceChildren(...steps.map((entry) => questionField(entry, draft)));
+        $("interest-skip").textContent = copy(editing ? "cancel" : "skip");
+        $("interest-back").hidden = editing || step === 0;
+        $("interest-hide").hidden = !change;
+        updateSurveyActions();
+    }
+    if (visible) {
+        const answers = [...profile.interests.map((id) => questions.interests[id]), questions.time[profile.time],
+            questions.level[profile.level]].filter(Boolean);
+        $("recommended-basis").textContent = answers.length ? answers.map(pick).join(" · ") : copy("recommendMix");
+        $("recommended-puzzles").replaceChildren(...recommended.map(recommendedCard));
+    }
+}
+
+function recommendedCard({ puzzle, interest, discovery }) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "recommended-card";
+    button.dataset.recommended = puzzle.id;
+    button.setAttribute("aria-haspopup", "dialog");
+    const art = document.createElement("span");
+    art.className = "recommended-art";
+    art.append(preview(puzzle, locale()));
+    const body = document.createElement("span");
+    body.className = "recommended-body";
+    const reason = document.createElement("small");
+    reason.textContent = discovery ? copy("recommendNew") : pick(questions.interests[interest]);
+    if (discovery) button.dataset.discovery = "";
+    const title = document.createElement("strong");
+    title.textContent = pick(puzzle.title);
+    const time = document.createElement("small");
+    time.textContent = estimate(puzzle);
+    body.append(reason, title, time);
+    button.append(art, body);
+    button.addEventListener("click", () => choosePuzzle(puzzle));
+    return withFavorite(button, puzzle);
+}
+
+/** Pick new suggestions. They change with the answers and once a week, never while someone is looking at them. */
+function updateRecommendations() {
+    recommended = profile && !profile.hidden ? recommend(puzzles, profile, {
+        weights: playWeights(), favorites, round: Math.floor(Date.now() / 604_800_000),
+    }) : [];
+}
+
+function saveProfile(value) {
+    profile = readProfile(value);
+    store("interests", profile);
+    suggestLevel = true;
+    survey = null;
+    updateRecommendations();
+    renderRecommendations();
+}
+
+/** Keep the place on the page and move the focus to what replaced the pressed button. */
+function showRecommendations(target) {
+    const heading = target ?? $(survey ? "interest-title" : profile && !profile.hidden ? "recommended-title" : "recommend-start");
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "nearest" });
+}
+
+function moveSurvey(step) {
+    survey.step = step;
+    renderRecommendations();
+    showRecommendations($("interest-fields").querySelector("input"));
+}
+
+$("interest-questions").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!survey.editing && survey.step < surveySteps.length - 1) moveSurvey(survey.step + 1);
+    else {
+        saveProfile(survey.draft);
+        showRecommendations();
+    }
+});
+$("interest-back").addEventListener("click", () => moveSurvey(survey.step - 1));
+$("interest-skip").addEventListener("click", () => {
+    const { editing, draft } = survey;
+    if (editing) {
+        survey = null;
+        renderRecommendations();
+    // Answers given so far still count. Without any, only the small button stays.
+    } else saveProfile({ ...draft, hidden: !draft.interests.length && !draft.time && !draft.level });
+    showRecommendations();
+});
+$("interest-hide").addEventListener("click", () => {
+    saveProfile({ ...profile, hidden: true });
+    showRecommendations();
+});
+for (const id of ["recommended-edit", "recommend-start"]) {
+    $(id).addEventListener("click", () => {
+        survey = newSurvey();
+        renderRecommendations();
+        showRecommendations();
+    });
+}
+
 const themes = { light: ["Hell", "Light"], dark: ["Dunkel", "Dark"], auto: ["Automatisch", "Automatic"] };
 const darkScheme = matchMedia("(prefers-color-scheme: dark)");
 
@@ -319,6 +490,7 @@ function applyLocale() {
     renderFilters();
     renderCatalog();
     renderPersonal();
+    renderRecommendations();
     refreshLanguage();
     for (const label of settingsLanguages) {
         if (label.isConnected) {
@@ -407,13 +579,17 @@ function choosePuzzle(puzzle, { random = false } = {}) {
     }
     if (engineIsReady) {
         $("startup").hidden = true;
-        selectPuzzle(puzzle.id, true);
+        selectPuzzle(puzzle.id, true, startLevel());
     } else {
         startEngine().then((ready) => {
             engineIsReady = ready;
-            if (ready && setup.open && selectionRequested === puzzle.id) selectPuzzle(puzzle.id, true);
+            if (ready && setup.open && selectionRequested === puzzle.id) selectPuzzle(puzzle.id, true, startLevel());
         });
     }
+}
+
+function startLevel() {
+    return suggestLevel && profile && !profile.hidden && startLevels[profile.level] || null;
 }
 
 function randomPuzzle() {
@@ -694,6 +870,9 @@ document.addEventListener("atelier:role", ({ detail: { widget, name } }) => {
     }
 });
 
+$("setup-options").addEventListener("click", (event) => {
+    if (event.target.closest(".tk-role-setup-difficulty-options button")) suggestLevel = false;
+});
 $("setup-options").addEventListener("change", (event) => {
     if (chosen?.id === onesId && event.target.closest(".tk-role-setup-ones")) {
         renderPreview($("setup-preview"), chosen);
@@ -921,7 +1100,10 @@ $("only-new").addEventListener("click", () => {
     renderFilters();
     renderCatalog();
 });
-search.addEventListener("input", renderCatalog);
+search.addEventListener("input", () => {
+    renderCatalog();
+    renderRecommendations();
+});
 search.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && matches.length) choosePuzzle(matches[0]);
 });
@@ -939,6 +1121,7 @@ $("clear-filters").addEventListener("click", () => {
     $("puzzle-time").value = "any";
     renderFilters();
     renderCatalog();
+    renderRecommendations();
     search.focus();
 });
 $("back-to-catalog").addEventListener("click", showCatalog);
@@ -1178,5 +1361,6 @@ document.addEventListener("keydown", (event) => {
 }, true);
 
 changeLanguage(locale());
+updateRecommendations();
 applyLocale();
 openLinkedPuzzle();

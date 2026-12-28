@@ -1182,6 +1182,163 @@ def catalog_order(page):
     expect(personal).to_be_hidden()
 
 
+def suggestions_for_every_answer(page):
+    """All combinations of answers give 8 to 12 types, and two or more lie outside the chosen interests."""
+    problems = page.evaluate("""async () => {
+        const url = name => new URL(performance.getEntriesByType("resource").map(entry => entry.name)
+            .find(entry => entry.includes(`/browser/${name}.js`)));
+        const { recommend, readProfile, questions } = await import(url("recommendations"));
+        const puzzles = (await import(url("catalog-data"))).default;
+        const all = Object.keys(questions.interests).filter(id => id !== "any"), problems = [];
+        for (let mask = 0; mask < 32; mask++) {
+            const interests = all.filter((_, i) => mask >> i & 1), partly = interests.length % all.length > 0;
+            for (const time of [null, ...Object.keys(questions.time)]) for (const level of [null, ...Object.keys(questions.level)]) {
+                const profile = readProfile({ interests, time, level }), options = { round: mask };
+                const picks = recommend(puzzles, profile, options), ids = picks.map(({ puzzle }) => puzzle.id);
+                const outside = picks.filter(({ discovery }) => discovery);
+                const fine = ids.length >= 8 && ids.length <= 12 && new Set(ids).size === ids.length
+                    && (partly ? outside.length >= 2 : !outside.length)
+                    && picks.every(({ puzzle, discovery }) => !partly
+                        || puzzle.interests.some(id => interests.includes(id)) === !discovery)
+                    && ids.join() === recommend(puzzles, profile, options).map(({ puzzle }) => puzzle.id).join();
+                if (!fine) problems.push([interests, time, level, ids]);
+            }
+        }
+        // Many word puzzles bring words into the suggestions of a player who only named logic.
+        const logic = readProfile({ interests: ["logic"] });
+        const words = new Map(puzzles.filter(({ interests }) => interests[0] === "words").map(({ id }) => [id, 5]));
+        const count = weights => recommend(puzzles, logic, { weights })
+            .filter(({ interest, discovery }) => interest === "words" && !discovery).length;
+        if (count(new Map()) || count(words) < 2) problems.push("history");
+        if (readProfile("x") || readProfile({ interests: ["?"], time: "toString" }).time !== null) problems.push("profile");
+        return problems;
+    }""")
+    assert not problems, problems[:3]
+
+
+def personal_suggestions(page):
+    """Answer the questions of the first visit, then change, hide and skip them. The catalog stays complete."""
+    form, section, start = (page.locator(name) for name in ("#interest-questions", "#recommended-section", "#recommend-start"))
+    suggestions = page.locator("#recommended-puzzles .recommended-card")
+    following, skip = page.locator("#interest-next"), page.locator("#interest-skip")
+    catalog, count = page.locator("#puzzle-cards .puzzle-card"), len(inventory())
+    level = page.locator(".tk-role-setup-difficulty-options button[aria-pressed='true']")
+
+    def press(target):
+        target.tap() if page.viewport_size["width"] < 700 else target.click()
+
+    def shown_level(kind, expected, *, suggested=False):
+        source = "#recommended-puzzles [data-recommended" if suggested else "#puzzle-cards [data-puzzle"
+        page.locator(f'{source}="{kind}"]').evaluate("card => card.click()")
+        expect(page.locator("#setup-start button")).to_be_enabled(timeout=40000)
+        expect(level).to_have_text(expected)
+
+    def close_setup():
+        page.locator("[data-close='puzzle-setup']").click()
+
+    suggestions_for_every_answer(page)
+    expect(form).to_be_visible()
+    expect(section).to_be_hidden()
+    expect(start).to_be_hidden()
+    expect(catalog).to_have_count(count)
+    expect(following).to_have_text("Ohne Antwort weiter")
+    press(form.get_by_label("Querbeet"))
+    press(form.get_by_label("Logik"))
+    expect(form.get_by_label("Querbeet")).not_to_be_checked()
+    press(form.get_by_label("Wörter"))
+    # The language changes without losing the answers.
+    page.locator("#language-toggle").click()
+    expect(form.get_by_label("Words")).to_be_checked()
+    expect(following).to_have_text("Next")
+    page.locator("#language-toggle").click()
+    press(following)
+    expect(form).to_contain_text("Wie viel Zeit möchtest du investieren?")
+    # The keyboard works as well. A second answer replaces the first one.
+    expect(form.get_by_label("2–5 Minuten")).to_be_focused()
+    page.keyboard.press("Space")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Space")
+    expect(form.get_by_label("2–5 Minuten")).not_to_be_checked()
+    expect(form.get_by_label("5–15 Minuten")).to_be_checked()
+    page.keyboard.press("Enter")
+    press(page.locator("#interest-back"))
+    expect(form.get_by_label("5–15 Minuten")).to_be_checked()
+    press(following)
+    press(form.get_by_label("Entspannt"))
+    press(following)
+
+    expect(form).to_be_hidden()
+    expect(section).to_contain_text("Logik · Wörter · 5–15 Minuten · Entspannt")
+    expect(suggestions).to_have_count(10)
+    expect(page.locator(".recommended-card[data-discovery]")).to_have_count(2)
+    expect(catalog).to_have_count(count)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Die Vorschläge verbreitern die Seite"
+    names = suggestions.evaluate_all("cards => cards.map(card => card.dataset.recommended)")
+
+    # The first level follows the answer, also after a type without this level, until the player picks another one.
+    shown_level("gleisbau", "Mittel")
+    close_setup()
+    shown_level("sudoku", "Leicht")
+    page.locator("#setup-options").get_by_role("button", name="Schwer", exact=True).click()
+    close_setup()
+    shown_level("killer-sudoku", "Schwer")
+    close_setup()
+    suggestions.first.click()
+    expect(page.locator("#puzzle-setup")).to_be_visible()
+    expect(page.locator("#setup-start button")).to_be_enabled(timeout=40000)
+    close_setup()
+
+    page.reload()
+    expect(suggestions).to_have_count(10)
+    assert suggestions.evaluate_all("cards => cards.map(card => card.dataset.recommended)") == names
+    # Results stay close to the search field.
+    page.locator("#puzzle-search").fill("sudoku")
+    expect(section).to_be_hidden()
+    page.locator("#puzzle-search").fill("")
+    expect(section).to_be_visible()
+
+    press(page.locator("#recommended-edit"))
+    expect(form.locator("fieldset")).to_have_count(3)
+    press(form.get_by_label("Zahlen"))
+    press(skip)
+    expect(section).to_contain_text("Logik · Wörter · 5–15 Minuten · Entspannt")
+    press(page.locator("#recommended-edit"))
+    for name in ("Logik", "Wörter", "5–15 Minuten", "Entspannt"):
+        press(form.get_by_label(name))
+    press(following)
+    expect(section).to_contain_text("Eine bunte Mischung")
+    expect(page.locator(".recommended-card[data-discovery]")).to_have_count(0)
+    press(page.locator("#recommended-edit"))
+    press(page.locator("#interest-hide"))
+    expect(section).to_be_hidden()
+    page.reload()
+    expect(start).to_be_visible()
+    expect(form).to_be_hidden()
+    press(start)
+    expect(form).to_contain_text("Welche Rätsel passen zu dir?")
+
+    # A new visitor skips everything, then only the first question.
+    for answered in (False, True):
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        if answered:
+            press(form.get_by_label("Gedächtnis"))
+        press(skip)
+        expect(form).to_be_hidden()
+        # Only five types train the memory, so three others fill the row.
+        expect(suggestions).to_have_count(8 if answered else 0)
+        expect(start).to_be_hidden() if answered else expect(start).to_be_visible()
+    # Someone who already played is not asked, but can find the questions.
+    page.evaluate("""() => {
+        localStorage.clear();
+        localStorage.setItem("simons-raetselatelier.statistics.v1", JSON.stringify({ plays: { sudoku: 2 }, solved: {}, milliseconds: 9 }));
+    }""")
+    page.reload()
+    expect(start).to_be_visible()
+    expect(form).to_be_hidden()
+    print("Browser: Fragen zu Interessen beantwortet, geändert, ausgeblendet und übersprungen", flush=True)
+
+
 def ones_and_twos(page):
     kind = "lauter-einser-und-zweier"
     card = page.locator(f'.puzzle-card[data-puzzle^="{kind}"]')
@@ -1772,6 +1929,14 @@ def main():
                         klondike_table(fresh)
                         abalone_game(fresh)
                         remembered_rules(fresh)
+                    finally:
+                        context.close()
+                    context = browser.new_context(viewport={"width": size[0], "height": size[1]}, has_touch=touch,
+                                                  is_mobile=touch, reduced_motion="reduce")
+                    try:
+                        visitor = context.new_page()
+                        visitor.goto(url)
+                        personal_suggestions(visitor)
                     finally:
                         context.close()
                 context = browser.new_context(viewport={"width": 360, "height": 850}, has_touch=True, is_mobile=True,

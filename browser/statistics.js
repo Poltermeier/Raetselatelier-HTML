@@ -1,5 +1,5 @@
 import { mergeSizeStatistics } from "./puzzle-ids.js?v=a0908d58";
-import { locale, pick } from "./language.js?v=6b602bd5";
+import { locale, pick } from "./language.js?v=cfef4fb5";
 
 const storageKey = "simons-raetselatelier.statistics.v1";
 const idleLimit = 120_000;
@@ -36,6 +36,17 @@ export function typeProgress() {
         played: new Set(Object.keys(plays).filter((id) => plays[id] > 0)),
         solved: new Set(Object.values(solved).map(({ id }) => id)),
     };
+}
+
+/** How often each type was played, up to 5. A solved puzzle counts fully, an unfinished one half. */
+export function playWeights() {
+    const { plays, solved } = readStatistics();
+    const finished = {};
+    for (const { id } of Object.values(solved)) finished[id] = (finished[id] || 0) + 1;
+    return new Map(Object.entries(plays).filter(([, count]) => count > 0).map(([id, count]) => {
+        const done = Math.min(count, finished[id] || 0);
+        return [id, Math.min(5, done + (count - done) / 2)];
+    }));
 }
 
 export function updatePlayClock({ action = false, save = false } = {}) {

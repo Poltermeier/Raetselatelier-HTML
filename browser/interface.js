@@ -1,8 +1,8 @@
 "use strict";
 
-import { locale, translate } from "./language.js?v=6b602bd5";
+import { locale, translate } from "./language.js?v=cfef4fb5";
 import { themeColor } from "./theme-colors.js?v=fbe2a176";
-import { createNumberPad } from "./number-pad.js?v=6a8f3643";
+import { createNumberPad } from "./number-pad.js?v=df194f32";
 
 const host = document.querySelector("#atelier");
 const startup = document.querySelector("#startup");
@@ -31,9 +31,9 @@ export function cancelGeneration() {
     post({ kind: "cancel-generation" });
 }
 
-export function selectPuzzle(typeId, clearSeed) {
+export function selectPuzzle(typeId, clearSeed, level = null) {
     const root = [...widgets.values()].find((widget) => widget.kind === "Root");
-    if (root) post({ kind: "select-puzzle", id: root.id, type_id: typeId, clear_seed: clearSeed });
+    if (root) post({ kind: "select-puzzle", id: root.id, type_id: typeId, clear_seed: clearSeed, level });
 }
 
 export function resumePuzzle(snapshot) {

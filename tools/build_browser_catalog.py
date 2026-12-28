@@ -50,6 +50,10 @@ ALIASES = {
 }
 
 
+# Answers to "What do you like to solve?" in browser/recommendations.js.
+INTERESTS = {"logic", "numbers", "words", "visual", "memory"}
+
+
 def build():
     long_games = {
         "hearts": "Hearts", "schach": "Schach", "symbol-duel": "Symbolduell",
@@ -63,14 +67,18 @@ def build():
     for line in source.read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):
             continue
-        id_, title, tags, minutes, *lesson = line.split("|")
+        id_, title, tags, minutes, interests, demand, *lesson = line.split("|")
         if id_ in rows:
             raise ValueError(f"Duplicate browser catalog entry: {id_}")
+        if not set(interests.split(",")) <= INTERESTS or demand not in ("1", "2", "3"):
+            raise ValueError(f"Unknown interest or demand for the recommendations: {id_}")
         rows[id_] = {
             "id": id_,
             "title": [titles[id_], title],
             "tags": list(dict.fromkeys(tags.split(",") + (["long"] if id_ in long_games and tags != "memory" else []))),
             "minutes": list(map(int, minutes.split("–"))),
+            "interests": interests.split(","),
+            "demand": int(demand),
             **dict(zip(("rules", "question", "correct", "other"), zip(lesson[::2], lesson[1::2]), strict=True)),
         }
         if (ROOT / "browser" / "preview-assets" / f"{id_}.en.webp").is_file():

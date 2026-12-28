@@ -692,7 +692,7 @@ def handle_event(payload):
     if widget is None:
         return
     if kind == "select-puzzle" and widget is _root:
-        widget.atelier_select(event["type_id"], event["clear_seed"])
+        widget.atelier_select(event["type_id"], event["clear_seed"], event.get("level"))
         return
     if kind == "resume-puzzle" and widget is _root:
         widget.atelier_resume(event["snapshot"])

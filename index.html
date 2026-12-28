@@ -18,9 +18,9 @@
   <title>Simon’s Rätselatelier</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="browser/style.css?v=9b8bec37">
-  <link rel="stylesheet" href="browser/atelier.css?v=41547323">
-  <link rel="stylesheet" href="browser/dark.css?v=19b23f9f">
-  <script type="module" src="browser/atelier.js?v=4c89f699"></script>
+  <link rel="stylesheet" href="browser/atelier.css?v=13f2ec0e">
+  <link rel="stylesheet" href="browser/dark.css?v=c4781511">
+  <script type="module" src="browser/atelier.js?v=b6d0d905"></script>
 </head>
 <body>
   <header class="site-header">
@@ -83,6 +83,31 @@
       </section>
     </section>
 
+    <form id="interest-questions" class="interest-questions" aria-labelledby="interest-title" hidden>
+      <div class="interest-heading">
+        <h2 id="interest-title" tabindex="-1"></h2>
+        <p id="interest-intro"></p>
+      </div>
+      <div id="interest-fields"></div>
+      <div class="interest-actions">
+        <button id="interest-skip" type="button"></button>
+        <button id="interest-hide" type="button" data-copy="recommendHide">Empfehlungen ausblenden</button>
+        <button id="interest-back" type="button" data-copy="back">Zurück</button>
+        <button id="interest-next" class="accent" type="submit"></button>
+      </div>
+    </form>
+
+    <section id="recommended-section" class="recommended-section" aria-labelledby="recommended-title" hidden>
+      <div class="results-heading">
+        <div>
+          <h2 id="recommended-title" tabindex="-1" data-copy="recommended">Für dich empfohlen</h2>
+          <p id="recommended-basis"></p>
+        </div>
+        <button id="recommended-edit" class="quiet-action" type="button" data-copy="recommendEdit">Interessen ändern</button>
+      </div>
+      <div id="recommended-puzzles" class="recommended-list"></div>
+    </section>
+
     <section class="catalog-results" aria-labelledby="results-title">
       <div class="catalog-filters">
         <div id="puzzle-categories" class="category-list" role="group" data-label="category"></div>
@@ -97,6 +122,7 @@
           <h2 id="results-title" data-copy="discover">Rätsel entdecken</h2>
           <p id="result-count" role="status"></p>
         </div>
+        <button id="recommend-start" class="quiet-action" type="button" data-copy="recommendStart" hidden>Passende Rätsel finden</button>
       </div>
       <div id="puzzle-cards" class="puzzle-cards"></div>
       <div id="no-puzzles" class="empty-state" hidden>

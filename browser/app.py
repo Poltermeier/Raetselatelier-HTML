@@ -130,13 +130,16 @@ class BrowserApp(gui.App):
     def label_sequence_entry(self, entry):
         tk.send("label", entry.id, self.discovery_text("Fehlende Zahl", "Missing number"))
 
-    def select_for_browser(self, type_id, clear_seed):
+    def select_for_browser(self, type_id, clear_seed, level=None):
         if self.busy or type_id not in self.puzzle_options and type_id not in self.long_options:
             return
         self.choice.current(self.type_ids.index(type_id) if type_id in self.puzzle_options else 0)
         self.long_choice.current(self.long_ids.index(type_id) if type_id in self.long_options else 0)
         if clear_seed:
             self.seed.delete(0, "end")
+        if level in self.level_buttons:
+            # Types without this level change it to their nearest one.
+            self.level.set(level)
         self.selection_changed()
         tk.send("selection-ready", self.root.id, type_id)
 

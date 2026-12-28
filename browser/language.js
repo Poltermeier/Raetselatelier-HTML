@@ -1,4 +1,4 @@
-import puzzles from "./catalog-data.js?v=509be945";
+import puzzles from "./catalog-data.js?v=995e2739";
 import { translateClue } from "./localized-clues.js?v=5dfca9da";
 import { translateMessage } from "./game-messages.js?v=b67ebb5a";
 
@@ -11,6 +11,24 @@ export const homeText = {
     notepadDraw: ["Freihand zeichnen", "Freehand drawing"],
     notepadUndo: ["Letzten Strich zurücknehmen", "Undo last stroke"],
     yourStudio: ["Dein Atelier", "Your studio"],
+    recommended: ["Für dich empfohlen", "Recommended for you"],
+    recommendEdit: ["Interessen ändern", "Change interests"],
+    recommendStart: ["Passende Rätsel finden", "Find puzzles for me"],
+    recommendHide: ["Empfehlungen ausblenden", "Hide recommendations"],
+    recommendMix: ["Eine bunte Mischung", "A colorful mix"],
+    recommendNew: ["Mal was anderes", "Something different"],
+    interestTitle: ["Welche Rätsel passen zu dir?", "Which puzzles suit you?"],
+    interestIntro: ["Drei freiwillige Fragen für deine persönlichen Vorschläge. Der ganze Katalog bleibt offen.",
+        "Three optional questions for your personal suggestions. The whole catalog stays open."],
+    interestEditIntro: ["Deine Antworten bleiben in diesem Browser. Der ganze Katalog bleibt offen.",
+        "Your answers stay in this browser. The whole catalog stays open."],
+    interestQuestion: ["Was rätselst du gerne?", "What do you like to solve?"],
+    interestSeveral: ["Mehrere Antworten möglich", "Choose as many as you like"],
+    timeQuestion: ["Wie viel Zeit möchtest du investieren?", "How much time would you like to spend?"],
+    levelQuestion: ["Wie knifflig darf es sein?", "How tricky may it be?"],
+    interestNoAnswer: ["Ohne Antwort weiter", "Continue without an answer"],
+    interestShow: ["Vorschläge zeigen", "Show suggestions"],
+    back: ["Zurück", "Back"],
     favorites: ["Deine Favoriten", "Your favorites"],
     favorite: ["Zu Favoriten hinzufügen", "Add to favorites"],
     unfavorite: ["Aus Favoriten entfernen", "Remove from favorites"],

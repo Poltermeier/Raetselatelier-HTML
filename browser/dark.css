@@ -29,7 +29,7 @@
     border-color: var(--site-border);
 }
 :where(:root[data-theme="dark"]) :is(
-    .header-actions button, .category-list button, #only-new, .time-filter select, .catalog-search input,
+    .header-actions button, .category-list button, .interest-options span, #only-new, .time-filter select, .catalog-search input,
     .game-menu-content,
     .stats-totals > div, .mini-case, .mini-grid, .tutorial-island
 ),
@@ -38,26 +38,31 @@
     border-color: var(--site-border);
     color: var(--ink);
 }
-:where(:root[data-theme="dark"]) :is(.header-actions button:hover, .category-list button:hover, #only-new:hover, .puzzle-card:hover:enabled) {
+:where(:root[data-theme="dark"]) :is(.header-actions button:hover, .category-list button:hover, .interest-options input:hover + span, #only-new:hover, .puzzle-card:hover:enabled, .recommended-card:hover:enabled) {
     background: var(--hover);
 }
 :where(:root[data-theme="dark"]) :is(.category-list button, #only-new)[aria-pressed="true"] {
     background: var(--accent);
     border-color: #51a382;
 }
+:where(:root[data-theme="dark"]) .interest-options input:checked + span { background: var(--accent); border-color: #51a382; }
+:where(:root[data-theme="dark"]) .quiet-action { background: transparent; }
+:where(:root[data-theme="dark"]) .recommended-card[data-discovery] { border-color: #a58a45; }
+:where(:root[data-theme="dark"]) .recommended-card[data-discovery] small:first-child { color: #e8c877; }
 :where(:root[data-theme="dark"]) .catalog-search input::placeholder { color: var(--muted); }
 :where(:root[data-theme="dark"]) .search-icon { border-color: var(--muted); }
 :where(:root[data-theme="dark"]) .search-icon::after { background: var(--muted); }
 :where(:root[data-theme="dark"]) :is(
     .time-filter, .results-heading p, .personal-entry small, .card-meta,
+    .interest-heading p, .interest-questions legend small, .recommended-body small,
     .dialog-subtitle, .tk-role-setup-difficulty-description, .stats-totals dt, .stats-storage
 ) { color: var(--muted); }
 :where(:root[data-theme="dark"]) .favorite-toggle { color: #f3a5b1; }
 :where(:root[data-theme="dark"]) :is(
-    .puzzle-card, .puzzle-art, .dialog-art, .atelier-dialog, .stats-most-played, #notepad-drawing
+    .puzzle-card, .puzzle-art, .recommended-card, .recommended-art, .dialog-art, .atelier-dialog, .stats-most-played, #notepad-drawing
 ) { border-color: var(--site-border); }
-:where(:root[data-theme="dark"]) :is(.puzzle-art, .dialog-art, #catalog-art img) { background: var(--paper); }
-:where(:root[data-theme="dark"]) :is(.puzzle-art img, .dialog-art img, #catalog-art img, .personal-entry img) {
+:where(:root[data-theme="dark"]) :is(.puzzle-art, .recommended-art, .dialog-art, #catalog-art img) { background: var(--paper); }
+:where(:root[data-theme="dark"]) :is(.puzzle-art img, .recommended-art img, .dialog-art img, #catalog-art img, .personal-entry img) {
     filter: brightness(.75);
 }
 :where(:root[data-theme="dark"]) :is(.atelier-dialog, .tk-toplevel, #message-dialog)::backdrop {
